@@ -1,0 +1,131 @@
+.khata-strip {
+  background: var(--ks-khata-bg);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--ks-radius-md);
+  padding: var(--ks-space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ks-space-sm);
+  box-shadow: 0 1px 3px rgba(15, 76, 129, 0.05);
+
+  &.compact {
+    padding: var(--ks-space-sm) var(--ks-space-md);
+    gap: 6px;
+  }
+}
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.account-info {
+  display: flex;
+  flex-direction: column;
+
+  .label {
+    font-size: 11px;
+    color: var(--ks-text-secondary);
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .limit-val {
+    font-size: 16px;
+    color: var(--ks-primary);
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.action-btn {
+  border: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--ks-radius-full);
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &.pay {
+    background: var(--ks-accent);
+    color: #1e293b;
+    box-shadow: 0 1px 2px rgba(245, 158, 11, 0.2);
+
+    &:hover {
+      background: var(--ks-accent-dark);
+      color: #ffffff;
+    }
+  }
+
+  &.view {
+    background: #ffffff;
+    color: var(--ks-primary);
+    border: 1px solid #bfdbfe;
+
+    &:hover {
+      background: #eff6ff;
+    }
+  }
+}
+
+.progress-bar-wrap {
+  width: 100%;
+  height: 6px;
+  background: #dbeafe;
+  border-radius: var(--ks-radius-full);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--ks-primary);
+  border-radius: var(--ks-radius-full);
+  transition: width 0.3s ease;
+
+  &.warning {
+    background: var(--ks-accent);
+  }
+
+  &.danger {
+    background: var(--ks-error);
+  }
+}
+
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--ks-text-secondary);
+  }
+
+  .stat-val {
+    font-size: 13px;
+    font-weight: 700;
+
+    &.positive {
+      color: var(--ks-success);
+    }
+
+    &.negative {
+      color: var(--ks-error);
+    }
+
+    &.date {
+      color: var(--ks-text-primary);
+    }
+  }
+}

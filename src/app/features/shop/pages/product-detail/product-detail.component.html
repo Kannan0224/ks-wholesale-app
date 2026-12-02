@@ -1,0 +1,194 @@
+<div class="product-detail-page" *ngIf="product() as p">
+  <!-- Breadcrumb and Cutoff Timer Banner -->
+  <div class="top-nav-row">
+    <a routerLink="/shop" class="breadcrumb-link">
+      <i class="pi pi-arrow-left"></i> Grains & Staples / {{ p.category }} / <strong>{{ p.nameEn }}</strong>
+    </a>
+
+    <div class="cutoff-timer-pill">
+      <i class="pi pi-clock clock-icon"></i>
+      <span>Order within <strong>01h 48m</strong> for Tomorrow 6:00 AM Delivery</span>
+      <span class="amber-dot"></span>
+    </div>
+  </div>
+
+  <!-- Notification Banner -->
+  <div class="added-notification ks-animate-fade-in" *ngIf="addedToCartNotification()">
+    <i class="pi pi-check-circle"></i> Added {{ selectedQty() }} {{ p.packUnit }}s to your Order!
+  </div>
+
+  <!-- 2-Column Detail Layout -->
+  <div class="detail-grid">
+    <!-- LEFT COLUMN: Media Gallery & Trust Badges -->
+    <div class="media-column">
+      <div class="main-image-card">
+        <div class="media-header-overlay">
+          <span class="stock-badge">
+            <span class="dot"></span> இன் ஸ்டாக் • IN STOCK
+          </span>
+          <span class="hsn-badge">HSN {{ p.hsn }}</span>
+        </div>
+
+        <div class="origin-banner">
+          <span>Thanjavur Delta Direct</span>
+        </div>
+
+        <img [src]="activeImage()" [alt]="p.nameEn" class="hero-image" />
+
+        <div class="hub-location-tag">
+          <i class="pi pi-verified"></i> Madurai Central Hub
+        </div>
+      </div>
+
+      <!-- Thumbnail Carousel / Strip -->
+      <div class="thumb-strip">
+        <button 
+          type="button" 
+          class="thumb-item active" 
+          (click)="activeImage.set(p.imageUrl)">
+          <img [src]="p.imageUrl" alt="Preview 1" />
+        </button>
+        <button 
+          type="button" 
+          class="thumb-item" 
+          (click)="activeImage.set('https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400&q=80')">
+          <img src="https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400&q=80" alt="Preview 2" />
+        </button>
+        <button 
+          type="button" 
+          class="thumb-item" 
+          (click)="activeImage.set('https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&q=80')">
+          <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&q=80" alt="Preview 3" />
+        </button>
+        <div class="thumb-item doc-spec">
+          <i class="pi pi-file-pdf"></i>
+        </div>
+      </div>
+
+      <!-- Two Trust Cards -->
+      <div class="trust-cards-row">
+        <div class="trust-card">
+          <div class="trust-icon">
+            <i class="pi pi-shield"></i>
+          </div>
+          <div class="trust-text">
+            <strong>100% Return Policy</strong>
+            <p>Moisture & weevil-free guarantee</p>
+          </div>
+        </div>
+
+        <div class="trust-card">
+          <div class="trust-icon">
+            <i class="pi pi-credit-card"></i>
+          </div>
+          <div class="trust-text">
+            <strong>Khata Eligible</strong>
+            <p>7-day credit window</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Identity, Landing Cost, Tiers & Stepper CTA -->
+    <div class="info-column">
+      <!-- Title & Category -->
+      <div class="title-section">
+        <div class="meta-tags-line">
+          <span class="grade-tag">GRADE A SUPER DELUXE • <span class="lang-ta">{{ p.nameTa }}</span></span>
+          <span class="trade-pack-badge">B2B Trade Pack</span>
+        </div>
+        <h1 class="product-title">{{ p.nameEn }}</h1>
+        <p class="product-desc">
+          {{ p.caseSize || (p.netWeight + ' kg Sealed Woven Poly Bag') }} • 12-Month Aged Paddy • Non-sticky South Indian Daily Staple
+        </p>
+      </div>
+
+      <!-- Wholesale Landing Cost Card -->
+      <div class="landing-cost-card">
+        <div class="cost-left">
+          <span class="cost-lbl">WHOLESALE LANDING COST</span>
+          <div class="price-row">
+            <strong class="price-amount tabular-nums">{{ currentRate | indianCurrency }}</strong>
+            <span class="mrp-sub tabular-nums">MRP {{ p.mrp | indianCurrency }} / {{ p.packUnit }}</span>
+          </div>
+          <span class="per-unit-sub">₹{{ (currentRate / (p.netWeight || 1)).toFixed(2) }} per kg landed cost</span>
+        </div>
+
+        <div class="margin-box">
+          <div class="margin-pill-large">
+            <i class="pi pi-arrow-up-right"></i> {{ currentMargin }}% Retailer Margin
+          </div>
+          <span class="saving-text">You save ₹{{ p.mrp - currentRate }} per bag at counter</span>
+        </div>
+      </div>
+
+      <!-- Bulk Volume Tier Pricing Table Component -->
+      <app-tier-pricing-table
+        [tiers]="p.tiers"
+        [selectedQty]="selectedQty()"
+        [unit]="p.packUnit"
+        (tierSelect)="onTierSelect($event)">
+      </app-tier-pricing-table>
+
+      <!-- Quantity Box & Add to Cart Action -->
+      <div class="sticky-action-card">
+        <div class="qty-and-subtotal">
+          <div class="stepper-group">
+            <span class="stepper-label">BAG QUANTITY</span>
+            <app-ks-quantity-stepper
+              [value]="selectedQty()"
+              [min]="p.moq || 1"
+              [step]="1"
+              (valueChange)="onQtyChange($event)">
+            </app-ks-quantity-stepper>
+          </div>
+
+          <div class="subtotal-group">
+            <span class="subtotal-label">Order Subtotal</span>
+            <strong class="subtotal-val tabular-nums">
+              {{ selectedQty() }} x {{ currentRate | indianCurrency }} = {{ subtotal | indianCurrency }}
+            </strong>
+            <span class="tier-note">Tier 1 (Standard - {{ currentMargin }}% Margin)</span>
+          </div>
+        </div>
+
+        <div class="buttons-row">
+          <button type="button" class="add-to-cart-cta" (click)="addToCart()">
+            <i class="pi pi-shopping-bag"></i> Add to Cart • {{ subtotal | indianCurrency }}
+          </button>
+          <button type="button" class="khata-po-btn" (click)="orderViaKhataPo()">
+            <i class="pi pi-book"></i> Khata PO
+          </button>
+        </div>
+      </div>
+
+      <!-- Trade & Commodity Specifications Component -->
+      <app-trade-specs [specs]="p.specs" [brand]="p.brand"></app-trade-specs>
+    </div>
+  </div>
+
+  <!-- Bottom: Commonly Restocked Together -->
+  <section class="restock-together-section" *ngIf="relatedProducts().length > 0">
+    <div class="section-header">
+      <div class="header-titles">
+        <h3 class="header-title">Commonly Restocked Together</h3>
+        <p class="header-sub">Optimized for grocery retailers in Tamil Nadu</p>
+      </div>
+      <a routerLink="/shop" class="browse-staples-link">Browse Staples <i class="pi pi-arrow-right"></i></a>
+    </div>
+
+    <div class="restock-grid">
+      <div class="restock-card" *ngFor="let rel of relatedProducts()">
+        <img [src]="rel.imageUrl" [alt]="rel.nameEn" class="rel-thumb" />
+        <div class="rel-info">
+          <span class="rel-name">{{ rel.nameEn }}</span>
+          <strong class="rel-price tabular-nums">{{ rel.wholesaleRate | indianCurrency }}</strong>
+          <span class="rel-margin">{{ rel.margin }}% Counter Margin</span>
+        </div>
+        <button type="button" class="rel-add-btn" (click)="shopService.addToCart(rel, rel.moq || 1).subscribe()">
+          <i class="pi pi-plus"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+</div>

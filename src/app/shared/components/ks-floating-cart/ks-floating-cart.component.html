@@ -1,0 +1,25 @@
+<!-- Sleek, Compact Floating Cart Pill -->
+<aside 
+  class="floating-cart-container" 
+  *ngIf="showFloatingCart()"
+  aria-label="Floating Cart Quick Access">
+  <a 
+    routerLink="/cart" 
+    class="floating-cart-btn"
+    [class.empty]="cartCount() === 0"
+    [class.has-items]="cartCount() > 0"
+    title="Open Cart">
+    
+    <div class="cart-icon-wrapper">
+      <i class="pi pi-shopping-bag cart-icon"></i>
+      <span class="badge" *ngIf="cartCount() > 0">{{ cartCount() }}</span>
+    </div>
+
+    <div class="cart-content" *ngIf="cartCount() > 0">
+      <span class="cart-amount tabular-nums">{{ cartTotal() | indianCurrency }}</span>
+      <span class="cart-sep">•</span>
+      <span class="cart-label">Cart</span>
+      <i class="pi pi-arrow-right cta-arrow"></i>
+    </div>
+  </a>
+</aside>

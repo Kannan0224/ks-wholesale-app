@@ -1,0 +1,131 @@
+<div class="shop-list-page">
+  <!-- Top Search & Controls Bar -->
+  <div class="shop-controls-bar">
+    <div class="search-input-group">
+      <i class="pi pi-search search-icon"></i>
+      <input 
+        type="text" 
+        [(ngModel)]="searchQuery" 
+        (keyup.enter)="onSearch()"
+        placeholder="Search by brand, name, or barcode..." 
+        aria-label="Search SKUs" />
+      <span class="b2b-rates-tag">B2B RATES</span>
+    </div>
+
+    <div class="controls-actions">
+      <button 
+        type="button" 
+        class="filter-btn" 
+        [class.active]="inStockOnly"
+        (click)="inStockOnly = !inStockOnly; loadProducts()">
+        <i class="pi pi-sliders-h"></i> Filters <span class="filter-count">1</span>
+      </button>
+
+      <div class="sort-dropdown-wrap">
+        <label for="sortBySelect" class="sort-label">Sort:</label>
+        <select id="sortBySelect" [(ngModel)]="sortBy" (change)="onSortChange()">
+          <option value="popular">Most Popular</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="margin">Highest Margin %</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Filter Tabs -->
+  <div class="category-tabs-row">
+    <button 
+      *ngFor="let cat of categories"
+      type="button" 
+      class="cat-chip" 
+      [class.active]="selectedCategory === cat.label"
+      (click)="onCategorySelect(cat.label)">
+      {{ cat.label }}
+    </button>
+  </div>
+
+  <!-- Products Grid -->
+  <div class="products-container">
+    <div *ngIf="loading()" class="products-grid">
+      <app-ks-skeleton type="card" [count]="8"></app-ks-skeleton>
+    </div>
+
+    <div *ngIf="!loading() && products().length > 0" class="products-grid">
+      <div class="product-item" *ngFor="let product of products()">
+        <app-ks-product-card
+          [product]="product"
+          [cartQty]="cartQuantities()[product.id] || 0"
+          (addToCart)="onAddToCart($event)"
+          (updateQty)="onUpdateQty($event)">
+        </app-ks-product-card>
+      </div>
+    </div>
+
+    <div *ngIf="!loading() && products().length === 0" class="empty-state">
+      <i class="pi pi-inbox empty-icon"></i>
+      <h3>No products found</h3>
+      <p>Try a different search term.</p>
+      <button type="button" class="reset-btn" (click)="searchQuery = ''; selectedCategory = 'All Staples'; loadProducts()">
+        View All Items
+      </button>
+    </div>
+  </div>
+
+  <!-- Pagination Bar -->
+  <footer class="pagination-bar" *ngIf="products().length > 0">
+    <div class="pagination-info">
+      Showing <strong>1–{{ products().length }}</strong> of <strong>{{ totalCount() }}</strong> items
+    </div>
+
+    <div class="pagination-controls">
+      <button 
+        type="button" 
+        class="page-arrow" 
+        [disabled]="currentPage() === 1" 
+        (click)="goToPage(currentPage() - 1)">
+        <i class="pi pi-chevron-left"></i>
+      </button>
+
+      <button 
+        type="button" 
+        class="page-num" 
+        [class.active]="currentPage() === 1"
+        (click)="goToPage(1)">
+        1
+      </button>
+
+      <button 
+        type="button" 
+        class="page-num" 
+        [class.active]="currentPage() === 2"
+        (click)="goToPage(2)">
+        2
+      </button>
+
+      <button 
+        type="button" 
+        class="page-num" 
+        [class.active]="currentPage() === 3"
+        (click)="goToPage(3)">
+        3
+      </button>
+
+      <span class="ellipsis">...</span>
+
+      <button 
+        type="button" 
+        class="page-num"
+        (click)="goToPage(18)">
+        18
+      </button>
+
+      <button 
+        type="button" 
+        class="page-arrow" 
+        (click)="goToPage(currentPage() + 1)">
+        <i class="pi pi-chevron-right"></i>
+      </button>
+    </div>
+  </footer>
+</div>

@@ -1,0 +1,62 @@
+.skeleton-container {
+  display: contents;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #f1f5f9 0%,
+    #e2e8f0 50%,
+    #f1f5f9 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-card {
+  background: #ffffff;
+  border: 1px solid var(--ks-border);
+  border-radius: var(--ks-radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  .media {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+  }
+
+  .body {
+    padding: var(--ks-space-md);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .line {
+    height: 14px;
+    border-radius: 4px;
+
+    &.short { width: 40%; }
+    &.full { width: 90%; }
+    &.price { width: 60%; height: 20px; margin-top: 6px; }
+  }
+}
+
+.text-line {
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+
+.avatar {
+  border-radius: var(--ks-radius-full);
+}

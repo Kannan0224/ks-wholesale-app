@@ -1,0 +1,41 @@
+<div class="mandi-card">
+  <div class="mandi-header">
+    <div class="title-group">
+      <h3 class="mandi-title">Mandi Mandate (Madurai)</h3>
+      <span class="live-pill">Live Rates</span>
+    </div>
+  </div>
+
+  <div class="index-row">
+    <span class="index-label">{{ indexName }}</span>
+    <span class="index-change negative">
+      <i class="pi pi-arrow-down-right"></i> {{ change }}
+    </span>
+  </div>
+
+  <!-- Sparkline Trend Vector -->
+  <div class="sparkline-wrap">
+    <svg viewBox="0 0 300 60" class="sparkline-svg" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="mandiGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.3" />
+          <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.0" />
+        </linearGradient>
+      </defs>
+      <path 
+        d="M0,45 C50,48 100,52 150,40 C200,20 240,15 280,38 L300,20 L300,60 L0,60 Z" 
+        fill="url(#mandiGrad)" />
+      <path 
+        d="M0,45 C50,48 100,52 150,40 C200,20 240,15 280,38 L300,20" 
+        fill="none" 
+        stroke="#f59e0b" 
+        stroke-width="2.5" 
+        stroke-linecap="round" />
+    </svg>
+  </div>
+
+  <div class="stocking-box">
+    <span class="stocking-lbl">Recommended Stocking</span>
+    <strong class="stocking-val">{{ recommended }}</strong>
+  </div>
+</div>

@@ -1,0 +1,1918 @@
+<div class="admin-layout">
+  <!-- Toast Notification -->
+  <div class="floating-toast" *ngIf="toastMessage() as msg">
+    <i class="pi pi-check-circle"></i>
+    <span>{{ msg }}</span>
+  </div>
+
+  <!-- Admin Header -->
+  <header class="admin-topbar">
+    <div class="admin-topbar-left">
+      <div class="ks-badge">KS</div>
+      <div class="admin-brand">
+        <strong class="title">KS Wholesale Hub Operations</strong>
+        <span class="sub">CENTRAL ADMIN & WAREHOUSE PORTAL</span>
+      </div>
+      <div class="hub-pill">
+        <i class="pi pi-building"></i>
+        <span>Coimbatore Central Distribution Hub</span>
+      </div>
+    </div>
+
+    <div class="admin-topbar-right">
+      <a routerLink="/home" class="btn-merchant-view">
+        <i class="pi pi-shop"></i> Merchant View
+      </a>
+      <div class="admin-user-pill" *ngIf="authService.currentUser() as user">
+        <div class="admin-avatar">
+          <i class="pi pi-shield"></i>
+        </div>
+        <div class="admin-user-meta">
+          <strong>{{ user.name || 'K. Senthil Kumar' }}</strong>
+          <span>Operations Lead</span>
+        </div>
+      </div>
+      <button type="button" class="btn-logout" (click)="logout()" title="Logout">
+        <i class="pi pi-sign-out"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Operations Navigation Tabs Bar -->
+  <nav class="admin-nav-tabs">
+    <button 
+      type="button" 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'overview'" 
+      (click)="activeTab.set('overview')">
+      <i class="pi pi-th-large"></i>
+      <span>Overview Command</span>
+    </button>
+
+    <button 
+      type="button" 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'consignments'" 
+      (click)="activeTab.set('consignments')">
+      <i class="pi pi-truck"></i>
+      <span>Consignments & Dispatches</span>
+      <span class="tab-badge" *ngIf="pendingConsignmentsCount() > 0">{{ pendingConsignmentsCount() }}</span>
+    </button>
+
+    <button 
+      type="button" 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'inventory'" 
+      (click)="activeTab.set('inventory')">
+      <i class="pi pi-box"></i>
+      <span>Godown Inventory & Stock</span>
+      <span class="tab-badge alert" *ngIf="lowStockCount() > 0">{{ lowStockCount() }} Low</span>
+    </button>
+
+    <button 
+      type="button" 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'retailers'" 
+      (click)="activeTab.set('retailers')">
+      <i class="pi pi-users"></i>
+      <span>Retailer Accounts & KYC</span>
+      <span class="tab-badge gold" *ngIf="pendingKycCount() > 0">{{ pendingKycCount() }} New</span>
+      <span class="tab-badge alert" *ngIf="followUpKycCount() > 0">{{ followUpKycCount() }} Follow-up</span>
+    </button>
+
+    <button 
+      type="button" 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'analytics'" 
+      (click)="activeTab.set('analytics')">
+      <i class="pi pi-chart-line"></i>
+      <span>Mandi & Hub Analytics</span>
+    </button>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="admin-main">
+    <!-- Loading State -->
+    <div class="loading-state" *ngIf="isLoading()">
+      <i class="pi pi-spin pi-spinner"></i>
+      <p>Loading Operations Hub...</p>
+    </div>
+
+    <!-- ═════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 1: OVERVIEW COMMAND -->
+    <!-- ═════════════════════════════════════════════════════════════════ -->
+    <div class="tab-pane" *ngIf="!isLoading() && activeTab() === 'overview' && dashboard() as d">
+      <div class="admin-page-header">
+        <div>
+          <h1 class="page-title">Godown Dispatch & Operations Command</h1>
+          <p class="page-sub">Live monitoring of regional Kirana dispatches, consignment loads, and inventory thresholds</p>
+        </div>
+        <div class="live-pill">
+          <span class="pulse-dot"></span> LIVE HUB FEED
+        </div>
+      </div>
+
+      <!-- Live Broadcast Strip -->
+      <div class="hub-live-strip">
+        <div class="strip-tag"><i class="pi pi-bolt"></i> HUB RADAR</div>
+        <div class="strip-text">
+          <span>Route <strong>CBE-TPR-02</strong> (Tiruppur Urban) fully loaded • Truck <strong>TN 38 BU 4921</strong> departed with 17 orders.</span>
+        </div>
+        <button type="button" class="btn-strip-action" (click)="activeTab.set('consignments')">
+          View All Dispatches <i class="pi pi-arrow-right"></i>
+        </button>
+      </div>
+
+      <!-- KPI Row -->
+      <div class="kpi-grid">
+        <div class="kpi-card" *ngFor="let kpi of d.kpis">
+          <div class="kpi-top">
+            <span class="kpi-label">{{ kpi.label }}</span>
+            <span class="kpi-badge" *ngIf="kpi.change" [class.up]="kpi.status === 'up'" [class.down]="kpi.status === 'down'">
+              {{ kpi.status === 'up' ? '+' : '-' }}{{ kpi.change }}% vs yesterday
+            </span>
+          </div>
+          <strong class="kpi-value">{{ kpi.value }}</strong>
+        </div>
+      </div>
+
+      <!-- Two Column Layout: Stock Alerts & Retailer Accounts -->
+      <div class="admin-split-grid">
+        <!-- Stock Alerts -->
+        <section class="admin-card">
+          <div class="card-header">
+            <div class="ch-left">
+              <i class="pi pi-exclamation-triangle alert-icon"></i>
+              <h3>Godown Stock Alerts (Reorder Triggers)</h3>
+            </div>
+            <button type="button" class="btn-card-link" (click)="activeTab.set('inventory')">
+              Manage SKUs ({{ inventory().length }}) <i class="pi pi-arrow-right"></i>
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Product & SKU</th>
+                  <th>Category</th>
+                  <th>Current Stock</th>
+                  <th>Reorder Point</th>
+                  <th>Quick Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let s of d.stockAlerts">
+                  <td class="td-primary" data-label="Product & SKU">
+                    <div>
+                      <strong>{{ s.nameEn }}</strong>
+                      <span class="sku-code">{{ s.sku }}</span>
+                    </div>
+                  </td>
+                  <td data-label="Category"><span class="cat-tag">{{ s.category }}</span></td>
+                  <td data-label="Current Stock">
+                    <strong [class.critical]="s.currentStock === 0">{{ s.currentStock }} {{ s.unit }}</strong>
+                  </td>
+                  <td data-label="Reorder Point">{{ s.reorderPoint }} {{ s.unit }}</td>
+                  <td class="td-actions" data-label="Quick Action">
+                    <button type="button" class="btn-mini-restock" (click)="activeTab.set('inventory')">
+                      <i class="pi pi-plus"></i> Restock
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer-status">
+            <span class="cfs-badge"><i class="pi pi-check-circle"></i> 5 Godown SKUs Optimal</span>
+            <span class="cfs-text">Automatic mill procurement synced with Tiruppur & Madurai hubs</span>
+          </div>
+        </section>
+
+        <!-- Retailer Accounts -->
+        <section class="admin-card">
+          <div class="card-header">
+            <div class="ch-left">
+              <i class="pi pi-users info-icon"></i>
+              <h3>Active Retailer Khata Accounts</h3>
+            </div>
+            <button type="button" class="btn-card-link" (click)="activeTab.set('retailers')">
+              View All ({{ retailers().length }}) <i class="pi pi-arrow-right"></i>
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Kirana Store</th>
+                  <th>City</th>
+                  <th>Credit Limit</th>
+                  <th>Outstanding</th>
+                  <th>Khata</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of d.topRetailers">
+                  <td class="td-primary" data-label="Kirana Store">
+                    <div>
+                      <strong>{{ r.storeName }}</strong>
+                      <span class="owner-name">{{ r.ownerName }}</span>
+                    </div>
+                  </td>
+                  <td data-label="City">{{ r.city }}</td>
+                  <td data-label="Credit Limit">{{ r.creditLimit | indianCurrency }}</td>
+                  <td data-label="Outstanding"><strong [class.due-alert]="r.khataStatus === 'overdue'">{{ r.outstanding | indianCurrency }}</strong></td>
+                  <td data-label="Khata">
+                    <span class="khata-badge" [class.due]="r.khataStatus === 'due'" [class.clear]="r.khataStatus === 'clear'" [class.overdue]="r.khataStatus === 'overdue'">
+                      {{ r.khataStatus | uppercase }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Category Turnover Summary -->
+      <section class="admin-card turnover-card">
+        <div class="card-header turnover-header">
+          <div class="ch-left">
+            <div class="turnover-icon-circle">
+              <i class="pi pi-chart-bar"></i>
+            </div>
+            <div class="turnover-heading-group">
+              <h3>Weekly Category Turnover Distribution</h3>
+              <span class="turnover-subtitle">Aggregated B2B sales dispatch volume across Tamil Nadu godowns</span>
+            </div>
+          </div>
+          <div class="turnover-telemetry-pill">
+            <span class="telemetry-dot"></span>
+            <span>Live Regional Volume</span>
+          </div>
+        </div>
+        <div class="turnover-grid">
+          <div class="turnover-pill-card">
+            <div class="tpc-header">
+              <div class="tpc-title-wrap">
+                <span class="tpc-badge gold-badge">High Volume</span>
+                <span class="tpc-label">Grains, Pulses & Staples</span>
+              </div>
+              <strong class="tpc-val">{{ 310000 | indianCurrency }}</strong>
+            </div>
+            <div class="tpc-progress-wrap">
+              <div class="tpc-bar"><div class="tpc-fill gold" style="width: 78%;"></div></div>
+              <span class="tpc-percent">78%</span>
+            </div>
+            <div class="tpc-note">
+              <i class="pi pi-box"></i>
+              <span>Top volume: <strong>Toor Dal, Ponni Rice, Atta</strong></span>
+            </div>
+          </div>
+
+          <div class="turnover-pill-card">
+            <div class="tpc-header">
+              <div class="tpc-title-wrap">
+                <span class="tpc-badge teal-badge">High Demand</span>
+                <span class="tpc-label">Edible Oils & Ghee</span>
+              </div>
+              <strong class="tpc-val">{{ 175000 | indianCurrency }}</strong>
+            </div>
+            <div class="tpc-progress-wrap">
+              <div class="tpc-bar"><div class="tpc-fill teal" style="width: 52%;"></div></div>
+              <span class="tpc-percent">52%</span>
+            </div>
+            <div class="tpc-note">
+              <i class="pi pi-box"></i>
+              <span>Top volume: <strong>Fortune 15L, Gold Winner</strong></span>
+            </div>
+          </div>
+
+          <div class="turnover-pill-card">
+            <div class="tpc-header">
+              <div class="tpc-title-wrap">
+                <span class="tpc-badge blue-badge">Fast Moving</span>
+                <span class="tpc-label">FMCG & Cleaning Staples</span>
+              </div>
+              <strong class="tpc-val">{{ 85000 | indianCurrency }}</strong>
+            </div>
+            <div class="tpc-progress-wrap">
+              <div class="tpc-bar"><div class="tpc-fill blue" style="width: 32%;"></div></div>
+              <span class="tpc-percent">32%</span>
+            </div>
+            <div class="tpc-note">
+              <i class="pi pi-box"></i>
+              <span>Top volume: <strong>Surf Excel, Gemini Tea, Spices</strong></span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 2: CONSIGNMENTS & DISPATCHES -->
+    <!-- ═════════════════════════════════════════════════════════════════ -->
+    <div class="tab-pane" *ngIf="activeTab() === 'consignments'">
+      <div class="section-top-bar">
+        <div>
+          <h2 class="section-title">Consignments & Route Dispatches</h2>
+          <p class="section-sub">Manage wholesale packaging, weight verification, and truck route dispatches</p>
+        </div>
+        <div class="search-and-filters">
+          <div class="search-input-wrap">
+            <i class="pi pi-search search-icon"></i>
+            <input 
+              type="text" 
+              placeholder="Search order #, store, vehicle..." 
+              [ngModel]="consignmentsSearch()" 
+              (ngModelChange)="consignmentsSearch.set($event)" />
+            <button type="button" class="btn-clear-search" *ngIf="consignmentsSearch()" (click)="consignmentsSearch.set('')">
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Filter Tabs -->
+      <div class="filter-pills-row">
+        <button 
+          type="button" 
+          class="f-pill" 
+          [class.active]="consignmentsStatus() === 'all'" 
+          (click)="consignmentsStatus.set('all')">
+          All ({{ consignments().length }})
+        </button>
+        <button 
+          type="button" 
+          class="f-pill" 
+          [class.active]="consignmentsStatus() === 'pending'" 
+          (click)="consignmentsStatus.set('pending')">
+          Pending Verification
+        </button>
+        <button 
+          type="button" 
+          class="f-pill" 
+          [class.active]="consignmentsStatus() === 'packed'" 
+          (click)="consignmentsStatus.set('packed')">
+          Packed
+        </button>
+        <button 
+          type="button" 
+          class="f-pill" 
+          [class.active]="consignmentsStatus() === 'weighing'" 
+          (click)="consignmentsStatus.set('weighing')">
+          Weighing Bridge
+        </button>
+        <button 
+          type="button" 
+          class="f-pill" 
+          [class.active]="consignmentsStatus() === 'dispatched'" 
+          (click)="consignmentsStatus.set('dispatched')">
+          En Route
+        </button>
+        <button 
+          type="button" 
+          class="f-pill" 
+          [class.active]="consignmentsStatus() === 'delivered'" 
+          (click)="consignmentsStatus.set('delivered')">
+          Delivered
+        </button>
+      </div>
+
+      <!-- Consignments Table Card -->
+      <div class="admin-card">
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Order & Time</th>
+                <th>Retailer & GSTIN</th>
+                <th>Route & Vehicle</th>
+                <th>Consignment Load</th>
+                <th>Invoice Value</th>
+                <th>Status</th>
+                <th>Operations Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of filteredConsignments()">
+                <td class="td-primary" data-label="Order & Time">
+                  <div>
+                    <strong class="clickable-order" (click)="openConsignmentDetail(c)">{{ c.orderNo }}</strong>
+                    <span class="sub-date">{{ c.placedAt | date:'shortTime' }}</span>
+                  </div>
+                </td>
+                <td data-label="Retailer & GSTIN">
+                  <div>
+                    <strong>{{ c.retailer }}</strong>
+                    <span class="gst-sub">GST: {{ c.gstin || 'Unregistered' }}</span>
+                  </div>
+                </td>
+                <td data-label="Route & Vehicle">
+                  <div>
+                    <span class="route-tag">{{ c.route }}</span>
+                    <span class="vehicle-sub" *ngIf="c.vehicle">
+                      <i class="pi pi-truck"></i> {{ c.vehicle }} ({{ c.driver }})
+                    </span>
+                    <span class="vehicle-sub empty" *ngIf="!c.vehicle">Vehicle Unassigned</span>
+                  </div>
+                </td>
+                <td data-label="Consignment Load">
+                  <div>
+                    <strong>{{ c.itemCount }} Cases</strong>
+                    <span class="weight-sub">{{ c.totalWeight }} kg</span>
+                  </div>
+                </td>
+                <td data-label="Invoice Value">
+                  <div>
+                    <strong class="price-val">{{ c.value | indianCurrency }}</strong>
+                    <span class="khata-status-badge" [class.due]="c.khataStatus === 'due'" [class.overdue]="c.khataStatus === 'overdue'" [class.clear]="c.khataStatus === 'clear'">
+                      {{ c.khataStatus }}
+                    </span>
+                  </div>
+                </td>
+                <td data-label="Status">
+                  <span class="status-chip" [class]="c.status">
+                    {{ c.status | uppercase }}
+                  </span>
+                </td>
+                <td class="td-actions" data-label="Operations Action">
+                  <div class="actions-cell">
+                    <button 
+                      type="button" 
+                      class="btn-step-action" 
+                      *ngIf="c.status !== 'delivered'"
+                      (click)="advanceConsignmentStatus(c)">
+                      <span *ngIf="c.status === 'pending'"><i class="pi pi-box"></i> Mark Packed</span>
+                      <span *ngIf="c.status === 'packed'"><i class="pi pi-sliders-h"></i> Weigh & E-Way</span>
+                      <span *ngIf="c.status === 'weighing'"><i class="pi pi-send"></i> Dispatch Hub</span>
+                      <span *ngIf="c.status === 'dispatched'"><i class="pi pi-check"></i> Mark Delivered</span>
+                    </button>
+
+                    <button 
+                      type="button" 
+                      class="btn-icon-view" 
+                      (click)="openConsignmentDetail(c)" 
+                      title="View E-Way Bill & Invoice">
+                      <i class="pi pi-file"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 3: GODOWN INVENTORY & STOCK -->
+    <!-- ═════════════════════════════════════════════════════════════════ -->
+    <div class="tab-pane" *ngIf="activeTab() === 'inventory'">
+      <div class="section-top-bar">
+        <div>
+          <h2 class="section-title">Godown Inventory & Warehouse Stock</h2>
+          <p class="section-sub">Real-time godown pallet bays, lot batches, mandi procurement, and instant restock</p>
+        </div>
+        <div class="top-bar-buttons">
+          <button type="button" class="btn-primary-action" (click)="openAddSkuModal()">
+            <i class="pi pi-plus"></i> Add New Stock / SKU
+          </button>
+        </div>
+      </div>
+
+      <!-- Modern Search and Category Filters Bar -->
+      <div class="inventory-controls-bar">
+        <div class="search-input-wrap">
+          <i class="pi pi-search search-icon"></i>
+          <input 
+            type="text" 
+            placeholder="Search SKU code, product, brand, bay, or pack unit..." 
+            [ngModel]="inventorySearch()" 
+            (ngModelChange)="inventorySearch.set($event)" />
+          <button type="button" class="btn-clear-search" *ngIf="inventorySearch()" (click)="inventorySearch.set('')">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+
+        <div class="category-pills">
+          <button 
+            type="button" 
+            class="c-pill" 
+            [class.active]="inventoryCategory() === 'all'" 
+            (click)="inventoryCategory.set('all')">
+            All SKUs ({{ inventory().length }})
+          </button>
+          <button 
+            type="button" 
+            class="c-pill" 
+            [class.active]="inventoryCategory() === 'Grains & Flours'" 
+            (click)="inventoryCategory.set('Grains & Flours')">
+            Grains & Flours
+          </button>
+          <button 
+            type="button" 
+            class="c-pill" 
+            [class.active]="inventoryCategory() === 'Pulses & Dals'" 
+            (click)="inventoryCategory.set('Pulses & Dals')">
+            Pulses & Dals
+          </button>
+          <button 
+            type="button" 
+            class="c-pill" 
+            [class.active]="inventoryCategory() === 'Edible Oils'" 
+            (click)="inventoryCategory.set('Edible Oils')">
+            Edible Oils
+          </button>
+          <button 
+            type="button" 
+            class="c-pill" 
+            [class.active]="inventoryCategory() === 'Spices & Seasoning'" 
+            (click)="inventoryCategory.set('Spices & Seasoning')">
+            Spices
+          </button>
+          <button 
+            type="button" 
+            class="c-pill" 
+            [class.active]="inventoryCategory() === 'Cleaning & Household'" 
+            (click)="inventoryCategory.set('Cleaning & Household')">
+            Cleaning
+          </button>
+        </div>
+      </div>
+
+      <!-- Inventory Table Card with Image & Market Price -->
+      <div class="admin-card">
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Product & Thumbnail</th>
+                <th>Pack Unit & Packaging</th>
+                <th>Warehouse Bay</th>
+                <th>Batch & Expiry</th>
+                <th>Current Stock</th>
+                <th>Mandi Benchmark vs Rate</th>
+                <th>Quick Restock</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of filteredInventory()">
+                <td class="td-primary" data-label="Product">
+                  <div class="product-cell-with-img">
+                    <img 
+                      [src]="item.imageUrl || defaultFallbackImg" 
+                      [alt]="item.nameEn" 
+                      class="prod-thumb" 
+                      (error)="onImgError($event)" />
+                    <div>
+                      <strong>{{ item.nameEn }}</strong>
+                      <span class="tamil-sub" *ngIf="item.nameTa">{{ item.nameTa }}</span>
+                      <div class="sku-row">
+                        <span class="sku-highlight">{{ item.sku }}</span>
+                        <span class="brand-badge">{{ item.brand }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td data-label="Pack & MOQ">
+                  <div>
+                    <span class="pack-unit-tag">{{ item.packUnit || (item.weightValue + ' ' + item.weightUnit) }}</span>
+                    <span class="case-sub" *ngIf="item.caseSize">{{ item.caseSize }}</span>
+                    <span class="moq-sub" *ngIf="item.moq">MOQ: {{ item.moq }}</span>
+                  </div>
+                </td>
+                <td data-label="Warehouse Bay">
+                  <span class="bay-pill"><i class="pi pi-map-marker"></i> {{ item.stockBay }}</span>
+                </td>
+                <td data-label="Batch & Expiry">
+                  <div>
+                    <span class="batch-num">Batch: {{ item.batchNo }}</span>
+                    <span class="exp-date">Exp: {{ item.expiryDate | date:'mediumDate' }}</span>
+                  </div>
+                </td>
+                <td data-label="Current Stock">
+                  <div class="stock-cell">
+                    <strong [class.critical]="item.stockQty === 0" [class.warning]="item.stockQty > 0 && item.stockQty <= item.reorderPoint">
+                      {{ item.stockQty }} units
+                    </strong>
+                    <span class="stock-status-pill" [class.out]="item.stockQty === 0" [class.low]="item.stockQty > 0 && item.stockQty <= item.reorderPoint" [class.good]="item.stockQty > item.reorderPoint">
+                      {{ item.stockQty === 0 ? 'OUT OF STOCK' : (item.stockQty <= item.reorderPoint ? 'REORDER' : 'HEALTHY') }}
+                    </span>
+                  </div>
+                </td>
+                <td data-label="Mandi vs Rate">
+                  <div class="price-comparison-cell">
+                    <div class="rate-line">
+                      <span class="p-label">Trade:</span>
+                      <strong class="rate-val">{{ item.wholesaleRate | indianCurrency }}</strong>
+                    </div>
+                    <div class="mandi-line" *ngIf="item.marketPrice">
+                      <span class="p-label">Mandi:</span>
+                      <span class="mandi-val">{{ item.marketPrice | indianCurrency }}</span>
+                    </div>
+                    <div class="mrp-line">
+                      <span class="mrp-val">MRP: {{ item.mrp | indianCurrency }}</span>
+                      <span class="margin-pill" *ngIf="item.margin">Margin: {{ item.margin }}%</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="td-actions" data-label="Quick Restock">
+                  <div class="restock-actions">
+                    <button type="button" class="btn-restock-chip" (click)="restockItem(item, 50)" title="Add 50 units">
+                      +50
+                    </button>
+                    <button type="button" class="btn-restock-chip" (click)="restockItem(item, 100)" title="Add 100 units">
+                      +100
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 4: RETAILER ACCOUNTS & KYC -->
+    <!-- ═════════════════════════════════════════════════════════════════ -->
+    <div class="tab-pane" *ngIf="activeTab() === 'retailers'">
+      <div class="section-top-bar">
+        <div>
+          <h2 class="section-title">Kirana Retailer Accounts & KYC Verification</h2>
+          <p class="section-sub">Inspect merchant registration documents, verify storefronts, approve Khata limits or send follow-ups</p>
+        </div>
+      </div>
+
+      <!-- Retailer Status Filter Pills -->
+      <div class="filter-pills-row">
+        <button 
+          type="button" 
+          class="f-pill" 
+          [class.active]="retailerFilter() === 'all'" 
+          (click)="retailerFilter.set('all')">
+          All Retailers ({{ retailers().length }})
+        </button>
+        <button 
+          type="button" 
+          class="f-pill" 
+          [class.active]="retailerFilter() === 'pending'" 
+          (click)="retailerFilter.set('pending')">
+          Pending KYC Approvals ({{ pendingKycCount() }})
+        </button>
+        <button 
+          type="button" 
+          class="f-pill" 
+          [class.active]="retailerFilter() === 'follow_up'" 
+          (click)="retailerFilter.set('follow_up')">
+          Follow-Up Needed ({{ followUpKycCount() }})
+        </button>
+        <button 
+          type="button" 
+          class="f-pill" 
+          [class.active]="retailerFilter() === 'overdue'" 
+          (click)="retailerFilter.set('overdue')">
+          Overdue Accounts
+        </button>
+      </div>
+
+      <!-- Retailers Table Card -->
+      <div class="admin-card">
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Store & Category</th>
+                <th>Owner & Contact</th>
+                <th>City & Hub</th>
+                <th>GSTIN & FSSAI</th>
+                <th>Khata Limit</th>
+                <th>KYC Verification Status</th>
+                <th>Review & Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of filteredRetailers()">
+                <td class="td-primary" data-label="Store & Category">
+                  <div>
+                    <strong>{{ r.storeName }}</strong>
+                    <span class="cat-tag">{{ r.category || 'Kirana & Provisions' }}</span>
+                    <span class="applied-date" *ngIf="r.appliedDate">Applied: {{ r.appliedDate | date:'mediumDate' }}</span>
+                  </div>
+                </td>
+                <td data-label="Owner & Contact">
+                  <div>
+                    <strong>{{ r.ownerName }}</strong>
+                    <span class="contact-sub"><i class="pi pi-phone"></i> {{ r.mobile || 'N/A' }}</span>
+                    <span class="contact-sub email" *ngIf="r.email">{{ r.email }}</span>
+                  </div>
+                </td>
+                <td data-label="City & Hub">
+                  <div>
+                    <strong>{{ r.city }}</strong>
+                    <span class="hub-sub">{{ r.hub || 'Coimbatore Central' }}</span>
+                  </div>
+                </td>
+                <td data-label="GSTIN & FSSAI">
+                  <div>
+                    <span class="gst-pill" [class.unverified]="r.gstStatus === 'unregistered'">
+                      GST: {{ r.gstin || 'Unregistered' }}
+                    </span>
+                    <span class="fssai-sub" *ngIf="r.fssaiNumber">FSSAI: {{ r.fssaiNumber }}</span>
+                  </div>
+                </td>
+                <td class="khata-limit-td" data-label="Khata Limit">
+                  <div class="khata-limit-cell">
+                    <div class="klc-header-row">
+                      <strong class="klc-limit-amount">{{ r.creditLimit | indianCurrency }}</strong>
+                      <button 
+                        type="button" 
+                        class="btn-edit-khata-pencil" 
+                        (click)="openEditCreditModal(r)" 
+                        title="Adjust 14-Day Khata Limit for {{ r.storeName }}">
+                        <i class="pi pi-pencil"></i>
+                      </button>
+                    </div>
+
+                    <!-- Micro Credit Utilization Gauge -->
+                    <div class="klc-gauge-track" *ngIf="r.creditLimit > 0" [title]="'Credit Utilized: ' + ((r.outstanding / r.creditLimit) * 100 | number:'1.0-0') + '%'">
+                      <div 
+                        class="klc-gauge-fill" 
+                        [style.width.%]="(r.outstanding / r.creditLimit) * 100 > 100 ? 100 : ((r.outstanding / r.creditLimit) * 100)"
+                        [class.danger]="r.khataStatus === 'overdue' || (r.outstanding / r.creditLimit) >= 0.85"
+                        [class.warning]="(r.outstanding / r.creditLimit) >= 0.6 && (r.outstanding / r.creditLimit) < 0.85 && r.khataStatus !== 'overdue'"
+                        [class.healthy]="(r.outstanding / r.creditLimit) < 0.6 && r.khataStatus !== 'overdue'">
+                      </div>
+                    </div>
+
+                    <div class="klc-dues-meta">
+                      <span class="klc-dues-chip" [class.zero-dues]="r.outstanding === 0" [class.overdue-dues]="r.khataStatus === 'overdue'" [class.active-dues]="r.outstanding > 0 && r.khataStatus !== 'overdue'">
+                        <i class="pi pi-check" *ngIf="r.outstanding === 0"></i>
+                        <i class="pi pi-exclamation-triangle" *ngIf="r.khataStatus === 'overdue'"></i>
+                        <span class="lbl">{{ r.outstanding === 0 ? 'Dues: Clear (₹0)' : ('Dues: ' + (r.outstanding | indianCurrency)) }}</span>
+                      </span>
+                    </div>
+                  </div>
+                </td>
+                <td data-label="KYC Status">
+                  <div>
+                    <span class="kyc-badge" [class.active]="r.status === 'active'" [class.pending]="r.status === 'pending'" [class.follow-up]="r.status === 'follow_up_needed'" [class.rejected]="r.status === 'rejected'">
+                      {{ r.status === 'active' ? 'VERIFIED' : (r.status === 'pending' ? 'PENDING KYC' : (r.status === 'follow_up_needed' ? 'FOLLOW-UP NEEDED' : 'REJECTED')) }}
+                    </span>
+                    <span class="remarks-preview" *ngIf="r.adminRemarks" [title]="r.adminRemarks">
+                      <i class="pi pi-comment"></i> {{ r.adminRemarks }}
+                    </span>
+                  </div>
+                </td>
+                <td class="td-actions" data-label="Actions">
+                  <div class="actions-cell">
+                    <button 
+                      type="button" 
+                      class="btn-review-kyc" 
+                      (click)="openKycReviewModal(r)">
+                      <i class="pi pi-eye"></i> Review KYC Details
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 5: MANDI & HUB ANALYTICS -->
+    <!-- ═════════════════════════════════════════════════════════════════ -->
+    <div class="tab-pane" *ngIf="activeTab() === 'analytics'">
+      <div class="section-top-bar">
+        <div>
+          <h2 class="section-title">Tamil Nadu Wholesale Hub Logistics Analytics</h2>
+          <p class="section-sub">Route efficiency, godown dispatch volumes, and commodity turnover indices</p>
+        </div>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="admin-card">
+          <div class="card-header">
+            <h3><i class="pi pi-compass info-icon"></i> Active Delivery Route Corridors</h3>
+          </div>
+          <div class="routes-list">
+            <div class="route-item">
+              <div class="ri-info">
+                <strong>CBE-TPR-02 • Tiruppur Urban & Knitwear Corridors</strong>
+                <span>Avg turnaround: 2.4 hrs • Daily dispatch: ₹1.45 Lakhs</span>
+              </div>
+              <span class="route-status active">98% ON-TIME</span>
+            </div>
+            <div class="route-item">
+              <div class="ri-info">
+                <strong>CBE-URB-01 • Coimbatore Central & RS Puram</strong>
+                <span>Avg turnaround: 1.8 hrs • Daily dispatch: ₹1.90 Lakhs</span>
+              </div>
+              <span class="route-status active">100% ON-TIME</span>
+            </div>
+            <div class="route-item">
+              <div class="ri-info">
+                <strong>CBE-ERD-04 • Perundurai & Erode Agro Corridor</strong>
+                <span>Avg turnaround: 3.5 hrs • Daily dispatch: ₹85,000</span>
+              </div>
+              <span class="route-status delayed">MONITORING</span>
+            </div>
+            <div class="route-item">
+              <div class="ri-info">
+                <strong>MDU-SLM-03 • Dindigul & Madurai North Highway</strong>
+                <span>Avg turnaround: 4.1 hrs • Daily dispatch: ₹62,000</span>
+              </div>
+              <span class="route-status active">96% ON-TIME</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div class="card-header">
+            <h3><i class="pi pi-chart-line info-icon"></i> Live Mandi Procurement Index</h3>
+          </div>
+          <div class="mandi-index-list">
+            <div class="mandi-item">
+              <div>
+                <strong>Toor Dal (Latur / Gulbarga Mandi)</strong>
+                <span>Spot Procurement: ₹138/kg • Trend: Stable</span>
+              </div>
+              <span class="trend-badge stable">0.0%</span>
+            </div>
+            <div class="mandi-item">
+              <div>
+                <strong>Refined Sunflower Oil (Kandla Port Import)</strong>
+                <span>Spot Procurement: ₹118/L • Trend: Rising</span>
+              </div>
+              <span class="trend-badge up">+1.4%</span>
+            </div>
+            <div class="mandi-item">
+              <div>
+                <strong>Ponni Boiled Rice (Thanjavur Delta Mills)</strong>
+                <span>Spot Procurement: ₹44/kg • Trend: Softening</span>
+              </div>
+              <span class="trend-badge down">-0.8%</span>
+            </div>
+            <div class="mandi-item">
+              <div>
+                <strong>Guntur Chilli (AP Stemless Grade 1)</strong>
+                <span>Spot Procurement: ₹210/kg • Trend: Bullish</span>
+              </div>
+              <span class="trend-badge up">+2.6%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ═════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: ADD NEW STOCK / SKU (REDESIGNED 2-PANEL INTUITIVE UI) -->
+  <!-- ═════════════════════════════════════════════════════════════════ -->
+  <div class="admin-modal-backdrop" *ngIf="showAddSkuModal()" (click)="closeAddSkuModal()">
+    <div class="admin-modal-card sku-intake-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="header-titles">
+          <h3>Register New Wholesale Stock / SKU</h3>
+          <span class="modal-sub">Add product specifications, packaging units, mandi pricing benchmarks, and godown pallet assignment</span>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="closeAddSkuModal()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-split-body">
+        <!-- LEFT: Intake Form Controls -->
+        <form (ngSubmit)="submitNewSku()" class="sku-form-scrollable">
+          <!-- SECTION 1: Product Identity & Image -->
+          <div class="intake-section">
+            <h4 class="section-badge"><i class="pi pi-tag"></i> 1. Product Identity & Image</h4>
+            
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>SKU Code *</label>
+                <input type="text" [(ngModel)]="newSku().sku" name="sku" placeholder="e.g. UDH-TOOR-50KG" required />
+              </div>
+              <div class="form-group">
+                <label>HSN Code</label>
+                <input type="text" [(ngModel)]="newSku().hsn" name="hsn" placeholder="e.g. 07136000" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Product Name (English) *</label>
+              <input type="text" [(ngModel)]="newSku().nameEn" name="nameEn" placeholder="e.g. Udhaiyam Bold Premium Toor Dal" required />
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Product Name (Tamil - optional)</label>
+                <input type="text" [(ngModel)]="newSku().nameTa" name="nameTa" placeholder="e.g. உதயம் துவரம் பருப்பு" />
+              </div>
+              <div class="form-group">
+                <label>Brand Manufacturer *</label>
+                <input type="text" [(ngModel)]="newSku().brand" name="brand" placeholder="e.g. Udhaiyam, ITC, Adani" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Category</label>
+              <select [(ngModel)]="newSku().category" name="category">
+                <option value="Grains & Flours">Grains & Flours (Atta, Rice, Maida, Rava)</option>
+                <option value="Pulses & Dals">Pulses & Dals (Toor, Urad, Moong, Chana)</option>
+                <option value="Edible Oils">Edible Oils (Sunflower, Groundnut, Gingelly, Palm)</option>
+                <option value="Spices & Seasoning">Spices & Seasoning (Chilli, Turmeric, Coriander, Salt)</option>
+                <option value="Cleaning & Household">Cleaning & Household (Detergent, Soaps, Cleaners)</option>
+                <option value="Beverages">Beverages (Tea Dust, Coffee, Health Drinks)</option>
+                <option value="Snacks & Packaged">Snacks & Biscuits</option>
+              </select>
+            </div>
+
+            <!-- Image URL and Quick Presets -->
+            <div class="form-group">
+              <label>Product Image URL</label>
+              <input type="text" [(ngModel)]="newSku().imageUrl" name="imageUrl" placeholder="https://..." />
+              
+              <div class="preset-chips-wrap">
+                <span class="preset-hint">Quick Presets:</span>
+                <button 
+                  type="button" 
+                  class="preset-chip" 
+                  *ngFor="let p of imagePresets" 
+                  (click)="selectImagePreset(p.url)">
+                  {{ p.label }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 2: Packaging, Unit & MOQ -->
+          <div class="intake-section">
+            <h4 class="section-badge"><i class="pi pi-box"></i> 2. Wholesale Packaging & Unit Configuration</h4>
+            
+            <div class="form-group">
+              <label>Packaging Container Type</label>
+              <div class="packaging-type-selector">
+                <label class="pack-radio" [class.active]="newSku().packagingType === 'bag'">
+                  <input type="radio" name="pkgType" value="bag" [(ngModel)]="newSku().packagingType" (change)="onPackagingChange()" />
+                  <span class="icon">🌾</span>
+                  <span class="label">Bag / Sack</span>
+                </label>
+                <label class="pack-radio" [class.active]="newSku().packagingType === 'tin'">
+                  <input type="radio" name="pkgType" value="tin" [(ngModel)]="newSku().packagingType" (change)="onPackagingChange()" />
+                  <span class="icon">🛢️</span>
+                  <span class="label">Tin / Can</span>
+                </label>
+                <label class="pack-radio" [class.active]="newSku().packagingType === 'box'">
+                  <input type="radio" name="pkgType" value="box" [(ngModel)]="newSku().packagingType" (change)="onPackagingChange()" />
+                  <span class="icon">📦</span>
+                  <span class="label">Box / Crate</span>
+                </label>
+                <label class="pack-radio" [class.active]="newSku().packagingType === 'pack'">
+                  <input type="radio" name="pkgType" value="pack" [(ngModel)]="newSku().packagingType" (change)="onPackagingChange()" />
+                  <span class="icon">🛍️</span>
+                  <span class="label">Pack / Bale</span>
+                </label>
+                <label class="pack-radio" [class.active]="newSku().packagingType === 'pouch'">
+                  <input type="radio" name="pkgType" value="pouch" [(ngModel)]="newSku().packagingType" (change)="onPackagingChange()" />
+                  <span class="icon">🧴</span>
+                  <span class="label">Pouch</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-row-3">
+              <div class="form-group">
+                <label>Unit Weight/Volume</label>
+                <input type="number" [(ngModel)]="newSku().weightValue" name="weightValue" (input)="onPackagingChange()" placeholder="e.g. 25, 15, 10" />
+              </div>
+              <div class="form-group">
+                <label>Measurement Unit</label>
+                <select [(ngModel)]="newSku().weightUnit" name="weightUnit" (change)="onPackagingChange()">
+                  <option value="kg">kg (Kilogram)</option>
+                  <option value="L">L (Litre)</option>
+                  <option value="g">g (Gram)</option>
+                  <option value="ml">ml (Millilitre)</option>
+                  <option value="pcs">pcs (Pieces)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Computed Pack Unit</label>
+                <input type="text" [(ngModel)]="newSku().packUnit" name="packUnit" placeholder="e.g. 25 kg Bag" />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Minimum Order Qty (MOQ)</label>
+                <input type="number" [(ngModel)]="newSku().moq" name="moq" placeholder="1" min="1" />
+              </div>
+              <div class="form-group">
+                <label>Master Case Description</label>
+                <input type="text" [(ngModel)]="newSku().caseSize" name="caseSize" placeholder="e.g. 1 x 25 kg Bag, 12 Tins / Crate" />
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 3: Mandi Benchmarks, Pricing & GST -->
+          <div class="intake-section">
+            <h4 class="section-badge"><i class="pi pi-dollar"></i> 3. Mandi Benchmark, Wholesale Trade & GST</h4>
+
+            <div class="form-row-3">
+              <div class="form-group">
+                <label>Live Mandi Spot Price (₹)</label>
+                <input type="number" [(ngModel)]="newSku().marketPrice" name="marketPrice" placeholder="Benchmark Mandi rate" />
+              </div>
+              <div class="form-group">
+                <label>Wholesale Trade Rate (₹) *</label>
+                <input type="number" [(ngModel)]="newSku().wholesaleRate" name="wholesaleRate" (input)="onPricingChange()" required />
+              </div>
+              <div class="form-group">
+                <label>Retail MRP (₹) *</label>
+                <input type="number" [(ngModel)]="newSku().mrp" name="mrp" (input)="onPricingChange()" required />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>GST Slab Rate</label>
+                <select [(ngModel)]="newSku().gstSlab" name="gstSlab">
+                  <option [value]="0">0% (Nil-rated Unbranded Staples & Pulses)</option>
+                  <option [value]="5">5% (Edible Oils, Branded Atta, Rice, Spices)</option>
+                  <option [value]="12">12% (Processed Provisions & Ghee)</option>
+                  <option [value]="18">18% (Detergents, Soaps, Household FMCG)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Merchant Profit Margin</label>
+                <div class="margin-readonly-display">
+                  <strong>{{ newSku().margin || 0 }}%</strong>
+                  <span class="margin-hint">Auto-calculated from Trade Rate & MRP</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 4: Warehouse Bay & Inventory Lot -->
+          <div class="intake-section">
+            <h4 class="section-badge"><i class="pi pi-building"></i> 4. Warehouse Bay & Batch Control</h4>
+            
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Godown Bay & Pallet *</label>
+                <input type="text" [(ngModel)]="newSku().stockBay" name="stockBay" placeholder="e.g. Bay B-04 / Pallet 12" required />
+              </div>
+              <div class="form-group">
+                <label>Initial Received Stock (Units) *</label>
+                <input type="number" [(ngModel)]="newSku().stockQty" name="stockQty" required />
+              </div>
+            </div>
+
+            <div class="form-row-3">
+              <div class="form-group">
+                <label>Reorder Point Alert</label>
+                <input type="number" [(ngModel)]="newSku().reorderPoint" name="reorderPoint" />
+              </div>
+              <div class="form-group">
+                <label>Batch / Lot Number</label>
+                <input type="text" [(ngModel)]="newSku().batchNo" name="batchNo" placeholder="e.g. B26-1025" />
+              </div>
+              <div class="form-group">
+                <label>Expiry Date</label>
+                <input type="date" [(ngModel)]="newSku().expiryDate" name="expiryDate" />
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer-actions">
+            <button type="button" class="btn-modal-cancel" (click)="closeAddSkuModal()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-modal-primary">
+              <i class="pi pi-check"></i> Register SKU in Godown
+            </button>
+          </div>
+        </form>
+
+        <!-- RIGHT: Live Product Card Preview -->
+        <aside class="sku-live-preview-panel">
+          <div class="preview-header">
+            <span><i class="pi pi-eye"></i> LIVE CATALOG PREVIEW</span>
+          </div>
+
+          <div class="preview-product-card">
+            <div class="preview-img-wrap">
+              <img 
+                [src]="newSku().imageUrl || defaultFallbackImg" 
+                alt="Preview" 
+                class="preview-img" 
+                (error)="onImgError($event)" />
+              <span class="preview-category-tag">{{ newSku().category }}</span>
+              <span class="preview-moq-badge" *ngIf="newSku().moq">MOQ: {{ newSku().moq }}</span>
+            </div>
+
+            <div class="preview-body">
+              <span class="preview-brand">{{ newSku().brand || 'Brand Name' }}</span>
+              <strong class="preview-title">{{ newSku().nameEn || 'Product Name (English)' }}</strong>
+              <span class="preview-tamil" *ngIf="newSku().nameTa">{{ newSku().nameTa }}</span>
+              
+              <div class="preview-pack-pill">
+                <i class="pi pi-box"></i> {{ newSku().packUnit || '25 kg Bag' }}
+              </div>
+
+              <!-- Rates & Benchmarks -->
+              <div class="preview-pricing-block">
+                <div class="rate-primary">
+                  <span class="label">Wholesale:</span>
+                  <strong class="trade-rate">{{ (newSku().wholesaleRate || 0) | indianCurrency }}</strong>
+                  <span class="mrp-strikethrough" *ngIf="(newSku().mrp || 0) > (newSku().wholesaleRate || 0)">
+                    {{ newSku().mrp | indianCurrency }}
+                  </span>
+                </div>
+                
+                <div class="mandi-comparison" *ngIf="newSku().marketPrice">
+                  <span>Mandi Spot: <strong>{{ newSku().marketPrice | indianCurrency }}</strong></span>
+                  <span class="tax-tag">+{{ newSku().gstSlab || 0 }}% GST</span>
+                </div>
+
+                <div class="margin-badge" *ngIf="newSku().margin">
+                  <span>Merchant Margin: <strong>Save {{ newSku().margin }}%</strong></span>
+                </div>
+              </div>
+
+              <!-- Godown Logistics Pill -->
+              <div class="preview-logistics-box">
+                <div class="pl-row">
+                  <span class="pl-label">Bay Location:</span>
+                  <span class="pl-val">{{ newSku().stockBay || 'Bay A-01 / Pallet 01' }}</span>
+                </div>
+                <div class="pl-row">
+                  <span class="pl-label">Initial Stock:</span>
+                  <span class="pl-val"><strong>{{ newSku().stockQty || 0 }} Units</strong></span>
+                </div>
+                <div class="pl-row">
+                  <span class="pl-label">Batch:</span>
+                  <span class="pl-val">{{ newSku().batchNo || 'B26-0001' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════════════════════════════════════════ -->
+  <!-- ═════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: RETAILER KYC VERIFICATION & AUDIT (EXECUTIVE 2-COLUMN CONSOLE) -->
+  <!-- ═════════════════════════════════════════════════════════════════ -->
+  <div class="admin-modal-backdrop" *ngIf="selectedRetailerKyc() as r" (click)="closeKycReviewModal()">
+    <div class="admin-modal-card kyc-review-modal" (click)="$event.stopPropagation()">
+      
+      <!-- Top Modal Header -->
+      <div class="kyc-modal-header">
+        <div class="kmh-left">
+          <div class="kmh-icon-box">
+            <i class="pi pi-shield"></i>
+          </div>
+          <div class="kmh-title-group">
+            <div class="kmh-main-row">
+              <h3>{{ r.storeName }}</h3>
+              <span class="kyc-status-pill" [class.active]="r.status === 'active'" [class.pending]="r.status === 'pending'" [class.follow-up]="r.status === 'follow_up_needed'" [class.rejected]="r.status === 'rejected'">
+                <span class="dot"></span>
+                {{ r.status === 'active' ? 'Active Verified' : (r.status === 'pending' ? 'Pending Review' : (r.status === 'follow_up_needed' ? 'Follow-Up Needed' : 'Rejected')) }}
+              </span>
+            </div>
+            <div class="kmh-meta-row">
+              <span>Application #RET-{{ r.id }}</span>
+              <span class="bullet">•</span>
+              <span>{{ r.category || 'Kirana & Provisions' }}</span>
+              <span class="bullet">•</span>
+              <span>Applied {{ r.appliedDate | date:'mediumDate' }}</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="closeKycReviewModal()" title="Close Modal">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <!-- 2-Column Executive Body -->
+      <div class="kyc-modal-body-split">
+        
+        <!-- LEFT COLUMN: Verification Evidence & Submitted Proofs (54%) -->
+        <div class="kyc-evidence-column">
+          <div class="col-section-header">
+            <div>
+              <h4 class="col-title">Statutory Verification Proofs</h4>
+              <p class="col-sub">Credentials verified against National Registries</p>
+            </div>
+            <span class="badge-audit-pass">
+              <i class="pi pi-check-circle"></i> 4 of 4 Verified
+            </span>
+          </div>
+
+          <!-- Document 1: Physical Storefront Signage Proof -->
+          <div class="evidence-card storefront-card">
+            <div class="ec-top">
+              <div class="ec-badge-title">
+                <span class="ec-icon purple"><i class="pi pi-shop"></i></span>
+                <div>
+                  <strong>Storefront Signage & Geo-Audit</strong>
+                  <span class="ec-sub">Physical Premises Inspection</span>
+                </div>
+              </div>
+              <span class="ec-tag verified"><i class="pi pi-map-marker"></i> GPS Match</span>
+            </div>
+
+            <div class="storefront-preview-strip" (click)="inspectDoc('storefront')">
+              <div class="sps-content">
+                <span class="ta-name">ஸ்ரீ முருகன் ஸ்டோர்ஸ்</span>
+                <strong class="en-name">{{ r.storeName }}</strong>
+                <span class="sps-meta">GSTIN: {{ r.gstin || '33AABCS1429B1Z' }} • Tiruppur</span>
+              </div>
+              <div class="sps-hover-overlay">
+                <i class="pi pi-search-plus"></i> Enlarge Photo Proof
+              </div>
+            </div>
+
+            <div class="ec-footer">
+              <span class="ec-coord-text"><i class="pi pi-compass"></i> GPS: 11.1085° N, 77.3411° E (Tiruppur South)</span>
+              <button type="button" class="btn-ec-inspect" (click)="inspectDoc('storefront')">
+                <i class="pi pi-eye"></i> View Audit
+              </button>
+            </div>
+          </div>
+
+          <!-- Document 2: GSTIN Registration (Form REG-06) -->
+          <div class="evidence-card">
+            <div class="ec-top">
+              <div class="ec-badge-title">
+                <span class="ec-icon blue"><i class="pi pi-file"></i></span>
+                <div>
+                  <strong>GSTIN Registration (REG-06)</strong>
+                  <span class="ec-sub">CBIC Goods & Services Tax</span>
+                </div>
+              </div>
+              <span class="ec-tag verified"><i class="pi pi-check"></i> CBIC Active</span>
+            </div>
+
+            <div class="ec-value-row">
+              <div class="mono-id-badge">{{ r.gstin || '33AABCS1429B1Z' }}</div>
+              <span class="ec-detail-note">Jurisdiction: Tiruppur Commercial Taxes Circle</span>
+            </div>
+
+            <div class="ec-footer">
+              <span class="ec-status-note"><i class="pi pi-check-circle green"></i> Legal Name matches {{ r.ownerName }}</span>
+              <button type="button" class="btn-ec-inspect" (click)="inspectDoc('gst')">
+                <i class="pi pi-eye"></i> Certificate
+              </button>
+            </div>
+          </div>
+
+          <!-- Document 3: Income Tax PAN Card -->
+          <div class="evidence-card">
+            <div class="ec-top">
+              <div class="ec-badge-title">
+                <span class="ec-icon amber"><i class="pi pi-id-card"></i></span>
+                <div>
+                  <strong>Permanent Account Number (PAN)</strong>
+                  <span class="ec-sub">Income Tax Department</span>
+                </div>
+              </div>
+              <span class="ec-tag verified"><i class="pi pi-check"></i> NSDL Matched</span>
+            </div>
+
+            <div class="ec-value-row">
+              <div class="mono-id-badge">{{ r.panNumber || 'AABCS1429B' }}</div>
+              <span class="ec-detail-note">Cardholder: {{ r.ownerName | uppercase }} (Individual)</span>
+            </div>
+
+            <div class="ec-footer">
+              <span class="ec-status-note"><i class="pi pi-check-circle green"></i> 100% Taxpayer DB Match</span>
+              <button type="button" class="btn-ec-inspect" (click)="inspectDoc('pan')">
+                <i class="pi pi-eye"></i> PAN Card
+              </button>
+            </div>
+          </div>
+
+          <!-- Document 4: FSSAI Food Safety License -->
+          <div class="evidence-card">
+            <div class="ec-top">
+              <div class="ec-badge-title">
+                <span class="ec-icon green"><i class="pi pi-shield"></i></span>
+                <div>
+                  <strong>FSSAI Food License</strong>
+                  <span class="ec-sub">Schedule-2 Food Authority</span>
+                </div>
+              </div>
+              <span class="ec-tag verified"><i class="pi pi-check"></i> Thru 2029</span>
+            </div>
+
+            <div class="ec-value-row">
+              <div class="mono-id-badge">{{ r.fssaiNumber || '12419008000412' }}</div>
+              <span class="ec-detail-note">Category: Wholesale & Retail Provisions</span>
+            </div>
+
+            <div class="ec-footer">
+              <span class="ec-status-note"><i class="pi pi-check-circle green"></i> Valid through August 31, 2029</span>
+              <button type="button" class="btn-ec-inspect" (click)="inspectDoc('fssai')">
+                <i class="pi pi-eye"></i> License
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Dealer Dossier & Underwriting Suite (46%) -->
+        <div class="kyc-action-column">
+          
+          <!-- Card A: Dealer Identity & Premises Dossier -->
+          <div class="dossier-card">
+            <div class="dc-header">
+              <span class="dc-icon"><i class="pi pi-user"></i></span>
+              <strong>Merchant & Premises Dossier</strong>
+            </div>
+            
+            <div class="dc-body">
+              <div class="dossier-grid">
+                <div class="dg-row">
+                  <span class="dg-lbl">Proprietor</span>
+                  <strong class="dg-val">{{ r.ownerName }}</strong>
+                </div>
+
+                <div class="dg-row">
+                  <span class="dg-lbl">Mobile Phone</span>
+                  <a [href]="'tel:' + r.mobile" class="dg-val phone-link">
+                    <i class="pi pi-phone"></i> {{ r.mobile || '9876543210' }}
+                  </a>
+                </div>
+
+                <div class="dg-row">
+                  <span class="dg-lbl">Email</span>
+                  <span class="dg-val email-val">{{ r.email || 'dealer@wholesale.in' }}</span>
+                </div>
+
+                <div class="dg-row">
+                  <span class="dg-lbl">Corridor</span>
+                  <span class="corridor-pill">
+                    <i class="pi pi-compass"></i> CBE-TPR-02 • {{ r.city }}
+                  </span>
+                </div>
+
+                <div class="dg-row full-width">
+                  <span class="dg-lbl">Premises Address</span>
+                  <span class="dg-val address-box">
+                    <i class="pi pi-map-marker pin-icon"></i>
+                    {{ r.address || '142, Kumaran Road, Near Old Bus Stand, Tiruppur, TN 641601' }}
+                  </span>
+                </div>
+
+                <div class="dg-row full-width finances-row">
+                  <div class="finance-pill">
+                    <span class="f-lbl">Current Khata</span>
+                    <strong class="f-val">{{ r.creditLimit | indianCurrency }}</strong>
+                  </div>
+                  <div class="finance-pill">
+                    <span class="f-lbl">Outstanding Dues</span>
+                    <strong class="f-val due">{{ (r.outstanding || 0) | indianCurrency }}</strong>
+                  </div>
+                  <div class="finance-pill">
+                    <span class="f-lbl">Trade Cycle</span>
+                    <strong class="f-val">14-Day Net</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card B: Previous Remarks (if exists) -->
+          <div class="remarks-history-banner" *ngIf="r.adminRemarks || r.followUpQuestion">
+            <i class="pi pi-info-circle info-icon"></i>
+            <div class="rh-body">
+              <span *ngIf="r.adminRemarks"><strong>Audit Notes:</strong> {{ r.adminRemarks }}</span>
+              <span *ngIf="r.followUpQuestion"><strong>Merchant Inquiry:</strong> "{{ r.followUpQuestion }}"</span>
+            </div>
+          </div>
+
+          <!-- Card C: Decision & Credit Allocation Suite -->
+          <div class="decision-suite-card">
+            <div class="dsc-header">
+              <span class="dsc-icon"><i class="pi pi-wallet"></i></span>
+              <strong>Underwriting Decision & Credit</strong>
+            </div>
+
+            <!-- Segmented Mode Tabs -->
+            <div class="decision-tabs-bar">
+              <button 
+                type="button" 
+                class="d-tab approve" 
+                [class.active]="kycDecisionMode() === 'approve'" 
+                (click)="kycDecisionMode.set('approve')">
+                <i class="pi pi-check-circle"></i> Approve
+              </button>
+              <button 
+                type="button" 
+                class="d-tab follow-up" 
+                [class.active]="kycDecisionMode() === 'follow_up'" 
+                (click)="kycDecisionMode.set('follow_up')">
+                <i class="pi pi-question-circle"></i> Follow-Up
+              </button>
+              <button 
+                type="button" 
+                class="d-tab reject" 
+                [class.active]="kycDecisionMode() === 'reject'" 
+                (click)="kycDecisionMode.set('reject')">
+                <i class="pi pi-times-circle"></i> Reject
+              </button>
+            </div>
+
+            <!-- Tab 1: Approve & Credit Limit -->
+            <div class="decision-tab-body approve-tab" *ngIf="kycDecisionMode() === 'approve'">
+              <div class="credit-input-block">
+                <div class="cib-top-meta">
+                  <label class="cib-label">Assign 14-Day Khata Limit</label>
+                  <span class="cib-req" *ngIf="r.requestedCreditLimit">
+                    Requested: <strong>₹{{ r.requestedCreditLimit | number }}</strong>
+                  </span>
+                </div>
+
+                <div class="cib-stepper-wrap">
+                  <span class="currency-tag">₹</span>
+                  <input 
+                    type="number" 
+                    [ngModel]="kycCustomCredit()" 
+                    (ngModelChange)="kycCustomCredit.set($event)" 
+                    step="25000" 
+                    min="25000" 
+                    max="2000000" />
+                  <div class="stepper-btns">
+                    <button type="button" (click)="adjustKycCredit(25000)" title="Increase ₹25,000"><i class="pi pi-plus"></i></button>
+                    <button type="button" (click)="adjustKycCredit(-25000)" title="Decrease ₹25,000"><i class="pi pi-minus"></i></button>
+                  </div>
+                </div>
+
+                <div class="cib-preset-chips">
+                  <span class="chip-title">Presets:</span>
+                  <button type="button" class="preset-chip" [class.active]="kycCustomCredit() === 100000" (click)="setKycCreditPreset(100000)">₹1.0L</button>
+                  <button type="button" class="preset-chip" [class.active]="kycCustomCredit() === 150000" (click)="setKycCreditPreset(150000)">₹1.5L</button>
+                  <button type="button" class="preset-chip" [class.active]="kycCustomCredit() === 200000" (click)="setKycCreditPreset(200000)">₹2.0L</button>
+                  <button type="button" class="preset-chip" [class.active]="kycCustomCredit() === 300000" (click)="setKycCreditPreset(300000)">₹3.0L</button>
+                  <button type="button" class="preset-chip" [class.active]="kycCustomCredit() === 500000" (click)="setKycCreditPreset(500000)">₹5.0L</button>
+                </div>
+              </div>
+
+              <div class="action-btn-row">
+                <button type="button" class="btn-primary-decision approve" (click)="confirmApproveKyc()">
+                  <i class="pi pi-check-circle"></i> Approve KYC & Activate Khata
+                </button>
+              </div>
+            </div>
+
+            <!-- Tab 2: Follow-Up Inquiry -->
+            <div class="decision-tab-body follow-up-tab" *ngIf="kycDecisionMode() === 'follow_up'">
+              <div class="quick-reasons-wrap">
+                <span class="qr-lbl">Quick Presets:</span>
+                <button type="button" class="qr-chip" (click)="setFollowUpTemplate('Please upload a clearer daylight photo of storefront signboard displaying GSTIN.')">
+                  Signboard Unclear
+                </button>
+                <button type="button" class="qr-chip" (click)="setFollowUpTemplate('Address on GST certificate does not match shop location. Please upload electricity bill or rent agreement.')">
+                  Address Verification
+                </button>
+                <button type="button" class="qr-chip" (click)="setFollowUpTemplate('FSSAI certificate is nearing expiration or invalid. Please upload updated registration.')">
+                  FSSAI License
+                </button>
+                <button type="button" class="qr-chip" (click)="setFollowUpTemplate('Please provide latest 3 months bank statement or GSTR-3B filing for credit limit review.')">
+                  Bank / GSTR
+                </button>
+              </div>
+
+              <div class="textarea-field-wrap">
+                <label>Clarification Question or Required Proof *</label>
+                <textarea 
+                  rows="2" 
+                  [ngModel]="kycQuestion()" 
+                  (ngModelChange)="kycQuestion.set($event)" 
+                  placeholder="Enter clarification message to be dispatched to merchant..."></textarea>
+              </div>
+
+              <div class="action-btn-row">
+                <button type="button" class="btn-primary-decision follow-up" (click)="confirmFollowUpKyc()">
+                  <i class="pi pi-send"></i> Send Inquiry to Merchant
+                </button>
+              </div>
+            </div>
+
+            <!-- Tab 3: Reject Application -->
+            <div class="decision-tab-body reject-tab" *ngIf="kycDecisionMode() === 'reject'">
+              <div class="quick-reasons-wrap">
+                <span class="qr-lbl">Common Reasons:</span>
+                <button type="button" class="qr-chip reject" (click)="setRejectTemplate('GSTIN registration is invalid, cancelled or suspended on GST portal.')">
+                  Invalid GSTIN
+                </button>
+                <button type="button" class="qr-chip reject" (click)="setRejectTemplate('Premises location is outside active wholesale delivery corridors.')">
+                  Outside Hub Corridor
+                </button>
+                <button type="button" class="qr-chip reject" (click)="setRejectTemplate('Failed physical premises verification; business not operational at declared address.')">
+                  Premises Unverified
+                </button>
+              </div>
+
+              <div class="textarea-field-wrap">
+                <label>Rejection Reason & Remarks *</label>
+                <textarea 
+                  rows="2" 
+                  [ngModel]="kycRemarks()" 
+                  (ngModelChange)="kycRemarks.set($event)" 
+                  placeholder="Enter audit remarks for application cancellation..."></textarea>
+              </div>
+
+              <div class="action-btn-row">
+                <button type="button" class="btn-primary-decision reject" (click)="confirmRejectKyc()">
+                  <i class="pi pi-times-circle"></i> Confirm Rejection
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- High-Res Document Lightbox Modal -->
+      <div class="doc-lightbox-overlay" *ngIf="selectedDocPreview() as doc" (click)="closeDocLightbox()">
+        <div class="doc-lightbox-card" (click)="$event.stopPropagation()">
+          <div class="dl-header">
+            <div class="dl-title">
+              <i class="pi pi-file"></i>
+              <span *ngIf="doc === 'storefront'">Storefront Signboard Inspection Proof</span>
+              <span *ngIf="doc === 'gst'">Government of India • Form GST REG-06 Registration</span>
+              <span *ngIf="doc === 'pan'">Income Tax Department • PAN Card Verification</span>
+              <span *ngIf="doc === 'fssai'">FSSAI Food Safety & Standards Authority License</span>
+            </div>
+            <button type="button" class="btn-close-lightbox" (click)="closeDocLightbox()" title="Close Preview">
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+
+          <div class="dl-body">
+            <!-- Lightbox Storefront -->
+            <div class="cert-expanded-view" *ngIf="doc === 'storefront'">
+              <div class="ce-govt">PHYSICAL PREMISES GEO-TAGGED DAYLIGHT AUDIT</div>
+              <div class="ce-title">{{ r.storeName | uppercase }} - STOREFRONT INSPECTION</div>
+              <div class="storefront-emulated large">
+                <div class="shop-signboard large">
+                  <span class="tamil-sign large">ஸ்ரீ முருகன் ஸ்டோர்ஸ்</span>
+                  <strong class="eng-sign large">{{ r.storeName }}</strong>
+                  <span class="gst-sign large">GSTIN: {{ r.gstin || '33AABCS1429B1Z' }}</span>
+                </div>
+              </div>
+              <div class="ce-grid">
+                <div class="ce-item"><span class="k">GPS Coordinates:</span><strong class="v">11.1085° N, 77.3411° E (Tiruppur Hub South)</strong></div>
+                <div class="ce-item"><span class="k">Physical Signboard:</span><span class="v green"><i class="pi pi-check"></i> Signboard name matches registered trade name</span></div>
+                <div class="ce-item"><span class="k">GSTIN on Board:</span><span class="v green"><i class="pi pi-check"></i> Displayed & verified on shop front</span></div>
+                <div class="ce-item"><span class="k">Audit Timestamp:</span><span class="v">Saturday, September 12, 2026 • 11:30 AM (Daylight)</span></div>
+              </div>
+            </div>
+
+            <!-- Lightbox GST -->
+            <div class="cert-expanded-view" *ngIf="doc === 'gst'">
+              <div class="ce-govt">GOVERNMENT OF INDIA • MINISTRY OF FINANCE</div>
+              <div class="ce-title">REGISTRATION CERTIFICATE (FORM GST REG-06)</div>
+              <div class="ce-grid">
+                <div class="ce-item"><span class="k">Registration No (GSTIN):</span><strong class="v mono large">{{ r.gstin || '33AABCS1429B1Z' }}</strong></div>
+                <div class="ce-item"><span class="k">Legal Name:</span><strong class="v">{{ r.ownerName }}</strong></div>
+                <div class="ce-item"><span class="k">Trade Name:</span><strong class="v">{{ r.storeName }}</strong></div>
+                <div class="ce-item"><span class="k">Principal Place of Business:</span><span class="v">{{ r.address || '142, Kumaran Road, Tiruppur, TN' }}</span></div>
+                <div class="ce-item"><span class="k">Taxpayer Constitution:</span><span class="v">Proprietorship</span></div>
+                <div class="ce-item"><span class="k">Jurisdictional Office:</span><span class="v">{{ r.city }} Commercial Taxes Circle</span></div>
+                <div class="ce-item"><span class="k">Verification Status:</span><span class="v green"><i class="pi pi-verified"></i> Active & Live on GST Common Portal</span></div>
+              </div>
+            </div>
+
+            <!-- Lightbox PAN -->
+            <div class="cert-expanded-view" *ngIf="doc === 'pan'">
+              <div class="ce-govt">INCOME TAX DEPARTMENT • GOVERNMENT OF INDIA</div>
+              <div class="ce-title">PERMANENT ACCOUNT NUMBER CARD VERIFICATION</div>
+              <div class="ce-grid">
+                <div class="ce-item"><span class="k">PAN Number:</span><strong class="v mono large">{{ r.panNumber || 'AABCS1429B' }}</strong></div>
+                <div class="ce-item"><span class="k">Cardholder Name:</span><strong class="v">{{ r.ownerName | uppercase }}</strong></div>
+                <div class="ce-item"><span class="k">Entity Classification:</span><span class="v">Individual / Kirana Proprietor</span></div>
+                <div class="ce-item"><span class="k">NSDL Taxpayer Database:</span><span class="v green"><i class="pi pi-check-circle"></i> 100% Identity Match with Bank Records</span></div>
+              </div>
+            </div>
+
+            <!-- Lightbox FSSAI -->
+            <div class="cert-expanded-view" *ngIf="doc === 'fssai'">
+              <div class="ce-govt">FOOD SAFETY AND STANDARDS AUTHORITY OF INDIA</div>
+              <div class="ce-title">REGISTRATION CERTIFICATE (SCHEDULE 2)</div>
+              <div class="ce-grid">
+                <div class="ce-item"><span class="k">Registration Number:</span><strong class="v mono large">{{ r.fssaiNumber || '12419008000412' }}</strong></div>
+                <div class="ce-item"><span class="k">Kind of Business:</span><span class="v">Wholesale & Retail Grains, Pulses, FMCG</span></div>
+                <div class="ce-item"><span class="k">State Food Authority:</span><span class="v">Tamil Nadu Food Safety and Drug Administration</span></div>
+                <div class="ce-item"><span class="k">Validity:</span><span class="v green"><i class="pi pi-verified"></i> Valid through August 31, 2029</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: CONSIGNMENT DETAIL & E-WAY BILL -->
+  <!-- ═════════════════════════════════════════════════════════════════ -->
+  <div class="admin-modal-backdrop" *ngIf="selectedConsignment() as c" (click)="closeConsignmentDetail()">
+    <div class="admin-modal-card consignment-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header consignment-modal-header">
+        <div class="header-titles">
+          <div class="title-with-badge">
+            <div class="modal-icon-badge">
+              <i class="pi pi-truck"></i>
+            </div>
+            <div>
+              <h3>Consignment Details • {{ c.orderNo }}</h3>
+              <span class="modal-sub">Official E-Way Bill & Dispatch Manifest (NIC Portal Verified)</span>
+            </div>
+          </div>
+        </div>
+        <div class="header-right-meta">
+          <span class="consignment-status-pill" [class]="c.status">
+            {{ c.status | uppercase }}
+          </span>
+          <button type="button" class="btn-close-modal" (click)="closeConsignmentDetail()" aria-label="Close modal">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body consignment-modal-body">
+        <!-- KPI Highlights Banner -->
+        <div class="consignment-kpi-banner">
+          <div class="ckb-col">
+            <span class="ckb-label">Invoice Value</span>
+            <strong class="ckb-val highlight-green">{{ c.value | indianCurrency }}</strong>
+          </div>
+          <div class="ckb-col">
+            <span class="ckb-label">Total Load</span>
+            <strong class="ckb-val">{{ c.totalWeight }} kg <span class="ckb-sub">({{ c.itemCount }} Cases)</span></strong>
+          </div>
+          <div class="ckb-col">
+            <span class="ckb-label">Khata Status</span>
+            <span class="khata-badge" [class]="c.khataStatus">
+              {{ c.khataStatus === 'clear' ? '✓ Dues Cleared' : (c.khataStatus === 'due' ? 'Payment Due' : 'Overdue') }}
+            </span>
+          </div>
+          <div class="ckb-col">
+            <span class="ckb-label">Order Placed</span>
+            <span class="ckb-time">{{ c.placedAt | date:'mediumDate' }} • {{ c.placedAt | date:'shortTime' }}</span>
+          </div>
+        </div>
+
+        <!-- Operational Status Progression Stepper -->
+        <div class="stepper-section">
+          <div class="stepper-section-header">
+            <span class="section-tag"><i class="pi pi-sync"></i> Operational Dispatch Pipeline</span>
+            <span class="step-counter">Step {{ getConsignmentStep(c.status) }} of 5</span>
+          </div>
+          <div class="consignment-stepper">
+            <div class="step-item" [class.done]="getConsignmentStep(c.status) > 1" [class.active]="getConsignmentStep(c.status) === 1">
+              <div class="step-circle">
+                <i class="pi pi-check" *ngIf="getConsignmentStep(c.status) > 1"></i>
+                <span *ngIf="getConsignmentStep(c.status) <= 1">1</span>
+              </div>
+              <div class="step-info">
+                <span class="step-name">Order Placed</span>
+                <span class="step-sub">Verified</span>
+              </div>
+            </div>
+
+            <div class="step-track" [class.filled]="getConsignmentStep(c.status) >= 2"></div>
+
+            <div class="step-item" [class.done]="getConsignmentStep(c.status) > 2" [class.active]="getConsignmentStep(c.status) === 2">
+              <div class="step-circle">
+                <i class="pi pi-check" *ngIf="getConsignmentStep(c.status) > 2"></i>
+                <span *ngIf="getConsignmentStep(c.status) <= 2">2</span>
+              </div>
+              <div class="step-info">
+                <span class="step-name">Packed</span>
+                <span class="step-sub">Crated</span>
+              </div>
+            </div>
+
+            <div class="step-track" [class.filled]="getConsignmentStep(c.status) >= 3"></div>
+
+            <div class="step-item" [class.done]="getConsignmentStep(c.status) > 3" [class.active]="getConsignmentStep(c.status) === 3">
+              <div class="step-circle">
+                <i class="pi pi-check" *ngIf="getConsignmentStep(c.status) > 3"></i>
+                <span *ngIf="getConsignmentStep(c.status) <= 3">3</span>
+              </div>
+              <div class="step-info">
+                <span class="step-name">Weighed</span>
+                <span class="step-sub">E-Way Ready</span>
+              </div>
+            </div>
+
+            <div class="step-track" [class.filled]="getConsignmentStep(c.status) >= 4"></div>
+
+            <div class="step-item" [class.done]="getConsignmentStep(c.status) > 4" [class.active]="getConsignmentStep(c.status) === 4">
+              <div class="step-circle">
+                <i class="pi pi-check" *ngIf="getConsignmentStep(c.status) > 4"></i>
+                <span *ngIf="getConsignmentStep(c.status) <= 4">4</span>
+              </div>
+              <div class="step-info">
+                <span class="step-name">Dispatched</span>
+                <span class="step-sub">In Transit</span>
+              </div>
+            </div>
+
+            <div class="step-track" [class.filled]="getConsignmentStep(c.status) >= 5"></div>
+
+            <div class="step-item" [class.done]="getConsignmentStep(c.status) === 5" [class.active]="getConsignmentStep(c.status) === 5">
+              <div class="step-circle">
+                <i class="pi pi-check" *ngIf="getConsignmentStep(c.status) === 5"></i>
+                <span *ngIf="getConsignmentStep(c.status) < 5">5</span>
+              </div>
+              <div class="step-info">
+                <span class="step-name">Delivered</span>
+                <span class="step-sub">Received</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Split Detail Cards: Retailer & Tax + Fleet Transit -->
+        <div class="consignment-details-sections">
+          <!-- Card 1: Consignee & Compliance -->
+          <div class="cd-section-card">
+            <div class="cd-header">
+              <i class="pi pi-building"></i>
+              <h4>Consignee & Compliance Credentials</h4>
+            </div>
+            <div class="cd-body">
+              <div class="cd-row">
+                <span class="cd-label">Retailer Store</span>
+                <strong class="cd-value">{{ c.retailer }}</strong>
+              </div>
+              <div class="cd-row">
+                <span class="cd-label">GSTIN</span>
+                <span class="cd-code" [class.unregistered]="!c.gstin">
+                  {{ c.gstin || 'Unregistered Dealer' }}
+                  <i class="pi pi-verified" *ngIf="c.gstin" title="GSTIN Verified"></i>
+                </span>
+              </div>
+              <div class="cd-row">
+                <span class="cd-label">GST Invoice Number</span>
+                <span class="cd-code invoice-code">
+                  {{ c.gstInvoiceNo || 'Pending Weighing Bridge Confirmation' }}
+                </span>
+              </div>
+              <div class="cd-row">
+                <span class="cd-label">E-Way Bill Number</span>
+                <div class="cd-eway-row">
+                  <span class="cd-code eway-code" [class.pending]="!c.ewayBillNo || c.ewayBillNo.includes('Pending')">
+                    {{ c.ewayBillNo || 'Pending Generator' }}
+                  </span>
+                  <button 
+                    type="button" 
+                    class="btn-copy-eway" 
+                    *ngIf="c.ewayBillNo && !c.ewayBillNo.includes('Pending')"
+                    (click)="copyEwayBill(c.ewayBillNo)" 
+                    title="Copy E-Way Bill Number">
+                    <i class="pi pi-copy"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Fleet, Route & Driver Dispatch -->
+          <div class="cd-section-card">
+            <div class="cd-header">
+              <i class="pi pi-compass"></i>
+              <h4>Logistics & Fleet Transit</h4>
+            </div>
+            <div class="cd-body">
+              <div class="cd-row">
+                <span class="cd-label">Designated Route</span>
+                <span class="route-badge">{{ c.route }}</span>
+              </div>
+              <div class="cd-row">
+                <span class="cd-label">Fleet Vehicle</span>
+                <strong class="cd-value fleet-val">
+                  <i class="pi pi-truck" *ngIf="c.vehicle"></i>
+                  {{ c.vehicle || 'Unassigned Hub Fleet' }}
+                </strong>
+              </div>
+              <div class="cd-row">
+                <span class="cd-label">Assigned Driver</span>
+                <span class="cd-driver-pill">
+                  <i class="pi pi-user"></i>
+                  {{ c.driver || 'Driver Not Allocated' }}
+                </span>
+              </div>
+              <div class="cd-row">
+                <span class="cd-label">Expected Delivery</span>
+                <span class="cd-value time-val">
+                  <i class="pi pi-clock"></i>
+                  {{ c.expectedDelivery }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer consignment-footer">
+        <button type="button" class="btn-modal-cancel" (click)="closeConsignmentDetail()">
+          Close
+        </button>
+        <button 
+          type="button" 
+          class="btn-modal-primary advance-btn" 
+          *ngIf="c.status !== 'delivered'"
+          (click)="advanceConsignmentStatus(c); closeConsignmentDetail()">
+          <i class="pi pi-arrow-right"></i>
+          Advance: {{ getNextStepActionName(c.status) }}
+        </button>
+        <div class="delivered-badge-pill" *ngIf="c.status === 'delivered'">
+          <i class="pi pi-check-circle"></i> Consignment Successfully Delivered & Archived
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: ADJUST 14-DAY KHATA LIMIT (CLEAN ELEVATED B2B UI) -->
+  <!-- ═════════════════════════════════════════════════════════════════ -->
+  <div class="admin-modal-backdrop" *ngIf="editingRetailer() as r" (click)="closeEditCreditModal()">
+    <div class="admin-modal-card credit-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="header-titles">
+          <h3>Adjust 14-Day Khata Limit</h3>
+          <span class="modal-sub">{{ r.storeName }} • {{ r.city }}</span>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="closeEditCreditModal()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Khata Metrics Overview Strip -->
+        <div class="khata-overview-grid">
+          <div class="kog-item">
+            <span class="kog-label">Current Limit</span>
+            <strong class="kog-val">{{ r.creditLimit | indianCurrency }}</strong>
+          </div>
+          <div class="kog-item">
+            <span class="kog-label">Outstanding Dues</span>
+            <strong class="kog-val" [class.due-alert]="r.khataStatus === 'overdue'">{{ r.outstanding | indianCurrency }}</strong>
+          </div>
+          <div class="kog-item">
+            <span class="kog-label">Available Credit</span>
+            <strong class="kog-val green">{{ (r.creditLimit - r.outstanding) | indianCurrency }}</strong>
+          </div>
+        </div>
+
+        <!-- Input Section with Quick Preset Chips -->
+        <div class="form-group credit-input-group">
+          <label class="credit-input-label">New Approved Credit Limit (₹)</label>
+          <div class="input-with-currency">
+            <span class="currency-prefix">₹</span>
+            <input 
+              type="number" 
+              class="styled-credit-input"
+              [ngModel]="newCreditLimit()" 
+              (ngModelChange)="newCreditLimit.set($event)" 
+              step="25000" 
+              min="50000" 
+              max="2000000" 
+              placeholder="100000" />
+          </div>
+
+          <div class="preset-limits-row">
+            <span class="preset-label">Quick Presets:</span>
+            <button type="button" class="preset-limit-btn" [class.active]="newCreditLimit() === 100000" (click)="setPresetCredit(100000)">₹1.0 Lakh</button>
+            <button type="button" class="preset-limit-btn" [class.active]="newCreditLimit() === 200000" (click)="setPresetCredit(200000)">₹2.0 Lakh</button>
+            <button type="button" class="preset-limit-btn" [class.active]="newCreditLimit() === 350000" (click)="setPresetCredit(350000)">₹3.5 Lakh</button>
+            <button type="button" class="preset-limit-btn" [class.active]="newCreditLimit() === 500000" (click)="setPresetCredit(500000)">₹5.0 Lakh</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-cancel" (click)="closeEditCreditModal()">
+          Cancel
+        </button>
+        <button type="button" class="btn-modal-primary" (click)="saveCreditLimit()">
+          <i class="pi pi-check"></i> Update Khata Limit
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

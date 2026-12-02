@@ -1,0 +1,91 @@
+.mandi-card {
+  background: #ffffff;
+  border: 1px solid var(--ks-border);
+  border-radius: var(--ks-radius-md);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: var(--ks-shadow-card);
+  height: 100%;
+}
+
+.mandi-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mandi-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ks-text-primary);
+}
+
+.live-pill {
+  font-size: 10px;
+  font-weight: 700;
+  color: #16a34a;
+  background: #dcfce7;
+  padding: 2px 8px;
+  border-radius: var(--ks-radius-full);
+}
+
+.index-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 8px;
+
+  .index-label {
+    font-size: 13px;
+    color: var(--ks-text-secondary);
+  }
+
+  .index-change {
+    font-size: 13px;
+    font-weight: 700;
+
+    &.negative {
+      color: #16a34a; /* In commodity trading, negative wholesale cost is good/green for kirana buyers */
+    }
+  }
+}
+
+.sparkline-wrap {
+  width: 100%;
+  height: 50px;
+  margin: 8px 0;
+
+  .sparkline-svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.stocking-box {
+  background: #f0f6fb;
+  border: 1px solid #c0ddec;
+  border-radius: var(--ks-radius-sm);
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .stocking-lbl {
+    font-size: 11px;
+    color: var(--ks-text-secondary);
+  }
+
+  .stocking-val {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ks-primary);
+  }
+}

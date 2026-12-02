@@ -1,0 +1,128 @@
+/* Layout system & responsive utility classes */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  min-height: 100%;
+}
+
+.ks-container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 var(--ks-space-md);
+
+  @media (min-width: 768px) {
+    padding: 0 var(--ks-space-xl);
+  }
+}
+
+.ks-mobile-container {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 var(--ks-space-md);
+}
+
+/* Page wrapper that leaves space for bottom nav on mobile */
+.ks-page-wrapper {
+  min-height: 100vh;
+  padding-bottom: calc(var(--ks-bottom-nav-height) + var(--ks-space-xl));
+
+  @media (min-width: 1024px) {
+    padding-bottom: var(--ks-space-2xl);
+  }
+}
+
+/* Flex utilities */
+.ks-flex {
+  display: flex;
+}
+
+.ks-flex-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.ks-items-center {
+  align-items: center;
+}
+
+.ks-justify-between {
+  justify-content: space-between;
+}
+
+.ks-justify-center {
+  justify-content: center;
+}
+
+.ks-gap-xs { gap: var(--ks-space-xs); }
+.ks-gap-sm { gap: var(--ks-space-sm); }
+.ks-gap-md { gap: var(--ks-space-md); }
+.ks-gap-lg { gap: var(--ks-space-lg); }
+.ks-gap-xl { gap: var(--ks-space-xl); }
+
+/* Card styles */
+.ks-card {
+  background: var(--ks-surface);
+  border: 1px solid var(--ks-border);
+  border-radius: var(--ks-radius-md);
+  box-shadow: var(--ks-shadow-card);
+  padding: var(--ks-space-lg);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &.ks-card-interactive:hover {
+    box-shadow: var(--ks-shadow-float);
+    transform: translateY(-2px);
+  }
+}
+
+/* Domain Badges & Pills */
+.ks-badge-stock-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--ks-stock-in);
+  color: var(--ks-success);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--ks-radius-full);
+}
+
+.ks-badge-stock-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--ks-stock-out);
+  color: var(--ks-error);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--ks-radius-full);
+}
+
+.ks-badge-gst {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--ks-gst-pill-bg);
+  color: var(--ks-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--ks-radius-full);
+}
+
+.ks-badge-margin {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--ks-margin-tag-bg);
+  color: var(--ks-success);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--ks-radius-full);
+}

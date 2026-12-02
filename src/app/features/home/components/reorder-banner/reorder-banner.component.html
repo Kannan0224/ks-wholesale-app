@@ -1,0 +1,29 @@
+<div class="reorder-banner-card" *ngIf="order">
+  <div class="banner-left">
+    <div class="header-line">
+      <h3 class="banner-title">Reorder Last Order</h3>
+      <span class="order-no-pill">#{{ order.orderNo }}</span>
+      <span class="delivery-status-pill">
+        <i class="pi pi-truck"></i> Delivered 2 days ago
+      </span>
+    </div>
+
+    <div class="summary-line">
+      <span>{{ order.items.length }} items</span>
+      <span class="sep">•</span>
+      <span>Total billed: <strong class="tabular-nums">{{ order.total | indianCurrency }}</strong> (inc. GST)</span>
+    </div>
+
+    <div class="items-pills-row">
+      <span *ngFor="let item of order.items" class="sku-pill">
+        • {{ item.nameEn }} ({{ item.packUnit }})
+      </span>
+    </div>
+  </div>
+
+  <div class="banner-right">
+    <button type="button" class="reorder-btn" (click)="reorder.emit(order.id)">
+      <i class="pi pi-sync"></i> Reorder All ({{ order.total | indianCurrency }})
+    </button>
+  </div>
+</div>

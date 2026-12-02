@@ -1,0 +1,40 @@
+<div class="skeleton-container">
+  <ng-container *ngIf="type === 'card'">
+    <div class="skeleton-card" *ngFor="let item of countArray">
+      <div class="skeleton-shimmer media"></div>
+      <div class="body">
+        <div class="skeleton-shimmer line short"></div>
+        <div class="skeleton-shimmer line full"></div>
+        <div class="skeleton-shimmer line price"></div>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="type === 'rect'">
+    <div 
+      class="skeleton-shimmer rect" 
+      *ngFor="let item of countArray"
+      [style.width]="width" 
+      [style.height]="height" 
+      [style.borderRadius]="borderRadius">
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="type === 'text'">
+    <div 
+      class="skeleton-shimmer text-line" 
+      *ngFor="let item of countArray"
+      [style.width]="width" 
+      [style.height]="height">
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="type === 'avatar'">
+    <div 
+      class="skeleton-shimmer avatar" 
+      *ngFor="let item of countArray"
+      [style.width]="width" 
+      [style.height]="width">
+    </div>
+  </ng-container>
+</div>

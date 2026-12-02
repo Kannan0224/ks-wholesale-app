@@ -1,0 +1,97 @@
+<div class="ledger-page">
+  <div class="ledger-header">
+    <div class="header-left">
+      <h1 class="page-title">Khata Trade Credit Ledger</h1>
+      <span class="sub-text">14-Day 0% interest wholesale working capital account</span>
+    </div>
+  </div>
+
+  <div class="pay-banner-success" *ngIf="paySuccess()">
+    <i class="pi pi-check-circle"></i> Payment of due amount recorded successfully! Credit balance updated.
+  </div>
+
+  <div class="loading-state" *ngIf="isLoading()">
+    <i class="pi pi-spin pi-spinner"></i>
+    <p>Loading ledger...</p>
+  </div>
+
+  <div class="ledger-content" *ngIf="!isLoading() && khata() as k">
+    <!-- Credit Summary Banner -->
+    <div class="overview-grid">
+      <div class="stat-card">
+        <span class="stat-label">Sanctioned Limit</span>
+        <strong class="stat-val">{{ k.creditLimit | indianCurrency }}</strong>
+        <span class="stat-sub">Annual B2B line</span>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Available Credit</span>
+        <strong class="stat-val green">{{ k.availableCredit | indianCurrency }}</strong>
+        <span class="stat-sub">{{ 100 - k.utilizationPct | number:'1.0-0' }}% headroom available</span>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Total Outstanding</span>
+        <strong class="stat-val blue">{{ k.outstanding | indianCurrency }}</strong>
+        <span class="stat-sub">Across active cycles</span>
+      </div>
+
+      <div class="stat-card action-card">
+        <span class="stat-label">Next Due: {{ k.nextDueDate | date:'mediumDate' }}</span>
+        <strong class="stat-val orange">{{ k.nextDueAmount | indianCurrency }}</strong>
+        <button 
+          type="button" 
+          class="pay-dues-btn" 
+          [disabled]="isPaying() || k.nextDueAmount === 0" 
+          (click)="clearDues()">
+          <span *ngIf="!isPaying()">Pay Dues (UPI)</span>
+          <span *ngIf="isPaying()"><i class="pi pi-spin pi-spinner"></i> Paying...</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Transactions Table -->
+    <div class="transactions-card">
+      <div class="card-title-row">
+        <h3>Ledger Transactions</h3>
+        <span class="cycle-pill">Current Cycle (Oct 2026)</span>
+      </div>
+
+      <div class="tx-table-wrap" tabindex="0" role="region" aria-label="Ledger Transactions">
+        <table class="tx-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Type</th>
+              <th class="text-right">Amount</th>
+              <th class="text-right">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let tx of k.transactions">
+              <td class="date-col" data-label="Date">{{ tx.date | date:'mediumDate' }}</td>
+              <td class="desc-col" data-label="Description">
+                <div class="desc-inner">
+                  <strong>{{ tx.description }}</strong>
+                  <span class="inv-no" *ngIf="tx.invoiceNo">{{ tx.invoiceNo }}</span>
+                </div>
+              </td>
+              <td data-label="Type">
+                <span class="type-pill" [class.payment]="tx.type === 'payment'" [class.debit]="tx.type === 'debit'">
+                  {{ tx.type === 'payment' ? 'CREDIT' : 'DEBIT' }}
+                </span>
+              </td>
+              <td class="text-right amount-col" data-label="Amount" [class.payment-text]="tx.type === 'payment'">
+                {{ (tx.type === 'payment' ? '-' : '+') }} {{ tx.amount | indianCurrency }}
+              </td>
+              <td class="text-right balance-col tabular-nums" data-label="Balance">
+                {{ tx.balance | indianCurrency }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

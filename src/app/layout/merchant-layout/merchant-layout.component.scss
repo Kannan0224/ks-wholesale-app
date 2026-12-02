@@ -1,0 +1,22 @@
+.merchant-app-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--ks-bg);
+}
+
+.layout-body {
+  display: flex;
+  flex: 1;
+  position: relative;
+}
+
+.page-content-outlet {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: calc(var(--ks-bottom-nav-height) + 28px + env(safe-area-inset-bottom, 0px));
+
+  @media (min-width: 1025px) {
+    padding-bottom: 76px;
+  }
+}

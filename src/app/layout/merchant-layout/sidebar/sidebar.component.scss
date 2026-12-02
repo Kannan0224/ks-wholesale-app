@@ -1,0 +1,136 @@
+.merchant-sidebar {
+  width: 200px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border-right: 1px solid var(--ks-border);
+  height: calc(100vh - var(--ks-topbar-height));
+  position: sticky;
+  top: var(--ks-topbar-height);
+  z-index: 90;
+
+  @media (max-width: 1024px) {
+    position: fixed;
+    top: 0;
+    left: -280px;
+    height: 100dvh;
+    width: 260px;
+    z-index: 1001;
+    visibility: hidden;
+    pointer-events: none;
+    transition: left 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s;
+
+    &.mobile-open {
+      left: 0;
+      visibility: visible;
+      pointer-events: auto;
+    }
+  }
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 50, 88, 0.4);
+  z-index: -1;
+}
+
+.sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 16px 12px;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--ks-radius-sm);
+  color: var(--ks-text-primary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.15s ease;
+
+  .nav-icon {
+    font-size: 16px;
+    color: var(--ks-text-secondary);
+  }
+
+  .cart-badge {
+    margin-left: auto;
+    background: var(--ks-accent);
+    color: #1e293b;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: var(--ks-radius-full);
+  }
+
+  &:hover {
+    background: #f1f5f9;
+  }
+
+  &.active {
+    background: var(--ks-primary);
+    color: #ffffff;
+
+    .nav-icon {
+      color: #ffffff;
+    }
+  }
+}
+
+.sidebar-khata-card {
+  background: var(--ks-khata-bg);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--ks-radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+
+  .khata-status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    .khata-title {
+      font-size: 11px;
+      color: var(--ks-text-secondary);
+      font-weight: 600;
+    }
+
+    .status-active {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ks-success);
+    }
+  }
+
+  .khata-amount {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ks-primary);
+  }
+
+  .due-text {
+    font-size: 11px;
+    color: var(--ks-error);
+    font-weight: 600;
+  }
+}

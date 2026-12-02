@@ -1,0 +1,76 @@
+<header class="merchant-topbar">
+  <div class="topbar-left">
+    <button type="button" class="mobile-menu-btn" (click)="toggleMobileSidebar.emit()" aria-label="Toggle Navigation">
+      <i class="pi pi-bars"></i>
+    </button>
+
+    <a routerLink="/home" class="brand-link">
+      <div class="ks-badge">KS</div>
+      <div class="brand-info">
+        <strong class="brand-name">Wholesale</strong>
+        <span class="brand-tag">B2B TRADE</span>
+      </div>
+    </a>
+
+    <!-- Store Selector Pill -->
+    <div class="store-pill" *ngIf="authService.currentUser() as user">
+      <i class="pi pi-shop store-icon"></i>
+      <div class="store-details">
+        <span class="store-title">{{ user.storeName || 'Sri Meenakshi Amman Maligai' }}</span>
+        <span class="store-sub">{{ user.hub || 'Dindigul' }} • GST Active</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="topbar-center">
+    <div class="search-box">
+      <i class="pi pi-search search-icon"></i>
+      <input 
+        type="text" 
+        [(ngModel)]="searchQuery" 
+        (keyup.enter)="onSearch()"
+        placeholder="Search pulses, oils, spices, FMCG staples..." 
+        aria-label="Search wholesale items" />
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <button type="button" class="lang-btn" (click)="toggleLang()">
+      <i class="pi pi-globe"></i>
+      <span>{{ currentLang === 'en' ? 'தமிழ் / EN' : 'EN / தமிழ்' }}</span>
+    </button>
+
+    <button type="button" class="notif-btn" aria-label="Notifications">
+      <i class="pi pi-bell"></i>
+      <span class="notif-badge"></span>
+    </button>
+
+    <!-- User Profile Dropdown -->
+    <div class="user-menu-wrap" (click)="showUserMenu = !showUserMenu">
+      <div class="user-avatar" *ngIf="authService.currentUser() as user">
+        <i class="pi pi-user"></i>
+      </div>
+
+      <div class="user-dropdown" *ngIf="showUserMenu">
+        <div class="dropdown-header" *ngIf="authService.currentUser() as user">
+          <strong>{{ user.name }}</strong>
+          <span>{{ user.mobile }}</span>
+        </div>
+        <div class="divider"></div>
+        <a routerLink="/account" class="dropdown-item">
+          <i class="pi pi-user"></i> Account Profile
+        </a>
+        <a routerLink="/credit-ledger" class="dropdown-item">
+          <i class="pi pi-book"></i> Credit Ledger (Khata)
+        </a>
+        <button type="button" class="dropdown-item" (click)="switchToAdmin()">
+          <i class="pi pi-shield"></i> Admin Portal
+        </button>
+        <div class="divider"></div>
+        <button type="button" class="dropdown-item logout" (click)="onLogout()">
+          <i class="pi pi-sign-out"></i> Logout
+        </button>
+      </div>
+    </div>
+  </div>
+</header>

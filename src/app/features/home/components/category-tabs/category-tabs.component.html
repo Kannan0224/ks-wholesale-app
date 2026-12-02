@@ -1,0 +1,11 @@
+<div class="category-tabs-scroll">
+  <button 
+    *ngFor="let cat of categories"
+    type="button" 
+    class="cat-tab-btn" 
+    [class.active]="selected === cat.label"
+    (click)="select(cat.label)">
+    <i *ngIf="cat.icon" [class]="'pi ' + cat.icon + ' tab-icon'"></i>
+    <span>{{ cat.label }}</span>
+  </button>
+</div>

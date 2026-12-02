@@ -1,0 +1,80 @@
+<div class="ks-card product-card" [class.out-of-stock]="!product.inStock">
+  <div class="card-media">
+    <a [routerLink]="['/shop/product', product.id]" class="image-link">
+      <img [src]="product.imageUrl" [alt]="product.nameEn" loading="lazy" class="product-thumb" />
+    </a>
+
+    <button 
+      type="button" 
+      class="fav-btn" 
+      [class.active]="product.isFavourite" 
+      (click)="onFavClick($event)"
+      [attr.aria-label]="product.isFavourite ? 'Remove from wishlist' : 'Add to wishlist'">
+      <i [class]="product.isFavourite ? 'pi pi-heart-fill' : 'pi pi-heart'"></i>
+    </button>
+
+    <div class="badge-overlay">
+      <span *ngIf="product.inStock" class="ks-badge-stock-in">
+        <i class="pi pi-check-circle"></i> In Stock ({{ product.stockQty }})
+      </span>
+      <span *ngIf="!product.inStock" class="ks-badge-stock-out">
+        <i class="pi pi-times-circle"></i> Out of Stock
+      </span>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="sku-row">
+      <span class="sku-tag">{{ product.sku }}</span>
+      <span class="case-tag">{{ product.caseSize || product.packUnit }}</span>
+    </div>
+
+    <a [routerLink]="['/shop/product', product.id]" class="product-title-link">
+      <h3 class="product-name">{{ product.nameEn }}</h3>
+      <p *ngIf="product.nameTa" class="product-name-ta lang-ta">{{ product.nameTa }}</p>
+    </a>
+
+    <!-- Mandi Rate Ticker if available -->
+    <div *ngIf="product.mandiPriceTrend" class="mandi-ticker">
+      <span class="mandi-lbl">{{ product.mandiPriceTrend.marketName }}:</span>
+      <span class="mandi-val">{{ product.mandiPriceTrend.currentRate }}</span>
+      <span class="trend-badge" [class]="product.mandiPriceTrend.direction">
+        <i [class]="product.mandiPriceTrend.direction === 'up' ? 'pi pi-arrow-up-right' : (product.mandiPriceTrend.direction === 'down' ? 'pi pi-arrow-down-right' : 'pi pi-minus')"></i>
+        {{ product.mandiPriceTrend.changePercent }}
+      </span>
+    </div>
+
+    <div class="price-action-row">
+      <app-ks-price-display
+        [wholesalePrice]="product.wholesaleRate"
+        [mrp]="product.mrp"
+        [gstPercent]="product.gstSlab"
+        [marginPercent]="product.margin"
+        [unit]="product.packUnit"
+        size="sm">
+      </app-ks-price-display>
+
+      <div class="action-wrap">
+        <div *ngIf="cartQty > 0; else addBtn">
+          <app-ks-quantity-stepper
+            [value]="cartQty"
+            [min]="0"
+            [step]="1"
+            [compact]="true"
+            (valueChange)="onStepperChange($event)">
+          </app-ks-quantity-stepper>
+        </div>
+
+        <ng-template #addBtn>
+          <button 
+            type="button" 
+            class="add-btn" 
+            [disabled]="!product.inStock" 
+            (click)="onAddClick($event)">
+            <i class="pi pi-shopping-bag"></i> Add
+          </button>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</div>

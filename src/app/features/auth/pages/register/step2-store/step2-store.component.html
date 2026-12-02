@@ -1,0 +1,194 @@
+<div class="register-page">
+  <!-- Top Navigation Bar -->
+  <header class="reg-header">
+    <div class="header-inner">
+      <div class="brand-wrap" routerLink="/auth/login">
+        <div class="ks-badge">KS</div>
+        <div class="brand-text">
+          <span class="brand-title">KS WHOLESALE</span>
+          <span class="brand-sub">B2B</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <span class="support-phone"><i class="pi pi-phone"></i> Help</span>
+        <button type="button" class="lang-btn"><i class="pi pi-globe"></i> தமிழ் / EN</button>
+        <span class="login-prompt">
+          Already registered? <a routerLink="/auth/login" class="login-link">Login</a>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="reg-body">
+    <!-- Stepper Navigation -->
+    <div class="stepper-card">
+      <div class="step-item completed">
+        <div class="step-circle"><i class="pi pi-check"></i></div>
+        <div class="step-labels">
+          <span class="step-idx">COMPLETED</span>
+          <span class="step-title">Owner Info</span>
+        </div>
+      </div>
+
+      <div class="step-line active"></div>
+
+      <div class="step-item active">
+        <div class="step-circle">2</div>
+        <div class="step-labels">
+          <span class="step-idx">STEP 2</span>
+          <span class="step-title">Store Details</span>
+        </div>
+      </div>
+
+      <div class="step-line"></div>
+
+      <div class="step-item">
+        <div class="step-circle">3</div>
+        <div class="step-labels">
+          <span class="step-idx">STEP 3</span>
+          <span class="step-title">Verification</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 Form Card -->
+    <div class="form-card">
+      <h2 class="card-title">Store & Delivery Location</h2>
+      <p class="card-subtitle">Your store address for deliveries</p>
+
+      <form (ngSubmit)="onContinue()" class="reg-form">
+        <!-- Store Category -->
+        <div class="form-field">
+          <label>Store Category <span class="required">*</span></label>
+          <div class="category-grid">
+            <div 
+              *ngFor="let cat of categories" 
+              class="cat-card"
+              [class.selected]="registerService.draft().storeCategory === cat.label"
+              (click)="selectCategory(cat.label)">
+              <i [class]="'pi ' + cat.icon + ' cat-icon'"></i>
+              <span class="cat-label">{{ cat.label }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shop Name -->
+        <div class="form-field">
+          <label>Shop Name <span class="required">*</span></label>
+          <div class="input-wrap">
+            <i class="pi pi-shop field-icon"></i>
+            <input 
+              type="text" 
+              name="storeName" 
+              [(ngModel)]="registerService.draft().storeName" 
+              placeholder="e.g. Sri Meenakshi Amman Maligai" 
+              required />
+          </div>
+        </div>
+
+        <!-- Door No & Street Row -->
+        <div class="grid-2col">
+          <div class="form-field">
+            <label>Door No. <span class="required">*</span></label>
+            <div class="input-wrap">
+              <input 
+                type="text" 
+                name="doorNo" 
+                [(ngModel)]="registerService.draft().doorNo" 
+                placeholder="42/7-B" 
+                required />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>Street <span class="required">*</span></label>
+            <div class="input-wrap">
+              <input 
+                type="text" 
+                name="street" 
+                [(ngModel)]="registerService.draft().street" 
+                placeholder="Main Bazaar Road" 
+                required />
+            </div>
+          </div>
+        </div>
+
+        <!-- City, District, Pincode Row -->
+        <div class="grid-3col">
+          <div class="form-field">
+            <label>City <span class="required">*</span></label>
+            <div class="input-wrap">
+              <input 
+                type="text" 
+                name="city" 
+                [(ngModel)]="registerService.draft().city" 
+                placeholder="Dindigul" 
+                required />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>District <span class="required">*</span></label>
+            <div class="input-wrap select-wrap">
+              <select name="district" [(ngModel)]="registerService.draft().district">
+                <option *ngFor="let d of districts" [value]="d">{{ d }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>Pincode <span class="required">*</span></label>
+            <div class="input-wrap with-check">
+              <input 
+                type="text" 
+                name="pincode" 
+                [(ngModel)]="registerService.draft().pincode" 
+                placeholder="624001" 
+                required />
+              <i class="pi pi-check-circle green-check"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hub Route Banner -->
+        <div class="hub-route-banner">
+          <div class="hub-left">
+            <i class="pi pi-truck hub-icon"></i>
+            <span class="hub-text">
+              Hub Route: <strong>{{ registerService.draft().hubRoute || 'Madurai Central Hub (Slot #04)' }}</strong>
+            </span>
+          </div>
+          <div class="hub-right">
+            <span class="delivery-badge">
+              <i class="pi pi-check-circle"></i> Next-day delivery
+            </span>
+          </div>
+        </div>
+
+        <!-- Delivery Landmark -->
+        <div class="form-field">
+          <label>Delivery Landmark (Optional)</label>
+          <div class="input-wrap">
+            <i class="pi pi-map-marker field-icon"></i>
+            <input 
+              type="text" 
+              name="landmark" 
+              [(ngModel)]="registerService.draft().landmark" 
+              placeholder="e.g. Near bus stop" />
+          </div>
+        </div>
+
+        <!-- Action Row -->
+        <div class="button-row">
+          <button type="button" class="back-btn" (click)="onBack()">
+            <i class="pi pi-arrow-left"></i> Back
+          </button>
+          <button type="submit" class="continue-btn">
+            Continue to Verification <i class="pi pi-arrow-right"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>

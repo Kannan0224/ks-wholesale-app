@@ -1,0 +1,51 @@
+.price-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &.size-sm {
+    .wholesale-price { font-size: 15px; }
+    .mrp-strikethrough { font-size: 11px; }
+  }
+
+  &.size-md {
+    .wholesale-price { font-size: 18px; }
+    .mrp-strikethrough { font-size: 12px; }
+  }
+
+  &.size-lg {
+    .wholesale-price { font-size: 24px; }
+    .mrp-strikethrough { font-size: 14px; }
+  }
+}
+
+.main-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wholesale-price {
+  font-weight: 700;
+  color: var(--ks-primary);
+  line-height: 1.2;
+}
+
+.unit-suffix {
+  font-size: 12px;
+  color: var(--ks-text-secondary);
+  font-weight: 500;
+}
+
+.mrp-strikethrough {
+  text-decoration: line-through;
+  color: var(--ks-text-muted);
+}
+
+.pills-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}

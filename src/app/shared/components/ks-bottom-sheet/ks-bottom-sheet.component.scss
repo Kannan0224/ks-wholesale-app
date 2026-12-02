@@ -1,0 +1,89 @@
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(10, 50, 88, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sheet-panel {
+  background: var(--ks-surface);
+  border-top-left-radius: var(--ks-radius-lg);
+  border-top-right-radius: var(--ks-radius-lg);
+  box-shadow: var(--ks-shadow-modal);
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.drag-handle-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
+  cursor: pointer;
+}
+
+.drag-bar {
+  width: 40px;
+  height: 4px;
+  background-color: #cbd5e1;
+  border-radius: var(--ks-radius-full);
+}
+
+.sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px var(--ks-space-lg) var(--ks-space-sm);
+  border-bottom: 1px solid var(--ks-border);
+}
+
+.sheet-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ks-text-primary);
+}
+
+.sheet-subtitle {
+  font-size: 12px;
+  color: var(--ks-text-secondary);
+  margin-top: 2px;
+}
+
+.close-btn {
+  background: #f1f5f9;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ks-radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ks-text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: #e2e8f0;
+    color: var(--ks-text-primary);
+  }
+}
+
+.sheet-content {
+  padding: var(--ks-space-lg);
+  overflow-y: auto;
+  flex-grow: 1;
+}

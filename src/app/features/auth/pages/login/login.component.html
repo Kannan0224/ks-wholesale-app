@@ -1,0 +1,210 @@
+<div class="login-split-page">
+  <!-- LEFT HERO PANEL (Desktop) -->
+  <aside class="left-hero">
+    <div class="hero-brand">
+      <div class="brand-logo-wrap">
+        <div class="ks-badge-logo">KS</div>
+        <div class="brand-names">
+          <h1 class="brand-title">KS Wholesale</h1>
+          <span class="brand-tamil lang-ta">கே.எஸ். மொத்த வணிகக் கிடங்கு</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-center">
+      <h2 class="hero-headline">
+        Powering Kirana &<br/>Provision Stores Across<br/>Tamil Nadu
+      </h2>
+
+      <div class="values-list">
+        <div class="value-item">
+          <div class="icon-circle gold">
+            <i class="pi pi-dollar"></i>
+          </div>
+          <div class="val-text">
+            <h4>Live Mandi & Godown Pricing</h4>
+          </div>
+        </div>
+
+        <div class="value-item">
+          <div class="icon-circle teal">
+            <i class="pi pi-credit-card"></i>
+          </div>
+          <div class="val-text">
+            <h4>14-Day 0% Khata Trade Credit</h4>
+          </div>
+        </div>
+
+        <div class="value-item">
+          <div class="icon-circle blue">
+            <i class="pi pi-truck"></i>
+          </div>
+          <div class="val-text">
+            <h4>6:00 AM Guaranteed Delivery</h4>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-col">
+          <strong class="stat-number">12,500+</strong>
+          <span class="stat-label">Stores Served</span>
+        </div>
+        <div class="stat-col">
+          <strong class="stat-number">₹18 Cr+</strong>
+          <span class="stat-label">Monthly Dispatch</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-footer">
+      <span><i class="pi pi-map-marker"></i> Madurai & Trichy Godowns</span>
+      <span>•</span>
+      <span><span class="green-dot"></span> GST Verified B2B</span>
+    </div>
+  </aside>
+
+  <!-- RIGHT AUTH CARD -->
+  <main class="right-content">
+    <header class="top-nav-bar">
+      <div class="dealer-tag">
+        <i class="pi pi-building"></i> DEALER PORTAL
+      </div>
+      <div class="nav-actions">
+        <a href="tel:18004259988" class="helpdesk-link">
+          <i class="pi pi-headphones"></i> Help
+        </a>
+      </div>
+    </header>
+
+    <div class="form-container">
+      <!-- Heading -->
+      <h2 class="form-title">Merchant Login</h2>
+      <p class="form-sub">
+        Enter your mobile number to get started
+      </p>
+
+      <!-- Quick Demo Login Switcher -->
+      <div class="demo-switch-bar">
+        <span class="demo-hint">🚀 Quick Demo:</span>
+        <button type="button" class="demo-chip merchant" (click)="setDemoMerchant()">
+          <i class="pi pi-user"></i> Merchant
+        </button>
+        <button type="button" class="demo-chip admin" (click)="setDemoAdmin()">
+          <i class="pi pi-shield"></i> Admin
+        </button>
+      </div>
+
+      <form (ngSubmit)="verifyLogin()" class="login-form">
+        <!-- Phone Input Group -->
+        <div class="form-group">
+          <label for="mobileInput">Mobile Number</label>
+
+          <div class="input-with-prefix">
+            <div class="country-prefix">
+              <span class="flag">🇮🇳</span> +91
+            </div>
+            <input
+              id="mobileInput"
+              type="tel"
+              class="mobile-input"
+              [ngModel]="mobile()"
+              (ngModelChange)="onMobileInput($event)"
+              name="mobile"
+              placeholder="94432 10987"
+              maxlength="11"
+              autocomplete="tel" />
+            <button 
+              type="button" 
+              class="change-btn" 
+              *ngIf="otpSent()"
+              (click)="otpSent.set(false)">
+              Change
+            </button>
+            <button 
+              type="button" 
+              class="get-otp-btn" 
+              *ngIf="!otpSent()"
+              (click)="sendOtp()">
+              Get OTP
+            </button>
+          </div>
+        </div>
+
+        <!-- OTP Input Group -->
+        <div class="form-group" *ngIf="otpSent()">
+          <div class="label-row">
+            <label>Enter 6-Digit OTP</label>
+            <span class="resend-countdown" *ngIf="resendSeconds() > 0">
+              <i class="pi pi-clock"></i> {{ resendSeconds() }}s
+            </span>
+            <button 
+              type="button" 
+              class="resend-link" 
+              *ngIf="resendSeconds() === 0" 
+              (click)="sendOtp()">
+              Resend
+            </button>
+          </div>
+
+          <app-ks-otp-input
+            [length]="6"
+            [prefillValue]="otp()"
+            (otpChange)="onOtpChange($event)"
+            (otpComplete)="onOtpComplete($event)">
+          </app-ks-otp-input>
+
+          <!-- Demo OTP Hint -->
+          <div class="demo-otp-hint" *ngIf="demoOtpCode()">
+            <i class="pi pi-info-circle"></i>
+            Demo OTP: <strong>{{ demoOtpCode() }}</strong> (auto-filled)
+          </div>
+        </div>
+
+        <!-- Error Alert -->
+        <div class="alert-error" *ngIf="errorMessage()">
+          <i class="pi pi-exclamation-triangle"></i> {{ errorMessage() }}
+        </div>
+
+        <!-- Submit Button -->
+        <button 
+          type="submit" 
+          class="submit-btn" 
+          [disabled]="isLoading() || (otpSent() && otp().length < 6)">
+          <span *ngIf="!isLoading()">
+            Verify & Login <i class="pi pi-arrow-right"></i>
+          </span>
+          <span *ngIf="isLoading()">
+            <i class="pi pi-spin pi-spinner"></i> Verifying...
+          </span>
+        </button>
+      </form>
+
+      <!-- Register Card -->
+      <div class="register-promo-card">
+        <div class="promo-content">
+          <div class="promo-icon">
+            <i class="pi pi-shop"></i>
+          </div>
+          <div class="promo-text">
+            <strong>New to KS Wholesale?</strong>
+            <span>Register your Kirana shop</span>
+          </div>
+          <a routerLink="/auth/register/step1" class="signup-btn">
+            Sign Up
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Trust Footer -->
+    <footer class="bottom-trust-footer">
+      <div class="trust-left">
+        <i class="pi pi-lock"></i> SSL Encrypted <span class="sep">•</span> GST Verified
+      </div>
+      <div class="trust-right">
+        <i class="pi pi-phone"></i> <strong>+91 94432 10987</strong>
+      </div>
+    </footer>
+  </main>
+</div>

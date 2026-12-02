@@ -1,0 +1,372 @@
+<div class="cart-page">
+  <!-- Top Toast Notification -->
+  <div class="floating-toast" *ngIf="toastMessage() as msg">
+    <i class="pi pi-check-circle"></i>
+    <span>{{ msg }}</span>
+  </div>
+
+  <!-- Error Alert Bar -->
+  <div class="cart-alert-error" *ngIf="errorMessage() as err">
+    <div class="alert-content">
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>{{ err }}</span>
+    </div>
+    <button type="button" class="btn-dismiss" (click)="dismissError()" aria-label="Dismiss">
+      <i class="pi pi-times"></i>
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-state" *ngIf="isLoading()">
+    <i class="pi pi-spin pi-spinner"></i>
+    <p>Loading your cart...</p>
+  </div>
+
+  <!-- Order Success Notification -->
+  <div class="success-banner" *ngIf="orderPlacedSuccess() as orderNo">
+    <div class="success-icon-wrap">
+      <i class="pi pi-check"></i>
+    </div>
+    <div class="success-text">
+      <h3>Order Confirmed • {{ orderNo }}</h3>
+      <p>Reserved for morning hub dispatch. Redirecting to your orders...</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- EMPTY CART STATE (Rendered ONLY when cart is empty) -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="empty-cart-container" *ngIf="!isLoading() && (!cart() || cart()!.items.length === 0)">
+    <div class="empty-hero-card">
+      <div class="empty-illustration-wrap">
+        <svg class="empty-svg-art" viewBox="0 0 280 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="140" cy="100" r="85" fill="#F0F6FB" />
+          <circle cx="140" cy="100" r="65" fill="#E2EDF7" />
+          <ellipse cx="140" cy="165" rx="90" ry="12" fill="#CBD5E1" opacity="0.6" />
+          <rect x="75" y="145" width="130" height="12" rx="3" fill="#D97706" opacity="0.85" />
+          <rect x="85" y="157" width="18" height="8" rx="2" fill="#B45309" />
+          <rect x="131" y="157" width="18" height="8" rx="2" fill="#B45309" />
+          <rect x="177" y="157" width="18" height="8" rx="2" fill="#B45309" />
+          <rect x="80" y="85" width="55" height="60" rx="4" fill="#0F4C81" />
+          <path d="M80 97L135 97" stroke="#3B82F6" stroke-width="2" stroke-dasharray="3 3" />
+          <circle cx="107" cy="115" r="10" fill="#1E40AF" />
+          <path d="M103 115L106 118L112 112" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" />
+          <rect x="140" y="95" width="60" height="50" rx="4" fill="#1E293B" />
+          <rect x="150" y="105" width="22" height="12" rx="2" fill="#334155" />
+          <line x1="150" y1="125" x2="190" y2="125" stroke="#475569" stroke-width="2" />
+          <line x1="150" y1="132" x2="180" y2="132" stroke="#475569" stroke-width="2" />
+          <rect x="105" y="55" width="70" height="42" rx="4" fill="#F59E0B" />
+          <rect x="134" y="55" width="12" height="42" fill="#D97706" />
+          <rect x="112" y="65" width="16" height="18" rx="1" fill="#FFFFFF" opacity="0.9" />
+          <line x1="115" y1="70" x2="125" y2="70" stroke="#94A3B8" stroke-width="1.5" />
+          <line x1="115" y1="74" x2="123" y2="74" stroke="#94A3B8" stroke-width="1.5" />
+          <line x1="115" y1="78" x2="121" y2="78" stroke="#94A3B8" stroke-width="1.5" />
+          <g filter="drop-shadow(0px 4px 6px rgba(0,0,0,0.1))">
+            <circle cx="198" cy="55" r="18" fill="#FFFFFF" />
+            <path d="M190 53H206L203 63H193L190 53Z" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M194 48L197 53" stroke="#EF4444" stroke-width="2" stroke-linecap="round" />
+            <path d="M202 48L199 53" stroke="#EF4444" stroke-width="2" stroke-linecap="round" />
+            <circle cx="195" cy="67" r="1.5" fill="#EF4444" />
+            <circle cx="201" cy="67" r="1.5" fill="#EF4444" />
+          </g>
+          <path d="M68 65L71 71L77 74L71 77L68 83L65 77L59 74L65 71L68 65Z" fill="#F59E0B" opacity="0.7" />
+          <path d="M222 105L224 109L228 111L224 113L222 117L220 113L216 111L220 109L222 105Z" fill="#3B82F6" opacity="0.6" />
+        </svg>
+      </div>
+
+      <div class="empty-content-text">
+        <h2>Your Cart is Empty</h2>
+        <p>No items added yet. Stock up on pulses, grains, oils, and FMCG staples at live wholesale rates.</p>
+
+        <div class="empty-actions-row">
+          <a routerLink="/shop" class="btn-primary-catalog">
+            <i class="pi pi-shop"></i> Explore Catalog
+          </a>
+          <a routerLink="/orders" class="btn-secondary-reorder">
+            <i class="pi pi-history"></i> Past Orders
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Staples Recommendations -->
+    <div class="quick-staples-section" *ngIf="featuredStaples().length > 0">
+      <div class="qs-header">
+        <div class="qs-title-wrap">
+          <i class="pi pi-bolt qs-icon"></i>
+          <div>
+            <h3>Popular Fast-Moving Staples</h3>
+            <span class="qs-sub">Top reordered wholesale products</span>
+          </div>
+        </div>
+        <a routerLink="/shop" class="qs-view-all">View All <i class="pi pi-arrow-right"></i></a>
+      </div>
+
+      <div class="staples-grid">
+        <div class="staple-card" *ngFor="let item of featuredStaples()">
+          <div class="sc-img-wrap">
+            <img [src]="item.imageUrl" [alt]="item.nameEn" class="sc-img" />
+          </div>
+          <div class="sc-body">
+            <span class="sc-brand">{{ item.brand }}</span>
+            <strong class="sc-name" [title]="item.nameEn">{{ item.nameEn }}</strong>
+            <span class="sc-pack">{{ item.packUnit }}</span>
+            <div class="sc-pricing">
+              <strong class="sc-rate">{{ item.wholesaleRate | indianCurrency }}</strong>
+              <span class="sc-margin" *ngIf="item.margin">Save {{ item.margin }}%</span>
+            </div>
+            <button type="button" class="btn-add-staple" (click)="addQuickStaple(item)">
+              <i class="pi pi-plus"></i> Add
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- ACTIVE CART CONTENT -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="active-cart" *ngIf="!isLoading() && cart() as c" [class.d-none]="c.items.length === 0">
+    <!-- Clean Header Bar -->
+    <header class="cart-top-bar">
+      <div class="cart-title-group">
+        <h1 class="cart-heading">My Cart</h1>
+        <span class="cart-count-pill">{{ c.items.length }} {{ c.items.length === 1 ? 'item' : 'items' }}</span>
+        <span class="cart-savings-pill" *ngIf="totalSavings() > 0">
+          <i class="pi pi-tag"></i> Saving {{ totalSavings() | indianCurrency }}
+        </span>
+      </div>
+      <a routerLink="/shop" class="btn-continue-link">
+        <i class="pi pi-arrow-left"></i> Continue Shopping
+      </a>
+    </header>
+
+    <!-- Sleek Free Delivery Incentive Bar -->
+    <div class="free-delivery-strip">
+      <div class="fd-content">
+        <div class="fd-icon-pill" [class.achieved]="freeFreightProgress().achieved">
+          <i class="pi pi-truck"></i>
+        </div>
+        <div class="fd-text">
+          <span *ngIf="freeFreightProgress().achieved" class="fd-success">
+            <strong>Free Hub Delivery Unlocked!</strong> Your order qualifies for free door delivery.
+          </span>
+          <span *ngIf="!freeFreightProgress().achieved">
+            Add <strong>{{ freeFreightProgress().needed | indianCurrency }}</strong> more to unlock <strong>FREE Delivery</strong>
+          </span>
+        </div>
+      </div>
+      <div class="fd-bar-track">
+        <div class="fd-bar-fill" [style.width.%]="freeFreightProgress().pct"></div>
+      </div>
+    </div>
+
+    <!-- Main Two-Column Layout -->
+    <div class="cart-grid">
+      <!-- Left Column: Item Cards -->
+      <div class="cart-items-column">
+        <div class="cart-card-list">
+          <div class="cart-item-card" *ngFor="let item of c.items">
+            <!-- Product Thumbnail -->
+            <div class="item-thumb-box">
+              <img [src]="item.imageUrl" [alt]="item.nameEn" class="item-img" />
+            </div>
+
+            <!-- Item Main Details -->
+            <div class="item-info">
+              <span class="item-brand">{{ item.brand }}</span>
+              <a [routerLink]="['/shop/product', item.productId]" class="item-name">
+                {{ item.nameEn }}
+              </a>
+              <div class="item-badges">
+                <span class="pack-badge">{{ item.packUnit }}</span>
+                <span class="tier-badge" *ngIf="item.tierLabel">{{ item.tierLabel }}</span>
+              </div>
+              <div class="item-unit-pricing">
+                <span class="unit-price">{{ item.rate | indianCurrency }} / unit</span>
+                <span class="unit-mrp" *ngIf="item.mrp > item.rate">{{ item.mrp | indianCurrency }}</span>
+                <span class="unit-gst">+{{ item.gstSlab }}% GST</span>
+              </div>
+            </div>
+
+            <!-- Quantity Stepper -->
+            <div class="item-qty-cell">
+              <div class="qty-pill">
+                <button 
+                  type="button" 
+                  class="btn-qty" 
+                  (click)="updateQty(item, -1)" 
+                  [title]="item.qty === 1 ? 'Remove' : 'Decrease'"
+                  aria-label="Decrease quantity">
+                  <i [class]="item.qty === 1 ? 'pi pi-trash' : 'pi pi-minus'"></i>
+                </button>
+                <span class="qty-num">{{ item.qty }}</span>
+                <button 
+                  type="button" 
+                  class="btn-qty" 
+                  (click)="updateQty(item, 1)" 
+                  title="Increase"
+                  aria-label="Increase quantity">
+                  <i class="pi pi-plus"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Line Subtotal -->
+            <div class="item-total-cell">
+              <strong class="line-price">{{ item.lineTotal | indianCurrency }}</strong>
+              <span class="line-gst-hint">incl. GST</span>
+            </div>
+
+            <!-- Delete Button -->
+            <button 
+              type="button" 
+              class="btn-item-remove" 
+              (click)="removeItem(item.productId)" 
+              title="Remove item"
+              aria-label="Remove item">
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="cart-footer-actions">
+          <a routerLink="/shop" class="btn-add-more">
+            <i class="pi pi-plus"></i> Add More Products
+          </a>
+          <button type="button" class="btn-clear" (click)="clearCart()">
+            <i class="pi pi-trash"></i> Clear Cart
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: Clean Sticky Summary Sidebar -->
+      <aside class="cart-summary-column">
+        <div class="summary-card">
+          <h2 class="summary-title">Order Summary</h2>
+
+          <!-- Delivery Slot Selector -->
+          <div class="form-section">
+            <label class="section-heading"><i class="pi pi-clock"></i> Delivery Slot</label>
+            <div class="slot-chips">
+              <button 
+                type="button" 
+                class="slot-chip" 
+                [class.active]="dispatchSlot() === 'morning'"
+                (click)="dispatchSlot.set('morning')">
+                <span class="slot-time">Morning</span>
+                <span class="slot-hours">6:00 AM - 9:00 AM</span>
+              </button>
+              <button 
+                type="button" 
+                class="slot-chip" 
+                [class.active]="dispatchSlot() === 'afternoon'"
+                (click)="dispatchSlot.set('afternoon')">
+                <span class="slot-time">Afternoon</span>
+                <span class="slot-hours">1:00 PM - 4:00 PM</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Payment Mode Selector -->
+          <div class="form-section">
+            <label class="section-heading"><i class="pi pi-wallet"></i> Payment Method</label>
+            <div class="payment-options">
+              <label class="payment-chip" [class.active]="paymentMode() === 'khata'">
+                <input type="radio" name="payMode" value="khata" [checked]="paymentMode() === 'khata'" (change)="paymentMode.set('khata')" />
+                <div class="pay-chip-body">
+                  <div class="pay-chip-title">
+                    <span class="pay-name">14-Day Khata Credit</span>
+                    <span class="badge-zero">0% Interest</span>
+                  </div>
+                  <span class="pay-sub">
+                    Available: {{ (authService.currentUser()?.availableCredit || 57150) | indianCurrency }}
+                  </span>
+                </div>
+              </label>
+
+              <label class="payment-chip" [class.active]="paymentMode() === 'upi'">
+                <input type="radio" name="payMode" value="upi" [checked]="paymentMode() === 'upi'" (change)="paymentMode.set('upi')" />
+                <div class="pay-chip-body">
+                  <div class="pay-chip-title">
+                    <span class="pay-name">UPI / Instant QR</span>
+                  </div>
+                  <span class="pay-sub">GPay, PhonePe, Paytm, Netbanking</span>
+                </div>
+              </label>
+
+              <label class="payment-chip" [class.active]="paymentMode() === 'cod'">
+                <input type="radio" name="payMode" value="cod" [checked]="paymentMode() === 'cod'" (change)="paymentMode.set('cod')" />
+                <div class="pay-chip-body">
+                  <div class="pay-chip-title">
+                    <span class="pay-name">Cash on Delivery</span>
+                  </div>
+                  <span class="pay-sub">Pay upon unloading</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Price Breakdown -->
+          <div class="cost-rows">
+            <div class="cost-row">
+              <span class="cost-label">Subtotal</span>
+              <span class="cost-val">{{ c.subtotal | indianCurrency }}</span>
+            </div>
+            <div class="cost-row">
+              <span class="cost-label">GST (Taxes)</span>
+              <span class="cost-val">{{ (c.cgst + c.sgst) | indianCurrency }}</span>
+            </div>
+            <div class="cost-row">
+              <span class="cost-label">Delivery Freight</span>
+              <span class="cost-val" [class.free-green]="c.deliveryFreight === 0">
+                {{ c.deliveryFreight === 0 ? 'FREE' : (c.deliveryFreight | indianCurrency) }}
+              </span>
+            </div>
+
+            <div class="cost-divider"></div>
+
+            <div class="cost-row total-row">
+              <div class="total-label-wrap">
+                <span class="total-label">Total Payable</span>
+                <span class="total-hint">Includes all taxes & delivery</span>
+              </div>
+              <strong class="total-price">{{ c.total | indianCurrency }}</strong>
+            </div>
+
+            <div class="savings-alert" *ngIf="totalSavings() > 0">
+              <i class="pi pi-check-circle"></i>
+              <span>Total Margin Savings: <strong>{{ totalSavings() | indianCurrency }}</strong></span>
+            </div>
+          </div>
+
+          <!-- Primary Dispatch Button -->
+          <button 
+            type="button" 
+            class="btn-checkout" 
+            [disabled]="isPlacingOrder() || c.items.length === 0" 
+            (click)="checkout()">
+            <span *ngIf="!isPlacingOrder()">
+              Confirm Dispatch • {{ c.total | indianCurrency }}
+              <i class="pi pi-arrow-right"></i>
+            </span>
+            <span *ngIf="isPlacingOrder()">
+              <i class="pi pi-spin pi-spinner"></i> Reserving Stock...
+            </span>
+          </button>
+
+          <!-- Store Dispatch Address Pill -->
+          <div class="store-destination" *ngIf="authService.currentUser() as user">
+            <i class="pi pi-map-marker"></i>
+            <div class="dest-text">
+              <strong>{{ user.storeName || 'Sri Murugan Provisions' }}</strong>
+              <span>{{ user.hub || 'Tiruppur Hub' }} • Direct Godown Dispatch</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>

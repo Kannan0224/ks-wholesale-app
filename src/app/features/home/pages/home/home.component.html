@@ -1,0 +1,103 @@
+<div class="home-page-container">
+  <!-- Next-Day Route Active Banner -->
+  <div class="route-active-banner">
+    <div class="route-left">
+      <i class="pi pi-clock clock-icon"></i>
+      <span>
+        <strong>Next-Day Route:</strong> Order before 6 PM for morning delivery
+      </span>
+    </div>
+    <div class="zone-pill">
+      <span>Dindigul Zone A</span>
+      <span class="green-dot"></span>
+    </div>
+  </div>
+
+  <!-- Search Bar with Barcode Scanner & Voice -->
+  <div class="home-search-bar">
+    <i class="pi pi-search search-icon"></i>
+    <input 
+      type="text" 
+      [(ngModel)]="searchQuery" 
+      (keyup.enter)="onSearch()"
+      placeholder="Search products by name or barcode..." 
+      aria-label="Search items" />
+    <button type="button" class="scan-btn" (click)="onSearch()" title="Scan Barcode">
+      <i class="pi pi-barcode"></i>
+    </button>
+    <button type="button" class="mic-btn" title="Voice Search">
+      <i class="pi pi-microphone"></i>
+    </button>
+  </div>
+
+  <!-- 2-Column Grid: Khata + Mandi Rates -->
+  <div class="dashboard-grid">
+    <div class="khata-column">
+      <app-ks-khata-strip
+        [khata]="khata()"
+        (payNowClick)="openLedger()"
+        (viewLedgerClick)="openLedger()">
+      </app-ks-khata-strip>
+    </div>
+
+    <div class="mandi-column">
+      <app-mandi-rates></app-mandi-rates>
+    </div>
+  </div>
+
+  <!-- Category Tabs -->
+  <div class="category-tabs-section">
+    <app-category-tabs
+      [selected]="homeService.selectedCategory()"
+      (categorySelect)="onCategorySelect($event)">
+    </app-category-tabs>
+  </div>
+
+  <!-- Reorder Last Order Banner -->
+  <div class="reorder-section" *ngIf="recentOrder() as order">
+    <app-reorder-banner
+      [order]="order"
+      (reorder)="onReorder($event)">
+    </app-reorder-banner>
+  </div>
+
+  <!-- Regular Items Section -->
+  <section class="regular-items-section">
+    <div class="section-header">
+      <div class="title-wrap">
+        <h2 class="section-title">Regular Items</h2>
+        <p class="section-desc">Your frequently ordered items</p>
+      </div>
+      <a routerLink="/shop" class="view-all-link">
+        View All <i class="pi pi-angle-right"></i>
+      </a>
+    </div>
+
+    <div class="products-grid">
+      <div class="product-grid-cell" *ngFor="let product of regularItems()">
+        <app-ks-product-card
+          [product]="product"
+          [cartQty]="cartQuantities()[product.id] || 0"
+          (addToCart)="onAddToCart($event)"
+          (updateQty)="onUpdateQty($event)">
+        </app-ks-product-card>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Route Fleet Info Banner -->
+  <div class="fleet-info-banner">
+    <div class="fleet-left">
+      <div class="truck-icon-wrap">
+        <i class="pi pi-truck"></i>
+      </div>
+      <div class="fleet-text">
+        <strong>Morning Delivery Route</strong>
+        <p>Delivery between 6:30 – 9:00 AM</p>
+      </div>
+    </div>
+    <a routerLink="/orders" class="fleet-route-link">
+      Track Delivery
+    </a>
+  </div>
+</div>

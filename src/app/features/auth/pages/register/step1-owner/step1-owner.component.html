@@ -1,0 +1,180 @@
+<div class="register-page">
+  <!-- Top Navigation Bar -->
+  <header class="reg-header">
+    <div class="header-inner">
+      <div class="brand-wrap" routerLink="/auth/login">
+        <div class="ks-badge">KS</div>
+        <div class="brand-text">
+          <span class="brand-title">KS Wholesale</span>
+          <span class="brand-sub">TAMIL NADU B2B</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <span class="support-phone"><i class="pi pi-phone"></i> Help</span>
+        <button type="button" class="lang-btn"><i class="pi pi-globe"></i> தமிழ் / EN</button>
+        <span class="login-prompt">
+          Already registered? <a routerLink="/auth/login" class="login-link">Login</a>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="reg-body">
+    <!-- Stepper Navigation -->
+    <div class="stepper-card">
+      <div class="step-item active">
+        <div class="step-circle">1</div>
+        <div class="step-labels">
+          <span class="step-idx">STEP 1</span>
+          <span class="step-title">Owner Info</span>
+        </div>
+      </div>
+
+      <div class="step-line"></div>
+
+      <div class="step-item">
+        <div class="step-circle">2</div>
+        <div class="step-labels">
+          <span class="step-idx">STEP 2</span>
+          <span class="step-title">Store Details</span>
+        </div>
+      </div>
+
+      <div class="step-line"></div>
+
+      <div class="step-item">
+        <div class="step-circle">3</div>
+        <div class="step-labels">
+          <span class="step-idx">STEP 3</span>
+          <span class="step-title">Verification</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1 Form Card -->
+    <div class="form-card">
+      <h2 class="card-title">Owner & Contact Details</h2>
+      <p class="card-subtitle">Basic info for your wholesale account</p>
+
+      <form (ngSubmit)="onContinue()" class="reg-form">
+        <!-- Full Name -->
+        <div class="form-field">
+          <label>FULL NAME <span class="required">*</span></label>
+          <div class="input-wrap">
+            <i class="pi pi-user field-icon"></i>
+            <input 
+              type="text" 
+              name="fullName" 
+              [(ngModel)]="registerService.draft().fullName" 
+              placeholder="e.g. R. Subramanian" 
+              required />
+          </div>
+        </div>
+
+        <!-- Mobile Number -->
+        <div class="form-field">
+          <div class="label-with-badge">
+            <label>MOBILE NUMBER <span class="required">*</span></label>
+            <span class="verified-badge"><i class="pi pi-check-circle"></i> OTP Verified</span>
+          </div>
+          <div class="input-wrap phone">
+            <span class="prefix">+91</span>
+            <input 
+              type="tel" 
+              name="mobile" 
+              [(ngModel)]="registerService.draft().mobile" 
+              placeholder="98421 88742" 
+              required />
+          </div>
+        </div>
+
+        <!-- WhatsApp Consent Box -->
+        <label class="consent-box">
+          <input 
+            type="checkbox" 
+            name="whatsappConsent" 
+            [(ngModel)]="registerService.draft().whatsappConsent" />
+          <div class="consent-text">
+            <strong>Get updates via WhatsApp</strong>
+          </div>
+        </label>
+
+        <!-- Role in Store -->
+        <div class="form-field">
+          <label>ROLE IN STORE <span class="required">*</span></label>
+          <div class="role-grid">
+            <div 
+              class="role-card" 
+              [class.selected]="registerService.draft().roleInStore === 'Store Owner'"
+              (click)="selectRole('Store Owner')">
+              <i class="pi pi-shop role-icon"></i>
+              <span class="role-name">Store Owner</span>
+              <i class="pi pi-check-circle check-icon" *ngIf="registerService.draft().roleInStore === 'Store Owner'"></i>
+            </div>
+
+            <div 
+              class="role-card" 
+              [class.selected]="registerService.draft().roleInStore === 'Managing Partner'"
+              (click)="selectRole('Managing Partner')">
+              <i class="pi pi-users role-icon"></i>
+              <span class="role-name">Managing Partner</span>
+              <i class="pi pi-check-circle check-icon" *ngIf="registerService.draft().roleInStore === 'Managing Partner'"></i>
+            </div>
+
+            <div 
+              class="role-card" 
+              [class.selected]="registerService.draft().roleInStore === 'Store Manager'"
+              (click)="selectRole('Store Manager')">
+              <i class="pi pi-id-card role-icon"></i>
+              <span class="role-name">Store Manager</span>
+              <i class="pi pi-check-circle check-icon" *ngIf="registerService.draft().roleInStore === 'Store Manager'"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Language Preference -->
+        <div class="form-field">
+          <label>LANGUAGE PREFERENCE</label>
+          <div class="lang-pills">
+            <button 
+              type="button" 
+              class="lang-pill" 
+              [class.active]="registerService.draft().languagePreference === 'ta'"
+              (click)="selectLanguage('ta')">
+              தமிழ் (Tamil)
+            </button>
+            <button 
+              type="button" 
+              class="lang-pill" 
+              [class.active]="registerService.draft().languagePreference === 'en'"
+              (click)="selectLanguage('en')">
+              <i class="pi pi-check" *ngIf="registerService.draft().languagePreference === 'en'"></i> English
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Button -->
+        <div class="action-row">
+          <button type="submit" class="continue-btn">
+            Continue to Store Details <i class="pi pi-arrow-right"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="reg-footer">
+    <div class="footer-inner">
+      <span>© 2025 KS Wholesale Pvt Ltd</span>
+      <div class="footer-links">
+        <a href="#privacy">Privacy Policy</a>
+        <span>•</span>
+        <a href="#terms">Terms of Trade</a>
+        <span>•</span>
+        <span>Help Desk: 1800-425-9988</span>
+      </div>
+    </div>
+  </footer>
+</div>

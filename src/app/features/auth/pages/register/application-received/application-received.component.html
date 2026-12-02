@@ -1,0 +1,141 @@
+<div class="received-page">
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-wrap" routerLink="/auth/login">
+        <div class="ks-badge">KS</div>
+        <div class="brand-text">
+          <span class="brand-title">Wholesale</span>
+          <span class="brand-sub">B2B TRADE</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <span class="verified-portal-tag">
+          <i class="pi pi-verified"></i> VERIFIED PORTAL
+        </span>
+        <div class="avatar-circle">
+          <i class="pi pi-user"></i>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-body">
+    <div class="received-card ks-animate-fade-in">
+      <!-- Reference ID Badge -->
+      <div class="ref-pill">
+        <span class="ref-dot"></span>
+        <span>REFERENCE ID <strong>{{ registerService.draft().referenceId || 'KS-DGL-9824B' }}</strong></span>
+      </div>
+
+      <!-- Success Graphic -->
+      <div class="success-graphic">
+        <div class="ring outer">
+          <div class="ring inner">
+            <div class="core-circle">
+              <i class="pi pi-check"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Heading -->
+      <h2 class="received-title">Application Received</h2>
+      <p class="received-subtitle">
+        Your wholesale buyer account application for 
+        <strong>{{ registerService.draft().storeName }}, {{ registerService.draft().city }}</strong> 
+        has been submitted.
+      </p>
+
+      <!-- Verification Workflow Card -->
+      <div class="workflow-card">
+        <div class="workflow-header">
+          <span class="wf-title">VERIFICATION WORKFLOW</span>
+          <span class="wf-step-count">Step 2 of 3</span>
+        </div>
+
+        <div class="wf-steps">
+          <!-- Step 1 -->
+          <div class="wf-item completed">
+            <div class="wf-icon-wrap">
+              <i class="pi pi-check"></i>
+            </div>
+            <div class="wf-text">
+              <div class="wf-name-row">
+                <strong>Application Submitted</strong>
+                <span class="wf-time-tag">Today, 2:30 PM</span>
+              </div>
+              <p>Records registered successfully.</p>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="wf-item in-progress">
+            <div class="wf-icon-wrap">
+              <i class="pi pi-sync pi-spin"></i>
+            </div>
+            <div class="wf-text">
+              <div class="wf-name-row">
+                <strong>Trade Desk Verification</strong>
+                <span class="progress-pill">In Progress</span>
+              </div>
+              <p>Verification in progress (within 24 hours).</p>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="wf-item pending">
+            <div class="wf-icon-wrap">
+              <i class="pi pi-building"></i>
+            </div>
+            <div class="wf-text">
+              <div class="wf-name-row">
+                <strong>Account Activation</strong>
+                <span class="pending-pill">Pending Step 2</span>
+              </div>
+              <p>Wholesale pricing and Khata credit will be unlocked.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Browsing Active Info Alert -->
+      <div class="browsing-alert">
+        <i class="pi pi-info-circle alert-icon"></i>
+        <div class="alert-text">
+          <strong>BROWSING ACTIVE</strong>
+          <p>Browse products now. Orders & credit unlock upon approval.</p>
+        </div>
+      </div>
+
+      <!-- 3-Col Meta Details -->
+      <div class="meta-row">
+        <div class="meta-col">
+          <span class="meta-lbl">TERRITORY</span>
+          <strong class="meta-val">{{ registerService.draft().city }} West</strong>
+        </div>
+
+        <div class="meta-col">
+          <span class="meta-lbl">WHOLESALE HUB</span>
+          <strong class="meta-val">{{ registerService.draft().hubRoute || 'Madurai Depot #4' }}</strong>
+        </div>
+
+        <div class="meta-col">
+          <span class="meta-lbl">NEXT ROUTE LOCK</span>
+          <strong class="meta-val golden">Tomorrow 6:00 AM</strong>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="actions-row">
+        <a href="tel:18004259988" class="contact-support-btn">
+          <i class="pi pi-phone"></i> Contact Support
+        </a>
+        <button type="button" class="explore-catalog-btn" (click)="exploreCatalog()">
+          Explore Catalog <i class="pi pi-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </main>
+</div>

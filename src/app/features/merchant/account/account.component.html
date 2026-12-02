@@ -1,0 +1,129 @@
+<div class="account-page">
+  <div class="account-header">
+    <h1 class="page-title">Merchant Profile</h1>
+    <span class="sub-text">Kirana business details and wholesale trade settings</span>
+  </div>
+
+  <div class="account-content" *ngIf="user() as u">
+    <!-- Store & Merchant Info Card -->
+    <div class="info-card">
+      <div class="card-header">
+        <div class="store-avatar">
+          <i class="pi pi-shop"></i>
+        </div>
+        <div class="store-header-text">
+          <div class="name-row">
+            <h2>{{ u.storeName || 'Sri Murugan Provisions & Stores' }}</h2>
+            <span class="verified-badge"><i class="pi pi-verified"></i> GST Verified</span>
+          </div>
+          <span class="category">{{ u.storeCategory || 'Kirana & Provisions' }}</span>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-item">
+          <span class="label">Owner Name</span>
+          <strong>{{ u.name }}</strong>
+        </div>
+        <div class="detail-item">
+          <span class="label">Registered Mobile</span>
+          <strong>+91 {{ u.mobile }}</strong>
+        </div>
+        <div class="detail-item">
+          <span class="label">GSTIN</span>
+          <strong class="gstin">{{ u.gstin || u.gstNumber || '33AABCS1429B1Z' }}</strong>
+        </div>
+        <div class="detail-item">
+          <span class="label">Supply Hub</span>
+          <strong>{{ u.hub || 'Tiruppur Hub (South)' }}</strong>
+        </div>
+        <div class="detail-item full-width">
+          <span class="label">Store Dispatch Address</span>
+          <p class="address-text">{{ u.address || '142, Kumaran Road, Near Old Bus Stand, Tiruppur, Tamil Nadu 641601' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Khata Trade Credit Widget Card -->
+    <div class="info-card khata-card">
+      <div class="khata-top">
+        <div class="khata-title-wrap">
+          <i class="pi pi-credit-card khata-icon"></i>
+          <div>
+            <h3>14-Day Khata Trade Credit</h3>
+            <span class="khata-sub">Zero-interest working capital for verified kiranas</span>
+          </div>
+        </div>
+        <a routerLink="/credit-ledger" class="ledger-link">
+          View Ledger <i class="pi pi-arrow-right"></i>
+        </a>
+      </div>
+
+      <div class="khata-stats-grid">
+        <div class="k-stat">
+          <span class="k-label">Approved Credit Limit</span>
+          <strong class="k-val">{{ (u.khataLimit || 200000) | indianCurrency }}</strong>
+        </div>
+        <div class="k-stat">
+          <span class="k-label">Available Balance</span>
+          <strong class="k-val green">{{ (u.availableCredit || 57150) | indianCurrency }}</strong>
+        </div>
+        <div class="k-stat">
+          <span class="k-label">Current Due</span>
+          <strong class="k-val orange">{{ (u.overdueAmount || 0) | indianCurrency }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preferences & Actions Card -->
+    <div class="info-card">
+      <h3>Preferences & Alerts</h3>
+      <div class="preference-list">
+        <div class="pref-row">
+          <div class="pref-info">
+            <strong>WhatsApp Dispatch Notifications</strong>
+            <span>Get live vehicle dispatch & OTP alerts on WhatsApp</span>
+          </div>
+          <button 
+            type="button" 
+            class="toggle-switch" 
+            [class.on]="whatsappAlerts()" 
+            (click)="toggleWhatsapp()">
+            <span class="toggle-handle"></span>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="pref-row">
+          <div class="pref-info">
+            <strong>Portal Language</strong>
+            <span>Choose display language</span>
+          </div>
+          <div class="lang-selector">
+            <button 
+              type="button" 
+              class="lang-chip" 
+              [class.active]="selectedLang() === 'en'" 
+              (click)="setLang('en')">
+              English
+            </button>
+            <button 
+              type="button" 
+              class="lang-chip" 
+              [class.active]="selectedLang() === 'ta'" 
+              (click)="setLang('ta')">
+              தமிழ்
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="logout-section">
+        <button type="button" class="logout-btn" (click)="logout()">
+          <i class="pi pi-sign-out"></i> Logout Account
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

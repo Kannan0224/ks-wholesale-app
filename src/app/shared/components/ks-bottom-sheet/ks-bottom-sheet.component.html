@@ -1,0 +1,26 @@
+<div 
+  class="sheet-backdrop" 
+  *ngIf="visible" 
+  (click)="onBackdropClick($event)"
+  aria-modal="true" 
+  role="dialog">
+  <div class="sheet-panel ks-animate-slide-up" [style.maxHeight]="maxHeight">
+    <div class="drag-handle-wrap" (click)="close()">
+      <div class="drag-bar"></div>
+    </div>
+
+    <div class="sheet-header" *ngIf="title">
+      <div class="title-wrap">
+        <h3 class="sheet-title">{{ title }}</h3>
+        <p *ngIf="subtitle" class="sheet-subtitle">{{ subtitle }}</p>
+      </div>
+      <button type="button" class="close-btn" (click)="close()" aria-label="Close dialog">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+
+    <div class="sheet-content">
+      <ng-content></ng-content>
+    </div>
+  </div>
+</div>

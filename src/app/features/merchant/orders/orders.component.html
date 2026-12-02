@@ -1,0 +1,200 @@
+<div class="orders-page">
+  <div class="orders-header">
+    <div class="header-left">
+      <h1 class="orders-title">My Wholesale Orders</h1>
+      <span class="sub-text">Dispatch status, tracking, and GST tax invoices</span>
+    </div>
+  </div>
+
+  <!-- Filter Tabs -->
+  <div class="tabs-bar">
+    <button 
+      type="button" 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'all'" 
+      (click)="filterTab('all')">
+      All Orders
+    </button>
+    <button 
+      type="button" 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'active'" 
+      (click)="filterTab('active')">
+      Active / In Transit
+    </button>
+    <button 
+      type="button" 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'delivered'" 
+      (click)="filterTab('delivered')">
+      Delivered
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-state" *ngIf="isLoading()">
+    <i class="pi pi-spin pi-spinner"></i>
+    <p>Loading orders...</p>
+  </div>
+
+  <!-- Enhanced Empty State -->
+  <div class="empty-state-card" *ngIf="!isLoading() && orders().length === 0">
+    <div class="empty-vector-wrap">
+      <svg width="180" height="130" viewBox="0 0 180 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="90" cy="65" r="55" fill="#F0F6FB" />
+        <ellipse cx="90" cy="108" rx="60" ry="8" fill="#E2E8F0" />
+        
+        <!-- Document / Order Pad -->
+        <rect x="62" y="25" width="56" height="74" rx="4" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2" />
+        <rect x="70" y="21" width="40" height="8" rx="3" fill="#0F4C81" />
+        <!-- Invoice Lines -->
+        <line x1="72" y1="40" x2="108" y2="40" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" />
+        <line x1="72" y1="50" x2="100" y2="50" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round" />
+        <line x1="72" y1="60" x2="104" y2="60" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round" />
+        <line x1="72" y1="70" x2="94" y2="70" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round" />
+        <line x1="72" y1="84" x2="108" y2="84" stroke="#0F4C81" stroke-width="2" stroke-linecap="round" />
+
+        <!-- Accent Tag -->
+        <circle cx="122" cy="78" r="14" fill="#F59E0B" />
+        <path d="M117 78L121 82L128 75" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
+
+    <h2 *ngIf="activeTab() === 'all'">No Orders Recorded Yet</h2>
+    <h2 *ngIf="activeTab() === 'active'">No Orders In Transit</h2>
+    <h2 *ngIf="activeTab() === 'delivered'">No Delivered Orders in History</h2>
+
+    <p *ngIf="activeTab() === 'all'">
+      Your kirana store hasn't placed any wholesale dispatch orders yet. Browse live godown rates to place your first dispatch.
+    </p>
+    <p *ngIf="activeTab() === 'active'">
+      All previous dispatches have been safely delivered to your store. No vehicle is currently on the road for your route.
+    </p>
+    <p *ngIf="activeTab() === 'delivered'">
+      Delivered invoices will appear here once your consignments arrive at your store.
+    </p>
+
+    <div class="empty-btn-group">
+      <a routerLink="/shop" class="order-now-btn">
+        <i class="pi pi-shop"></i> Browse Godown Catalog
+      </a>
+      <button 
+        type="button" 
+        class="switch-tab-btn" 
+        *ngIf="activeTab() !== 'all'" 
+        (click)="filterTab('all')">
+        View All Orders
+      </button>
+    </div>
+  </div>
+
+  <!-- Orders List -->
+  <div class="orders-list" *ngIf="!isLoading() && orders().length > 0">
+    <div class="order-card" *ngFor="let order of orders()">
+      <div class="card-top">
+        <div class="order-meta">
+          <strong class="order-no">{{ order.orderNo }}</strong>
+          <span class="placed-date">Placed: {{ order.placedAt | date:'mediumDate' }}</span>
+        </div>
+        <span class="status-pill" [ngClass]="getStatusClass(order.status)">
+          {{ getStatusLabel(order.status) }}
+        </span>
+      </div>
+
+      <div class="card-items">
+        <div class="item-summary-line" *ngFor="let item of order.items.slice(0, 3)">
+          <span class="item-name">{{ item.nameEn }} (x{{ item.qty }})</span>
+          <span class="item-price tabular-nums">{{ item.lineTotal | indianCurrency }}</span>
+        </div>
+        <div class="more-items" *ngIf="order.items.length > 3">
+          + {{ order.items.length - 3 }} more item(s)
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <div class="total-box">
+          <span class="total-label">Total Amount</span>
+          <strong class="total-val tabular-nums">{{ order.total | indianCurrency }}</strong>
+          <span class="pay-tag">{{ order.paymentMode === 'khata' ? '14-Day Khata' : (order.paymentMode | uppercase) }}</span>
+        </div>
+
+        <div class="action-buttons">
+          <button type="button" class="view-btn" (click)="openOrderDetail(order)">
+            View Details
+          </button>
+          <button type="button" class="reorder-btn" (click)="reorder(order)">
+            <i class="pi pi-replay"></i> Reorder
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-backdrop" *ngIf="selectedOrder() as order" (click)="closeDetail()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>{{ order.orderNo }}</h3>
+          <span class="status-pill" [ngClass]="getStatusClass(order.status)">
+            {{ getStatusLabel(order.status) }}
+          </span>
+        </div>
+        <button type="button" class="close-btn" (click)="closeDetail()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="detail-section">
+          <h4>Delivery Route & Hub</h4>
+          <p class="hub-text">{{ order.hubRoute }}</p>
+          <p class="delivery-time">Expected: <strong>{{ order.expectedDelivery }}</strong></p>
+        </div>
+
+        <div class="detail-section">
+          <h4>Items Ordered ({{ order.items.length }})</h4>
+          <div class="modal-items-table">
+            <div class="m-row header">
+              <span>Item</span>
+              <span>Qty</span>
+              <span>Rate</span>
+              <span>Total</span>
+            </div>
+            <div class="m-row" *ngFor="let i of order.items">
+              <span class="m-name">{{ i.nameEn }}</span>
+              <span>{{ i.qty }}</span>
+              <span>{{ i.rate | indianCurrency }}</span>
+              <strong>{{ i.lineTotal | indianCurrency }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section totals-breakdown">
+          <div class="b-row">
+            <span>Subtotal</span>
+            <span>{{ order.subtotal | indianCurrency }}</span>
+          </div>
+          <div class="b-row">
+            <span>Total GST</span>
+            <span>{{ order.totalGst | indianCurrency }}</span>
+          </div>
+          <div class="b-row">
+            <span>Freight</span>
+            <span>{{ order.freight === 0 ? 'FREE' : (order.freight | indianCurrency) }}</span>
+          </div>
+          <div class="b-row total">
+            <strong>Grand Total</strong>
+            <strong class="grand-total">{{ order.total | indianCurrency }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" (click)="reorder(order)">
+          <i class="pi pi-replay"></i> Reorder All Items
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

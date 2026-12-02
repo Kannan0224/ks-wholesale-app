@@ -1,0 +1,18 @@
+<div class="merchant-app-layout">
+  <app-topbar (toggleMobileSidebar)="toggleMobileNav()"></app-topbar>
+
+  <div class="layout-body">
+    <app-sidebar 
+      [cartCount]="cartCount" 
+      [mobileOpen]="mobileSidebarOpen" 
+      (closeMobile)="mobileSidebarOpen = false">
+    </app-sidebar>
+
+    <main class="page-content-outlet">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+
+  <app-bottom-nav [cartCount]="cartCount"></app-bottom-nav>
+  <app-ks-floating-cart></app-ks-floating-cart>
+</div>

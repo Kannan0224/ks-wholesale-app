@@ -1,0 +1,29 @@
+<div class="stepper-wrap" [class.compact]="compact">
+  <button 
+    type="button" 
+    class="step-btn minus" 
+    [disabled]="value <= min" 
+    (click)="decrement()"
+    aria-label="Decrease quantity">
+    <i class="pi pi-minus"></i>
+  </button>
+  <div class="input-wrap">
+    <input 
+      type="number" 
+      class="qty-input" 
+      [ngModel]="value" 
+      (ngModelChange)="onInputChange($event)"
+      [min]="min" 
+      [max]="max"
+      aria-label="Quantity" />
+    <span *ngIf="unit && !compact" class="unit-text">{{ unit }}</span>
+  </div>
+  <button 
+    type="button" 
+    class="step-btn plus" 
+    [disabled]="value >= max" 
+    (click)="increment()"
+    aria-label="Increase quantity">
+    <i class="pi pi-plus"></i>
+  </button>
+</div>

@@ -1,0 +1,175 @@
+<div class="register-page">
+  <!-- Top Navigation Bar -->
+  <header class="reg-header">
+    <div class="header-inner">
+      <div class="brand-wrap" routerLink="/auth/login">
+        <div class="ks-badge">KS</div>
+        <div class="brand-text">
+          <span class="brand-title">KS WHOLESALE</span>
+          <span class="brand-sub">B2B</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <span class="support-phone"><i class="pi pi-phone"></i> Help</span>
+        <button type="button" class="lang-btn"><i class="pi pi-globe"></i> தமிழ் / EN</button>
+        <span class="login-prompt">
+          Already registered? <a routerLink="/auth/login" class="login-link">Login</a>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="reg-body">
+    <!-- Stepper Navigation -->
+    <div class="stepper-card">
+      <div class="step-item completed">
+        <div class="step-circle"><i class="pi pi-check"></i></div>
+        <div class="step-labels">
+          <span class="step-idx">COMPLETED</span>
+          <span class="step-title">Owner Info</span>
+        </div>
+      </div>
+
+      <div class="step-line active"></div>
+
+      <div class="step-item completed">
+        <div class="step-circle"><i class="pi pi-check"></i></div>
+        <div class="step-labels">
+          <span class="step-idx">COMPLETED</span>
+          <span class="step-title">Store Details</span>
+        </div>
+      </div>
+
+      <div class="step-line active"></div>
+
+      <div class="step-item active">
+        <div class="step-circle">3</div>
+        <div class="step-labels">
+          <span class="step-idx">STEP 3</span>
+          <span class="step-title">Verification</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 Form Card -->
+    <div class="form-card">
+      <h2 class="card-title">Verification & Review</h2>
+      <p class="card-subtitle">Upload storefront photo for verification</p>
+
+      <form (ngSubmit)="onSubmit()" class="reg-form">
+        <!-- Storefront Photo Upload Block -->
+        <div class="form-field">
+          <div class="label-with-badge">
+            <label>Storefront Photo <span class="required">*</span></label>
+            <span class="verified-badge"><i class="pi pi-check-circle"></i> Uploaded ✓</span>
+          </div>
+
+          <div class="upload-preview-card">
+            <div class="thumb-wrap">
+              <img 
+                [src]="registerService.draft().storefrontPhotoUrl" 
+                alt="Storefront photo" 
+                class="store-thumb" />
+              <span class="gps-tag"><i class="pi pi-map-marker"></i> GPS ✓</span>
+            </div>
+
+            <div class="file-details">
+              <strong class="file-name">meenakshi_storefront_daylight.jpg</strong>
+              <span class="file-sub">2.4 MB • Verified</span>
+            </div>
+
+            <div class="file-actions">
+              <button type="button" class="link-action"><i class="pi pi-refresh"></i> Replace</button>
+              <span class="sep">|</span>
+              <button type="button" class="link-action"><i class="pi pi-eye"></i> Preview</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Electricity Bill -->
+        <div class="form-field">
+          <div class="label-with-badge">
+            <label>Electricity Bill / Trade License</label>
+            <span class="optional-tag">Optional - can skip</span>
+          </div>
+
+          <div class="upload-drop-box">
+            <div class="drop-left">
+              <div class="drop-icon">
+                <i class="pi pi-file-pdf"></i>
+              </div>
+              <div class="drop-text">
+                <strong>Upload PDF or image</strong>
+                <span>Max 10 MB</span>
+              </div>
+            </div>
+            <button type="button" class="select-file-btn">Select File</button>
+          </div>
+        </div>
+
+        <!-- Quick Application Summary Box -->
+        <div class="summary-box">
+          <div class="summary-header">
+            <span class="summary-tag">APPLICATION SUMMARY</span>
+            <button type="button" class="edit-link" (click)="onBack()">
+              <i class="pi pi-pencil"></i> Edit Details
+            </button>
+          </div>
+
+          <div class="summary-grid">
+            <div class="sum-col">
+              <span class="sum-lbl">Shop Owner</span>
+              <strong class="sum-val">{{ registerService.draft().fullName }}</strong>
+              <span class="sum-sub">+91 {{ registerService.draft().mobile }}</span>
+            </div>
+
+            <div class="sum-col">
+              <span class="sum-lbl">Store Name</span>
+              <strong class="sum-val">{{ registerService.draft().storeName }}</strong>
+              <span class="sum-sub">{{ registerService.draft().storeCategory }}</span>
+            </div>
+
+            <div class="sum-col full">
+              <span class="sum-lbl">Delivery Address</span>
+              <strong class="sum-val">
+                {{ registerService.draft().doorNo }}, {{ registerService.draft().street }}, {{ registerService.draft().city }} – {{ registerService.draft().pincode }}, Tamil Nadu
+              </strong>
+              <span class="sum-route">
+                Assigned to {{ registerService.draft().hubRoute || 'Madurai Central Hub (Slot #04)' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Confirmation Checkbox -->
+        <label class="confirm-check">
+          <input 
+            type="checkbox" 
+            name="termsAccepted" 
+            [(ngModel)]="registerService.draft().termsAccepted" 
+            required />
+          <span>I confirm the details are accurate and authorize account activation.</span>
+        </label>
+
+        <!-- Button Row -->
+        <div class="button-row">
+          <button type="button" class="back-btn" (click)="onBack()">
+            <i class="pi pi-arrow-left"></i> Back
+          </button>
+          <button 
+            type="submit" 
+            class="submit-account-btn" 
+            [disabled]="isSubmitting || !registerService.draft().termsAccepted">
+            <span *ngIf="!isSubmitting">
+              Submit & Activate <i class="pi pi-check-circle"></i>
+            </span>
+            <span *ngIf="isSubmitting">
+              <i class="pi pi-spin pi-spinner"></i> Submitting...
+            </span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>

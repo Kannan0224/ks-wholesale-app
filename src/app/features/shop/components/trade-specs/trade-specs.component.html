@@ -1,0 +1,48 @@
+<div class="trade-specs-card">
+  <div class="specs-header">
+    <i class="pi pi-box header-icon"></i>
+    <h3 class="specs-title">Trade & Commodity Specifications</h3>
+  </div>
+
+  <div class="specs-grid">
+    <!-- FSSAI -->
+    <div class="spec-cell">
+      <span class="cell-label">FSSAI LICENSE NO.</span>
+      <strong class="cell-value">{{ specs?.fssaiLicNo || '12421008000412' }}</strong>
+      <span class="cell-sub">Verified Commercial Wholesaler</span>
+    </div>
+
+    <!-- Origin & Mill -->
+    <div class="spec-cell">
+      <span class="cell-label">ORIGIN & MILL</span>
+      <strong class="cell-value">{{ specs?.origin || (brand + ' Mills') }}</strong>
+      <span class="cell-sub">Tamil Nadu, India</span>
+    </div>
+
+    <!-- Shelf Life -->
+    <div class="spec-cell">
+      <span class="cell-label">SHELF LIFE & STORAGE</span>
+      <strong class="cell-value">{{ specs?.shelfLife || '12 Months from Packing' }}</strong>
+      <span class="cell-sub">Store on wooden dunnage racks</span>
+    </div>
+
+    <!-- Packaging Type -->
+    <div class="spec-cell">
+      <span class="cell-label">PACKAGING TYPE</span>
+      <strong class="cell-value">Woven Poly Bag with Liner</strong>
+      <span class="cell-sub">Moisture Proof • Tamper Stitch</span>
+    </div>
+  </div>
+
+  <div class="specs-bottom-strip">
+    <span class="spec-pill">
+      <i class="pi pi-check-circle"></i> Grain Type: <strong>{{ specs?.grainType || 'Medium Slender' }}</strong>
+    </span>
+    <span class="spec-pill">
+      <i class="pi pi-filter"></i> Moisture: <strong>{{ specs?.moisture || '< 13.5%' }}</strong>
+    </span>
+    <span class="spec-pill">
+      <i class="pi pi-shield"></i> Broken: <strong>{{ specs?.broken || 'Under 1.0%' }}</strong>
+    </span>
+  </div>
+</div>

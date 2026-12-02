@@ -1,0 +1,238 @@
+.home-page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px var(--ks-space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  @media (max-width: 768px) {
+    padding: 16px var(--ks-space-md);
+    gap: 16px;
+  }
+}
+
+/* Route Active Banner */
+.route-active-banner {
+  background: var(--ks-dispatch-bg);
+  border: 1px solid #fed7aa;
+  border-radius: var(--ks-radius-md);
+  padding: 12px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  .route-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: #9a3412;
+
+    .clock-icon {
+      font-size: 16px;
+      color: #ea580c;
+    }
+  }
+
+  .zone-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    border: 1px solid #fdba74;
+    padding: 3px 10px;
+    border-radius: var(--ks-radius-full);
+    font-size: 11px;
+    font-weight: 700;
+    color: #9a3412;
+
+    .green-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #16a34a;
+    }
+  }
+}
+
+/* Search Bar with Barcode Scanner */
+.home-search-bar {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1.5px solid var(--ks-border-input);
+  border-radius: var(--ks-radius-md);
+  padding: 0 16px;
+  height: 50px;
+  box-shadow: 0 1px 3px rgba(15, 76, 129, 0.05);
+  transition: all 0.2s ease;
+
+  &:focus-within {
+    border-color: var(--ks-primary);
+    box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+  }
+
+  .search-icon {
+    font-size: 16px;
+    color: var(--ks-text-muted);
+    margin-right: 12px;
+  }
+
+  input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--ks-text-primary);
+
+    &:focus { outline: none; }
+  }
+
+  .scan-btn, .mic-btn {
+    background: none;
+    border: none;
+    color: var(--ks-text-secondary);
+    font-size: 18px;
+    padding: 6px;
+    cursor: pointer;
+    transition: color 0.15s ease;
+
+    &:hover { color: var(--ks-primary); }
+  }
+}
+
+/* Dashboard 2-Col Grid */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Regular Items Section */
+.regular-items-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ks-text-primary);
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: var(--ks-text-secondary);
+    margin-top: 2px;
+  }
+
+  .view-all-link {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ks-primary);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Fleet Info Banner */
+.fleet-info-banner {
+  background: #f0f6fb;
+  border: 1px solid #c0ddec;
+  border-radius: var(--ks-radius-md);
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .fleet-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    .truck-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: var(--ks-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 1px 3px rgba(15, 76, 129, 0.1);
+      flex-shrink: 0;
+    }
+
+    .fleet-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      strong {
+        font-size: 13px;
+        color: var(--ks-primary);
+      }
+
+      p {
+        font-size: 12px;
+        color: var(--ks-text-secondary);
+      }
+    }
+  }
+
+  .fleet-route-link {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ks-primary);
+    text-decoration: none;
+    background: #ffffff;
+    border: 1px solid #c0ddec;
+    padding: 6px 14px;
+    border-radius: var(--ks-radius-sm);
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: #eff6ff;
+    }
+  }
+}

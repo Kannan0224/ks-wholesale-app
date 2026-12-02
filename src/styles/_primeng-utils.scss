@@ -1,0 +1,49 @@
+/* PrimeNG component style overrides to seamlessly match KS Wholesale tokens */
+
+/* Custom Accent Button */
+.p-button.p-button-accent {
+  background-color: var(--ks-accent);
+  border-color: var(--ks-accent);
+  color: #1e293b;
+  font-weight: 600;
+
+  &:hover {
+    background-color: var(--ks-accent-dark) !important;
+    border-color: var(--ks-accent-dark) !important;
+    color: #ffffff !important;
+  }
+}
+
+/* Custom Outlined Accent Button */
+.p-button.p-button-outlined.p-button-accent {
+  background-color: transparent;
+  border-color: var(--ks-accent);
+  color: var(--ks-accent-dark);
+
+  &:hover {
+    background-color: var(--ks-accent-light) !important;
+  }
+}
+
+/* Rounded Buttons */
+.p-button-rounded {
+  border-radius: var(--ks-radius-full) !important;
+}
+
+/* Input text rounded */
+.p-inputtext {
+  border-radius: var(--ks-radius-sm);
+  border-color: var(--ks-border-input);
+  font-family: inherit;
+
+  &:focus {
+    border-color: var(--ks-primary) !important;
+    box-shadow: 0 0 0 2px rgba(15, 76, 129, 0.2) !important;
+  }
+}
+
+/* Badge styling */
+.p-badge {
+  font-family: inherit;
+  font-weight: 600;
+}

@@ -1,0 +1,56 @@
+:root {
+  /* Brand Colors */
+  --ks-primary: #0F4C81;
+  --ks-primary-dark: #0A3258;
+  --ks-primary-light: #EFF6FF;
+  --ks-accent: #F59E0B;
+  --ks-accent-dark: #D97706;
+  --ks-accent-light: #FEF3C7;
+  --ks-success: #16A34A;
+  --ks-success-light: #DCFCE7;
+  --ks-error: #DC2626;
+  --ks-error-light: #FEE2E2;
+
+  /* Surface Colors */
+  --ks-bg: #F5F7FA;
+  --ks-surface: #FFFFFF;
+  --ks-border: #E2E8F0;
+  --ks-border-input: #CBD5E1;
+
+  /* Typography Colors */
+  --ks-text-primary: #1E293B;
+  --ks-text-secondary: #64748B;
+  --ks-text-muted: #94A3B8;
+
+  /* Domain-Specific */
+  --ks-khata-bg: #EFF6FF;
+  --ks-dispatch-bg: #FFF7ED;
+  --ks-stock-in: #DCFCE7;
+  --ks-stock-out: #FEE2E2;
+  --ks-gst-pill-bg: #F1F5F9;
+  --ks-overdue-bg: #FEF2F2;
+  --ks-margin-tag-bg: #F0FDF4;
+
+  /* Spacing */
+  --ks-space-xs: 4px;
+  --ks-space-sm: 8px;
+  --ks-space-md: 12px;
+  --ks-space-lg: 16px;
+  --ks-space-xl: 24px;
+  --ks-space-2xl: 32px;
+
+  /* Border Radius */
+  --ks-radius-sm: 8px;
+  --ks-radius-md: 12px;
+  --ks-radius-lg: 16px;
+  --ks-radius-full: 9999px;
+
+  /* Elevation Shadows */
+  --ks-shadow-card: 0 1px 3px 0 rgba(15, 76, 129, 0.04), 0 1px 2px -1px rgba(15, 76, 129, 0.02);
+  --ks-shadow-float: 0 4px 6px -1px rgba(15, 76, 129, 0.07), 0 2px 4px -2px rgba(15, 76, 129, 0.05);
+  --ks-shadow-modal: 0 20px 25px -5px rgba(10, 50, 88, 0.12), 0 8px 10px -6px rgba(10, 50, 88, 0.08);
+
+  /* Mobile bottom bar height & safe areas */
+  --ks-bottom-nav-height: 64px;
+  --ks-topbar-height: 60px;
+}

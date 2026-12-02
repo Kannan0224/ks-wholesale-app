@@ -1,0 +1,47 @@
+/* Micro-animations and transitions */
+
+@keyframes ksFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ksSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ksPulseSubtle {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.ks-animate-fade-in {
+  animation: ksFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ks-animate-slide-up {
+  animation: ksSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ks-pulse {
+  animation: ksPulseSubtle 2s infinite ease-in-out;
+}
+
+/* Button click press effect */
+button:active {
+  transform: scale(0.98);
+}

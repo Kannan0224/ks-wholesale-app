@@ -1,0 +1,14 @@
+<nav class="merchant-bottom-nav">
+  <a 
+    *ngFor="let item of navItems" 
+    [routerLink]="item.route" 
+    routerLinkActive="active" 
+    [routerLinkActiveOptions]="{ exact: item.route === '/home' }"
+    class="b-nav-item">
+    <div class="icon-wrap">
+      <i [class]="'pi ' + item.icon"></i>
+      <span *ngIf="item.hasBadge && cartCount > 0" class="badge-dot">{{ cartCount }}</span>
+    </div>
+    <span class="label">{{ item.label }}</span>
+  </a>
+</nav>

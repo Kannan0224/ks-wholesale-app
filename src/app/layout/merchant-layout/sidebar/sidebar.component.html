@@ -1,0 +1,31 @@
+<aside class="merchant-sidebar" [class.mobile-open]="mobileOpen">
+  <div class="sidebar-backdrop" *ngIf="mobileOpen" (click)="closeMobile.emit()"></div>
+
+  <div class="sidebar-inner">
+    <nav class="nav-list">
+      <a 
+        *ngFor="let item of navItems" 
+        [routerLink]="item.route" 
+        routerLinkActive="active" 
+        [routerLinkActiveOptions]="{ exact: item.route === '/home' }"
+        (click)="closeMobile.emit()"
+        class="nav-item">
+        <i [class]="'pi ' + item.icon + ' nav-icon'"></i>
+        <span class="nav-label">{{ item.label }}</span>
+        <span *ngIf="item.hasBadge && cartCount > 0" class="cart-badge">{{ cartCount }}</span>
+      </a>
+    </nav>
+
+    <!-- Khata Mini Widget at Bottom -->
+    <a routerLink="/credit-ledger" class="sidebar-khata-card" *ngIf="authService.currentUser() as user">
+      <div class="khata-status-row">
+        <span class="khata-title">Khata Limit</span>
+        <span class="status-active">Active</span>
+      </div>
+      <strong class="khata-amount tabular-nums">
+        {{ (user.availableCredit || 142850) | indianCurrency }}
+      </strong>
+      <span class="due-text">Due in 4 days</span>
+    </a>
+  </div>
+</aside>

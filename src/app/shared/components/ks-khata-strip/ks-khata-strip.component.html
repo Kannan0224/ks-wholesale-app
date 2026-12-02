@@ -1,0 +1,41 @@
+<div class="khata-strip" [class.compact]="compact" *ngIf="khata">
+  <div class="header-row">
+    <div class="account-info">
+      <span class="label">Khata Credit Limit</span>
+      <strong class="limit-val tabular-nums">{{ khata.creditLimit | indianCurrency }}</strong>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="action-btn pay" (click)="payNowClick.emit()">
+        Pay Dues
+      </button>
+      <button *ngIf="!compact" type="button" class="action-btn view" (click)="viewLedgerClick.emit()">
+        Ledger
+      </button>
+    </div>
+  </div>
+
+  <div class="progress-bar-wrap">
+    <div 
+      class="progress-fill" 
+      [style.width.%]="utilization" 
+      [class.warning]="utilization >= 75 && utilization < 90"
+      [class.danger]="isOverLimit">
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat">
+      <span class="stat-lbl">Available</span>
+      <span class="stat-val positive tabular-nums">{{ khata.availableCredit | indianCurrency }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-lbl">Outstanding</span>
+      <span class="stat-val negative tabular-nums">{{ khata.outstanding | indianCurrency }}</span>
+    </div>
+    <div class="stat" *ngIf="khata.nextDueDate && !compact">
+      <span class="stat-lbl">Next Due</span>
+      <span class="stat-val date">{{ khata.nextDueDate | date:'dd MMM' }}</span>
+    </div>
+  </div>
+</div>

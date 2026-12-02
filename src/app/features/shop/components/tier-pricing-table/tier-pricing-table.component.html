@@ -1,0 +1,57 @@
+<div class="tier-table-card">
+  <div class="tier-header">
+    <div class="title-with-icon">
+      <i class="pi pi-chart-bar header-icon"></i>
+      <h3 class="tier-title">Bulk Volume Tier Pricing</h3>
+    </div>
+    <span class="tax-tag">GST included • Free Delivery</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="tier-table">
+      <thead>
+        <tr>
+          <th>Order Quantity Tier</th>
+          <th>Landed Rate / {{ unit }}</th>
+          <th>Your Counter Margin</th>
+          <th class="text-right">Applicability</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr 
+          *ngFor="let tier of tiers" 
+          [class.active-row]="isTierActive(tier)">
+          <td>
+            <div class="qty-tier-cell">
+              <span class="radio-indicator" [class.checked]="isTierActive(tier)"></span>
+              <span class="tier-label">{{ tier.label }}</span>
+            </div>
+          </td>
+          <td>
+            <strong class="rate-val tabular-nums">{{ tier.rate | indianCurrency }}</strong>
+          </td>
+          <td>
+            <span class="margin-pill" *ngIf="tier.margin">
+              {{ tier.margin }}% Margin
+            </span>
+          </td>
+          <td class="text-right">
+            <span *ngIf="isTierActive(tier)" class="active-badge">Active Selection</span>
+            <button 
+              *ngIf="!isTierActive(tier)" 
+              type="button" 
+              class="apply-tier-btn"
+              (click)="tierSelect.emit(tier.minQty)">
+              Apply {{ tier.minQty }} {{ unit }}s <i class="pi pi-arrow-right"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tier-footer-note">
+    <i class="pi pi-info-circle"></i>
+    <span>Discounts recalculate automatically in cart based on aggregate wholesale volume per order dispatch.</span>
+  </div>
+</div>
