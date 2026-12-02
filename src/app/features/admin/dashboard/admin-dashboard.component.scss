@@ -4042,6 +4042,10 @@
           min-width: 62px;
           flex-shrink: 0;
 
+          @media (max-width: 540px) {
+            min-width: 54px;
+          }
+
           .step-circle {
             width: 32px;
             height: 32px;
