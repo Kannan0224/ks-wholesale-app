@@ -1,7 +1,19 @@
 <div class="ks-card product-card" [class.out-of-stock]="!product.inStock">
   <div class="card-media">
     <a [routerLink]="['/shop/product', product.id]" class="image-link">
-      <img [src]="product.imageUrl" [alt]="product.nameEn" loading="lazy" class="product-thumb" />
+      <img
+        *ngIf="product.imageUrl && !imageFailed; else imagePlaceholder"
+        [src]="product.imageUrl"
+        [alt]="product.nameEn"
+        loading="lazy"
+        (error)="onImageError()"
+        class="product-thumb" />
+      <ng-template #imagePlaceholder>
+        <div class="image-fallback" aria-hidden="true">
+          <i class="pi pi-box"></i>
+          <span>{{ product.brand || 'KS Store' }}</span>
+        </div>
+      </ng-template>
     </a>
 
     <span

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Product } from '../../../core/models/product.model';
@@ -12,7 +12,7 @@ import { KsQuantityStepperComponent } from '../ks-quantity-stepper/ks-quantity-s
   templateUrl: './ks-product-card.component.html',
   styleUrl: './ks-product-card.component.scss',
 })
-export class KsProductCardComponent {
+export class KsProductCardComponent implements OnChanges {
   @Input({ required: true }) product!: Product;
   @Input() cartQty = 0;
 
@@ -20,6 +20,18 @@ export class KsProductCardComponent {
   @Output() updateQty = new EventEmitter<{ product: Product; qty: number }>();
   @Output() buyNow = new EventEmitter<Product>();
   @Output() toggleFavourite = new EventEmitter<Product>();
+
+  imageFailed = false;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['product']) {
+      this.imageFailed = false;
+    }
+  }
+
+  onImageError(): void {
+    this.imageFailed = true;
+  }
 
   onStepperChange(qty: number): void {
     this.cartQty = qty;

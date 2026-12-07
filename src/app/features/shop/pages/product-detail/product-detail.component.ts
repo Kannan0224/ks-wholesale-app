@@ -21,8 +21,13 @@ export class ProductDetailComponent implements OnInit {
   product = signal<Product | null>(null);
   selectedQty = signal<number>(1);
   activeImage = signal<string>('');
+  imageFailed = signal<boolean>(false);
   relatedProducts = signal<Product[]>([]);
   addedToCartNotification = signal<boolean>(false);
+
+  onImageError(): void {
+    this.imageFailed.set(true);
+  }
 
   constructor(
     public shopService: ShopService,
@@ -45,6 +50,7 @@ export class ProductDetailComponent implements OnInit {
     this.shopService.getProductDetail(id).subscribe({
       next: (p) => {
         this.product.set(p);
+        this.imageFailed.set(false);
         this.activeImage.set(p.imageUrl);
         this.selectedQty.set(1);
       },

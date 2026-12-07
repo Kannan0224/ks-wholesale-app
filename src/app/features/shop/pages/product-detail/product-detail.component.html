@@ -30,7 +30,18 @@
           </span>
         </div>
 
-        <img [src]="activeImage()" [alt]="p.nameEn" class="hero-image" />
+        <img
+          *ngIf="activeImage() && !imageFailed(); else detailFallback"
+          [src]="activeImage()"
+          [alt]="p.nameEn"
+          (error)="onImageError()"
+          class="hero-image" />
+        <ng-template #detailFallback>
+          <div style="width:100%;height:100%;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#eff6ff 0%,#f1f5f9 100%);color:var(--ks-primary);font-weight:700;">
+            <i class="pi pi-box" style="font-size:36px;opacity:0.75;"></i>
+            <span>{{ p.brand || p.category }}</span>
+          </div>
+        </ng-template>
       </div>
 
       <div class="trust-cards-row">
