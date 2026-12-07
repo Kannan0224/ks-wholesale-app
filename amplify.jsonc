@@ -5,7 +5,5 @@
     "build": "npm run build",
     "output_directory": "dist/ks-wholesale-app/browser"
   },
-  "routes": [
-    { "path": "/<*>", "target": { "kind": "file", "src": "/index.html" } }
-  ]
+  "spa_fallback": "/index.html"
 }
