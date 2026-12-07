@@ -12,12 +12,12 @@
   }
 }
 
-/* Route Active Banner */
+/* Light Sky Welcome Banner */
 .route-active-banner {
-  background: var(--ks-dispatch-bg);
-  border: 1px solid #fed7aa;
+  background: var(--ks-surface-tint);
+  border: 1px solid #c5dafc;
   border-radius: var(--ks-radius-md);
-  padding: 12px 18px;
+  padding: 12px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -29,11 +29,11 @@
     align-items: center;
     gap: 10px;
     font-size: 13px;
-    color: #9a3412;
+    color: var(--ks-primary-dark);
 
     .clock-icon {
       font-size: 16px;
-      color: #ea580c;
+      color: var(--ks-primary);
     }
   }
 
@@ -42,18 +42,18 @@
     align-items: center;
     gap: 6px;
     background: #ffffff;
-    border: 1px solid #fdba74;
-    padding: 3px 10px;
+    border: 1px solid #c5dafc;
+    padding: 4px 10px;
     border-radius: var(--ks-radius-full);
     font-size: 11px;
     font-weight: 700;
-    color: #9a3412;
+    color: var(--ks-primary-dark);
 
     .green-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background-color: #16a34a;
+      background-color: var(--ks-accent);
     }
   }
 }
@@ -234,5 +234,21 @@
     &:hover {
       background: #eff6ff;
     }
+  }
+}
+
+.mobile-first-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @media (min-width: 1120px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
   }
 }

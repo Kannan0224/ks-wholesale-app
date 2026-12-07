@@ -1,90 +1,75 @@
-// src/app/core/models/order.model.ts
+import { AccountType } from './user.model';
+
 export type OrderStatus =
-  | 'confirmed' | 'packed' | 'dispatched' | 'out-for-delivery' | 'delivered' | 'cancelled';
+  | 'placed'
+  | 'confirmed'
+  | 'packed'
+  | 'dispatched'
+  | 'delivered'
+  | 'cancelled';
 
 export interface OrderItem {
   productId: string;
   sku: string;
   nameEn: string;
-  nameTa: string;
-  hsn: string;
+  imageUrl: string;
   packUnit: string;
   qty: number;
-  rate: number;
-  gstSlab: number;
-  gstAmount: number;
+  mrp: number;
+  unitPrice: number;
   lineTotal: number;
-  batchNo?: string;
-  expiryDate?: string;
-}
-
-export interface TrackingStep {
-  label: string;
-  status: 'completed' | 'active' | 'pending';
-  timestamp?: string;
-  note?: string;
-}
-
-export interface Driver {
-  name: string;
-  mobile: string;
-  vehicleNo: string;
 }
 
 export interface DeliveryAddress {
-  id: string;
-  label: string;
-  storeName: string;
-  doorNo: string;
-  street: string;
+  recipientName: string;
+  phone: string;
+  addressLine: string;
   city: string;
-  district: string;
-  state: string;
   pincode: string;
-  landmark?: string;
-  gstin?: string;
-  lat?: number;
-  lng?: number;
 }
 
 export interface Order {
   id: string;
   orderNo: string;
-  status: OrderStatus;
-  placedAt: string;
-  expectedDelivery: string;
-  deliveredAt?: string;
+  userId?: string;
+  merchantId?: string;
+  buyerName: string;
+  buyerPhone: string;
+  buyerType: AccountType;
   items: OrderItem[];
+  itemCount: number;
   subtotal: number;
-  cgst: number;
-  sgst: number;
-  totalGst: number;
-  freight: number;
+  discountTotal: number;
   total: number;
-  paymentMode: 'khata' | 'upi' | 'neft' | 'cod';
+  paymentMode: 'upi' | 'cod' | 'debt';
+  status: OrderStatus;
   deliveryAddress: DeliveryAddress;
-  hubRoute: string;
   dispatchSlot: string;
-  tracking: TrackingStep[];
-  driver?: Driver;
-  gstInvoiceNo?: string;
-  ewayBillNo?: string;
+  monthKey: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface MonthlyOrderSummary {
+  month: string;
+  totalOrders: number;
+  totalRevenue: number;
+  avgOrderValue: number;
+  userOrders: number;
+  userRevenue: number;
+  merchantOrders: number;
+  merchantRevenue: number;
 }
 
 export interface OrderFilter {
-  status?: OrderStatus | 'all' | 'active' | 'delivered';
+  month?: string;
+  buyerType?: 'all' | 'user' | 'merchant';
+  status?: string;
   search?: string;
-  fromDate?: string;
-  toDate?: string;
-  page?: number;
-  pageSize?: number;
 }
 
 export interface OrderPage {
   items: Order[];
   total: number;
-  page: number;
-  pageSize: number;
-  totalGmv?: number;
-  pendingDispatch?: number;
+  summary?: MonthlyOrderSummary;
 }

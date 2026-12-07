@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Product } from '../../../core/models/product.model';
@@ -8,21 +8,17 @@ import { KsQuantityStepperComponent } from '../ks-quantity-stepper/ks-quantity-s
 @Component({
   selector: 'app-ks-product-card',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    KsPriceDisplayComponent,
-    KsQuantityStepperComponent
-  ],
+  imports: [CommonModule, RouterModule, KsPriceDisplayComponent, KsQuantityStepperComponent],
   templateUrl: './ks-product-card.component.html',
-  styleUrl: './ks-product-card.component.scss'
+  styleUrl: './ks-product-card.component.scss',
 })
 export class KsProductCardComponent {
   @Input({ required: true }) product!: Product;
-  @Input() cartQty: number = 0;
+  @Input() cartQty = 0;
 
   @Output() addToCart = new EventEmitter<{ product: Product; qty: number }>();
   @Output() updateQty = new EventEmitter<{ product: Product; qty: number }>();
+  @Output() buyNow = new EventEmitter<Product>();
   @Output() toggleFavourite = new EventEmitter<Product>();
 
   onStepperChange(qty: number): void {
@@ -32,9 +28,13 @@ export class KsProductCardComponent {
 
   onAddClick(event: Event): void {
     event.stopPropagation();
-    const qty = Math.max(this.product.moq || 1, 1);
-    this.cartQty = qty;
-    this.addToCart.emit({ product: this.product, qty });
+    this.cartQty = 1;
+    this.addToCart.emit({ product: this.product, qty: 1 });
+  }
+
+  onBuyNowClick(event: Event): void {
+    event.stopPropagation();
+    this.buyNow.emit(this.product);
   }
 
   onFavClick(event: Event): void {

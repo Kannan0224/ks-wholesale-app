@@ -7,13 +7,23 @@ import { IndianCurrencyPipe } from '../../pipes/indian-currency.pipe';
   standalone: true,
   imports: [CommonModule, IndianCurrencyPipe],
   templateUrl: './ks-price-display.component.html',
-  styleUrl: './ks-price-display.component.scss'
+  styleUrl: './ks-price-display.component.scss',
 })
 export class KsPriceDisplayComponent {
-  @Input({ required: true }) wholesalePrice!: number;
+  @Input({ required: true }) offerPrice!: number;
   @Input() mrp?: number;
-  @Input() gstPercent: number = 0;
-  @Input() marginPercent?: number;
+  @Input() discountPercent: number = 0;
   @Input() unit?: string;
   @Input() size: 'sm' | 'md' | 'lg' = 'md';
+
+  get savingsAmount(): number {
+    if (!this.mrp || this.mrp <= this.offerPrice) return 0;
+    return Math.round(this.mrp - this.offerPrice);
+  }
+
+  get computedDiscountPct(): number {
+    if (this.discountPercent > 0) return this.discountPercent;
+    if (!this.mrp || this.mrp <= this.offerPrice) return 0;
+    return Math.round(((this.mrp - this.offerPrice) / this.mrp) * 100);
+  }
 }

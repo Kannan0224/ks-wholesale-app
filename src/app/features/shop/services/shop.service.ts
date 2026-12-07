@@ -5,7 +5,7 @@ import { Product, ProductFilter, ProductPage } from '../../../core/models/produc
 import { Cart } from '../../../core/models/cart.model';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ShopService {
   constructor(private dataService: DataService) {}
@@ -18,25 +18,29 @@ export class ShopService {
     return this.dataService.getProductDetail(id);
   }
 
-  addToCart(product: Product, qty: number, customRate?: number, tierLabel?: string): Observable<Cart> {
-    const rate = customRate || product.wholesaleRate;
+  addToCart(product: Product, qty: number): Observable<Cart> {
+    const rate = product.sellingPrice ?? product.wholesaleRate;
     return this.dataService.addToCart({
       productId: product.id,
       sku: product.sku,
       nameEn: product.nameEn,
-      nameTa: product.nameTa,
+      nameTa: product.nameTa || '',
       brand: product.brand,
       imageUrl: product.imageUrl,
       packUnit: product.packUnit,
       qty,
       rate,
       mrp: product.mrp,
-      gstSlab: product.gstSlab,
-      gstAmount: (qty * rate * product.gstSlab) / 100,
+      gstSlab: product.gstSlab || 0,
+      gstAmount: 0,
       lineTotal: qty * rate,
-      tierLabel: tierLabel || 'Standard Tier',
-      hsn: product.hsn
+      tierLabel: 'Offer Price',
+      hsn: product.hsn || '',
     });
+  }
+
+  updateCartQty(productId: string, qty: number): Observable<Cart> {
+    return this.dataService.updateCartItem(productId, qty);
   }
 
   toggleFavourite(productId: string): Observable<void> {

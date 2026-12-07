@@ -1,5 +1,8 @@
 <div class="merchant-app-layout">
-  <app-topbar (toggleMobileSidebar)="toggleMobileNav()"></app-topbar>
+  <app-topbar
+    [mobileSidebarOpen]="mobileSidebarOpen"
+    (toggleMobileSidebar)="toggleMobileNav()">
+  </app-topbar>
 
   <div class="layout-body">
     <app-sidebar 
@@ -15,4 +18,5 @@
 
   <app-bottom-nav [cartCount]="cartCount"></app-bottom-nav>
   <app-ks-floating-cart></app-ks-floating-cart>
+  <app-ks-auth-modal></app-ks-auth-modal>
 </div>

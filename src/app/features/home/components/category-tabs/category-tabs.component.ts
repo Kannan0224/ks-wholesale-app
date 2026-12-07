@@ -1,32 +1,30 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-
-export interface CategoryItem {
-  id: string;
-  label: string;
-  icon?: string;
-}
+import { DataService } from '../../../../core/services/data.service';
+import { Category } from '../../../../core/models/product.model';
 
 @Component({
   selector: 'app-category-tabs',
   standalone: true,
   imports: [CommonModule],
   templateUrl: './category-tabs.component.html',
-  styleUrl: './category-tabs.component.scss'
+  styleUrl: './category-tabs.component.scss',
 })
-export class CategoryTabsComponent {
-  @Input() selected: string = 'All Items';
+export class CategoryTabsComponent implements OnInit {
+  @Input() selected = 'All Items';
   @Output() categorySelect = new EventEmitter<string>();
 
-  categories: CategoryItem[] = [
-    { id: 'all', label: 'All Items' },
-    { id: 'rice-grains', label: 'Rice & Grains', icon: 'pi-sun' },
-    { id: 'edible-oils', label: 'Edible Oils', icon: 'pi-filter' },
-    { id: 'pulses-dals', label: 'Dals & Pulses', icon: 'pi-box' },
-    { id: 'spices', label: 'Spices & Masala', icon: 'pi-sparkles' },
-    { id: 'packaged-foods', label: 'Packaged Foods', icon: 'pi-gift' },
-    { id: 'household', label: 'Household & Cleaning', icon: 'pi-home' }
-  ];
+  categories = signal<Category[]>([{ id: 'all', slug: 'all', label: 'All Items', sortOrder: 0 }]);
+
+  constructor(private dataService: DataService) {}
+
+  ngOnInit(): void {
+    this.dataService.getCategories().subscribe({
+      next: (items) => {
+        this.categories.set([{ id: 'all', slug: 'all', label: 'All Items', sortOrder: 0 }, ...items]);
+      },
+    });
+  }
 
   select(label: string): void {
     this.selected = label;

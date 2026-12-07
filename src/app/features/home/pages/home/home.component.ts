@@ -1,63 +1,55 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 
 import { HomeService } from '../../services/home.service';
+import { DataService } from '../../../../core/services/data.service';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { AuthModalService } from '../../../../core/auth/auth-modal.service';
 import { Product } from '../../../../core/models/product.model';
-import { KhataAccount } from '../../../../core/models/khata.model';
-import { Order } from '../../../../core/models/order.model';
 
 import { CategoryTabsComponent } from '../../components/category-tabs/category-tabs.component';
-import { ReorderBannerComponent } from '../../components/reorder-banner/reorder-banner.component';
-import { MandiRatesComponent } from '../../components/mandi-rates/mandi-rates.component';
 import { KsProductCardComponent } from '../../../../shared/components/ks-product-card/ks-product-card.component';
-import { KsKhataStripComponent } from '../../../../shared/components/ks-khata-strip/ks-khata-strip.component';
-import { KsDispatchTimerComponent } from '../../../../shared/components/ks-dispatch-timer/ks-dispatch-timer.component';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    FormsModule,
-    CategoryTabsComponent,
-    ReorderBannerComponent,
-    MandiRatesComponent,
-    KsProductCardComponent,
-    KsKhataStripComponent
-  ],
+  imports: [CommonModule, RouterModule, FormsModule, CategoryTabsComponent, KsProductCardComponent],
   templateUrl: './home.component.html',
-  styleUrl: './home.component.scss'
+  styleUrl: './home.component.scss',
 })
-export class HomeComponent implements OnInit {
-  searchQuery: string = '';
-  khata = signal<KhataAccount | null>(null);
-  recentOrder = signal<Order | null>(null);
-  regularItems = signal<Product[]>([]);
-  cartQuantities = signal<{ [productId: string]: number }>({
-    'prod-001': 1,
-    'prod-004': 2
-  });
+export class HomeComponent implements OnInit, OnDestroy {
+  searchQuery = '';
+  featuredProducts = signal<Product[]>([]);
+  cartQuantities = signal<{ [productId: string]: number }>({});
+  private cartSub?: Subscription;
 
   constructor(
     public homeService: HomeService,
+    public authService: AuthService,
+    private authModal: AuthModalService,
+    private dataService: DataService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.homeService.getKhataAccount().subscribe(khata => {
-      this.khata.set(khata);
+    this.cartSub = this.dataService.cart$.subscribe((cart) => {
+      const map: { [id: string]: number } = {};
+      for (const item of cart.items) {
+        map[item.productId] = item.qty;
+      }
+      this.cartQuantities.set(map);
     });
 
-    this.homeService.getRecentOrder().subscribe(order => {
-      this.recentOrder.set(order);
+    this.homeService.getFeaturedProducts().subscribe({
+      next: (products) => this.featuredProducts.set(products),
     });
+  }
 
-    this.homeService.getRegularItems().subscribe(products => {
-      this.regularItems.set(products);
-    });
+  ngOnDestroy(): void {
+    this.cartSub?.unsubscribe();
   }
 
   onCategorySelect(category: string): void {
@@ -72,22 +64,30 @@ export class HomeComponent implements OnInit {
   }
 
   onAddToCart(event: { product: Product; qty: number }): void {
-    this.cartQuantities.update(q => ({ ...q, [event.product.id]: event.qty }));
     this.homeService.addToCart(event.product, event.qty).subscribe();
   }
 
   onUpdateQty(event: { product: Product; qty: number }): void {
-    this.cartQuantities.update(q => ({ ...q, [event.product.id]: event.qty }));
-    this.homeService.addToCart(event.product, event.qty).subscribe();
+    this.homeService.updateCartQty(event.product.id, event.qty).subscribe();
   }
 
-  onReorder(orderId: string): void {
-    this.homeService.reorderOrder(orderId).subscribe(() => {
-      this.router.navigate(['/cart']);
-    });
-  }
-
-  openLedger(): void {
-    this.router.navigate(['/credit-ledger']);
+  onBuyNow(product: Product): void {
+    const qty = this.cartQuantities()[product.id] || 0;
+    const ensureInCart$ = qty === 0 ? this.homeService.addToCart(product, 1) : null;
+    const goCheckout = () => {
+      if (this.authService.isAuthenticated()) {
+        this.router.navigate(['/cart']);
+      } else {
+        this.authModal.open({
+          message: `Sign in or sign up to buy ${product.nameEn}.`,
+          onSuccess: () => this.router.navigate(['/cart']),
+        });
+      }
+    };
+    if (ensureInCart$) {
+      ensureInCart$.subscribe(() => goCheckout());
+    } else {
+      goCheckout();
+    }
   }
 }

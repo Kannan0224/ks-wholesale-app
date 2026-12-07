@@ -6,6 +6,7 @@ import { TopbarComponent } from './topbar/topbar.component';
 import { SidebarComponent } from './sidebar/sidebar.component';
 import { BottomNavComponent } from './bottom-nav/bottom-nav.component';
 import { KsFloatingCartComponent } from '../../shared/components/ks-floating-cart/ks-floating-cart.component';
+import { KsAuthModalComponent } from '../../shared/components/ks-auth-modal/ks-auth-modal.component';
 import { DataService } from '../../core/services/data.service';
 
 @Component({
@@ -17,7 +18,8 @@ import { DataService } from '../../core/services/data.service';
     TopbarComponent,
     SidebarComponent,
     BottomNavComponent,
-    KsFloatingCartComponent
+    KsFloatingCartComponent,
+    KsAuthModalComponent
   ],
   templateUrl: './merchant-layout.component.html',
   styleUrl: './merchant-layout.component.scss'

@@ -1,9 +1,9 @@
 <nav class="merchant-bottom-nav">
-  <a 
-    *ngFor="let item of navItems" 
-    [routerLink]="item.route" 
-    routerLinkActive="active" 
-    [routerLinkActiveOptions]="{ exact: item.route === '/home' }"
+  <a
+    *ngFor="let item of navItems"
+    [routerLink]="item.route"
+    routerLinkActive="active"
+    [routerLinkActiveOptions]="{ exact: item.route === '/shop' }"
     class="b-nav-item">
     <div class="icon-wrap">
       <i [class]="'pi ' + item.icon"></i>

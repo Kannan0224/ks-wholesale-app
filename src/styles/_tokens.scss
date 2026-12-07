@@ -1,19 +1,22 @@
 :root {
-  /* Brand Colors */
-  --ks-primary: #0F4C81;
-  --ks-primary-dark: #0A3258;
-  --ks-primary-light: #EFF6FF;
-  --ks-accent: #F59E0B;
-  --ks-accent-dark: #D97706;
-  --ks-accent-light: #FEF3C7;
-  --ks-success: #16A34A;
+  /* Primary Color (#1a6df4) & Light Airy Palette */
+  --ks-primary: #1a6df4;
+  --ks-primary-dark: #1558c9;
+  --ks-primary-light: #e8f0fe;
+  --ks-primary-border: #c5dafc;
+  --ks-accent: #10B981;
+  --ks-accent-dark: #059669;
+  --ks-accent-light: #DCFCE7;
+  --ks-success: #15803D;
   --ks-success-light: #DCFCE7;
   --ks-error: #DC2626;
   --ks-error-light: #FEE2E2;
 
-  /* Surface Colors */
-  --ks-bg: #F5F7FA;
+  /* Light Airy Surface Colors */
+  --ks-bg: #f6f8fc;
   --ks-surface: #FFFFFF;
+  --ks-surface-tint: #f4f8ff;
+  --ks-surface-mint: #ECFDF5;
   --ks-border: #E2E8F0;
   --ks-border-input: #CBD5E1;
 
@@ -22,14 +25,14 @@
   --ks-text-secondary: #64748B;
   --ks-text-muted: #94A3B8;
 
-  /* Domain-Specific */
-  --ks-khata-bg: #EFF6FF;
-  --ks-dispatch-bg: #FFF7ED;
+  /* Storefront Badges & Helpers */
+  --ks-khata-bg: #f4f8ff;
+  --ks-dispatch-bg: #f4f8ff;
   --ks-stock-in: #DCFCE7;
   --ks-stock-out: #FEE2E2;
   --ks-gst-pill-bg: #F1F5F9;
   --ks-overdue-bg: #FEF2F2;
-  --ks-margin-tag-bg: #F0FDF4;
+  --ks-margin-tag-bg: #DCFCE7;
 
   /* Spacing */
   --ks-space-xs: 4px;
@@ -45,12 +48,12 @@
   --ks-radius-lg: 16px;
   --ks-radius-full: 9999px;
 
-  /* Elevation Shadows */
-  --ks-shadow-card: 0 1px 3px 0 rgba(15, 76, 129, 0.04), 0 1px 2px -1px rgba(15, 76, 129, 0.02);
-  --ks-shadow-float: 0 4px 6px -1px rgba(15, 76, 129, 0.07), 0 2px 4px -2px rgba(15, 76, 129, 0.05);
-  --ks-shadow-modal: 0 20px 25px -5px rgba(10, 50, 88, 0.12), 0 8px 10px -6px rgba(10, 50, 88, 0.08);
+  /* Soft Elevation Shadows */
+  --ks-shadow-card: 0 1px 3px 0 rgba(26, 109, 244, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
+  --ks-shadow-float: 0 8px 20px -4px rgba(26, 109, 244, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+  --ks-shadow-modal: 0 20px 30px -8px rgba(15, 23, 42, 0.12), 0 8px 12px -6px rgba(15, 23, 42, 0.06);
 
-  /* Mobile bottom bar height & safe areas */
-  --ks-bottom-nav-height: 64px;
+  /* Mobile bottom bar height & topbar */
+  --ks-bottom-nav-height: 62px;
   --ks-topbar-height: 60px;
 }

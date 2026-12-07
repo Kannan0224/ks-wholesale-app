@@ -198,8 +198,8 @@
   letter-spacing: 0.04em;
 
   &.status-confirmed {
-    background: #e0f2fe;
-    color: #0369a1;
+    background: var(--ks-primary-light);
+    color: var(--ks-primary-dark);
   }
 
   &.status-transit {

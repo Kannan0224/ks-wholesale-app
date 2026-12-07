@@ -1,7 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { KsOtpInputComponent } from '../../../../shared/components/ks-otp-input/ks-otp-input.component';
 
@@ -10,146 +10,158 @@ import { KsOtpInputComponent } from '../../../../shared/components/ks-otp-input/
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, KsOtpInputComponent],
   templateUrl: './login.component.html',
-  styleUrl: './login.component.scss'
+  styleUrl: './login.component.scss',
 })
-export class LoginComponent {
-  mobile = signal<string>('');
-  cleanMobile = signal<string>('');
-  otp = signal<string>('');
-  otpSent = signal<boolean>(false);
-  isLoading = signal<boolean>(false);
-  errorMessage = signal<string>('');
-  currentLang = signal<'en' | 'ta'>('en');
-  demoOtpCode = signal<string>('');
+export class LoginComponent implements OnInit {
+  mode = signal<'login' | 'signup'>('login');
 
-  resendSeconds = signal<number>(0);
-  private timerRef: any;
+  name = '';
+  phone = '';
+  city = '';
+  email = '';
+
+  otpSent = signal<boolean>(false);
+  otpValue = signal<string>('');
+  devOtpHint = signal<string | null>(null);
+  isLoading = signal<boolean>(false);
+  errorMsg = signal<string | null>(null);
+  returnUrl = '/shop';
 
   constructor(
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {}
 
-  toggleLanguage(): void {
-    this.currentLang.update(l => l === 'en' ? 'ta' : 'en');
-  }
-
-  setDemoMerchant(): void {
-    this.mobile.set('98765 43210');
-    this.cleanMobile.set('9876543210');
-    this.otpSent.set(true);
-    this.demoOtpCode.set('123456');
-    this.otp.set('123456');
-    this.isLoading.set(true);
-    this.authService.loginWithOtp('9876543210', '123456').subscribe({
-      next: () => {
-        this.isLoading.set(false);
-        this.router.navigate(['/home']);
-      },
-      error: () => {
-        this.isLoading.set(false);
-        this.errorMessage.set('Failed to login as merchant.');
-      }
-    });
-  }
-
-  setDemoAdmin(): void {
-    this.mobile.set('99999 99999');
-    this.cleanMobile.set('9999999999');
-    this.otpSent.set(true);
-    this.demoOtpCode.set('999999');
-    this.otp.set('999999');
-    this.isLoading.set(true);
-    this.authService.loginWithOtp('9999999999', '999999').subscribe({
-      next: () => {
-        this.isLoading.set(false);
-        this.router.navigate(['/admin/dashboard']);
-      },
-      error: () => {
-        this.isLoading.set(false);
-        this.errorMessage.set('Failed to login as admin.');
-      }
-    });
-  }
-
-  onMobileInput(val: string): void {
-    const raw = val.replace(/[^0-9]/g, '').slice(0, 10);
-    this.cleanMobile.set(raw);
-    if (raw.length > 5) {
-      this.mobile.set(`${raw.slice(0, 5)} ${raw.slice(5)}`);
-    } else {
-      this.mobile.set(raw);
+  ngOnInit(): void {
+    const initialMode = this.route.snapshot.data['mode'];
+    if (initialMode === 'signup') {
+      this.mode.set('signup');
     }
+    this.route.queryParams.subscribe((params) => {
+      if (params['returnUrl']) {
+        this.returnUrl = params['returnUrl'];
+      }
+      if (params['mode'] === 'signup') {
+        this.mode.set('signup');
+      }
+    });
+  }
+
+  switchMode(next: 'login' | 'signup'): void {
+    this.mode.set(next);
+    this.otpSent.set(false);
+    this.otpValue.set('');
+    this.devOtpHint.set(null);
+    this.errorMsg.set(null);
+  }
+
+  get isValidPhone(): boolean {
+    const cleaned = this.phone.replace(/\D/g, '').slice(-10);
+    return /^[6-9]\d{9}$/.test(cleaned);
   }
 
   sendOtp(): void {
-    if (this.cleanMobile().length < 10) {
-      this.errorMessage.set('Please enter a valid 10-digit mobile number');
+    if (!this.isValidPhone) {
+      this.errorMsg.set('Enter a valid 10-digit Indian mobile number.');
       return;
     }
-    this.isLoading.set(true);
-    this.errorMessage.set('');
-    const isAdmin = this.cleanMobile().startsWith('99999');
-    const expectedOtp = isAdmin ? '999999' : '123456';
+    if (this.mode() === 'signup' && this.name.trim().length < 2) {
+      this.errorMsg.set('Please enter your full name to create an account.');
+      return;
+    }
 
-    this.authService.sendOtp(this.cleanMobile()).subscribe({
-      next: () => {
+    this.errorMsg.set(null);
+    this.isLoading.set(true);
+    const cleaned = this.phone.replace(/\D/g, '').slice(-10);
+
+    this.authService.sendOtp(cleaned).subscribe({
+      next: (res) => {
         this.isLoading.set(false);
         this.otpSent.set(true);
-        this.demoOtpCode.set(expectedOtp);
-        this.otp.set(expectedOtp);
-        this.startResendCountdown();
+        this.devOtpHint.set(res.devOtp || null);
+        this.otpValue.set(res.devOtp || '');
       },
-      error: () => {
+      error: (err) => {
         this.isLoading.set(false);
-        this.errorMessage.set('Failed to send OTP. Try again.');
-      }
+        this.errorMsg.set(err?.error?.error || 'Could not send OTP. Check API connection.');
+      },
     });
   }
 
-  onOtpChange(code: string): void {
-    this.otp.set(code);
-    this.errorMessage.set('');
+  onOtpComplete(otp: string): void {
+    this.otpValue.set(otp);
+    this.submitAuth();
   }
 
-  onOtpComplete(code: string): void {
-    this.otp.set(code);
-    this.verifyLogin();
-  }
-
-  verifyLogin(): void {
-    const code = this.otp();
-    if (!code || code.length < 6) {
-      this.errorMessage.set('Please enter the 6-digit OTP');
+  submitAuth(): void {
+    const cleaned = this.phone.replace(/\D/g, '').slice(-10);
+    const otp = this.otpValue();
+    if (otp.length !== 6) {
+      this.errorMsg.set('Enter the 6-digit verification code.');
       return;
     }
+
     this.isLoading.set(true);
-    this.errorMessage.set('');
-    this.authService.loginWithOtp(this.cleanMobile(), code).subscribe({
-      next: res => {
+    this.errorMsg.set(null);
+
+    if (this.mode() === 'signup') {
+      this.authService
+        .signup({
+          name: this.name.trim(),
+          phone: cleaned,
+          city: this.city.trim(),
+          email: this.email.trim() || undefined,
+          otp,
+        })
+        .subscribe({
+          next: () => this.onAuthSuccess(),
+          error: (err) => {
+            this.isLoading.set(false);
+            this.errorMsg.set(err?.error?.error || 'Could not create account.');
+          },
+        });
+      return;
+    }
+
+    this.authService.loginWithOtp(cleaned, otp).subscribe({
+      next: () => this.onAuthSuccess(),
+      error: (err) => {
         this.isLoading.set(false);
-        if (res.user.role === 'admin' || this.cleanMobile().startsWith('99999')) {
-          this.router.navigate(['/admin/dashboard']);
-        } else {
-          this.router.navigate(['/home']);
-        }
+        this.errorMsg.set(err?.error?.error || 'Invalid phone or OTP.');
       },
-      error: () => {
-        this.isLoading.set(false);
-        this.errorMessage.set('Invalid OTP. Please try again.');
-      }
     });
   }
 
-  private startResendCountdown(): void {
-    this.resendSeconds.set(30);
-    if (this.timerRef) clearInterval(this.timerRef);
-    this.timerRef = setInterval(() => {
-      if (this.resendSeconds() > 0) {
-        this.resendSeconds.update(s => s - 1);
-      } else {
-        clearInterval(this.timerRef);
-      }
-    }, 1000);
+  private onAuthSuccess(): void {
+    this.isLoading.set(false);
+    if (this.authService.isAdmin() && !this.returnUrl.startsWith('/admin')) {
+      this.router.navigateByUrl('/admin/dashboard');
+      return;
+    }
+    this.router.navigateByUrl(this.returnUrl || '/home');
+  }
+
+  fillDemoUser(): void {
+    this.switchMode('login');
+    this.phone = '9876543210';
+    this.otpSent.set(true);
+    this.otpValue.set('123456');
+    this.devOtpHint.set('123456');
+  }
+
+  fillDemoAdmin(): void {
+    this.switchMode('login');
+    this.phone = '9999999999';
+    this.otpSent.set(true);
+    this.otpValue.set('999999');
+    this.devOtpHint.set('999999');
+  }
+
+  resetPhone(): void {
+    this.otpSent.set(false);
+    this.otpValue.set('');
+    this.devOtpHint.set(null);
+    this.errorMsg.set(null);
   }
 }

@@ -1,75 +1,63 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
-import { User, LoginResponse } from '../models/user.model';
-import { DataService } from '../services/data.service';
+import { LoginResponse, SignupRequest, User } from '../models/user.model';
+import { TokenStore } from './token-store.service';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private userSignal = signal<User | null>(null);
-  private tokenSignal = signal<string | null>(null);
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private tokenStore = inject(TokenStore);
+  private platformId = inject(PLATFORM_ID);
+
+  private readonly userSignal = signal<User | null>(null);
 
   readonly currentUser = this.userSignal.asReadonly();
-  readonly isAuthenticated = computed(() => !!this.userSignal());
+  readonly token = this.tokenStore.token.asReadonly();
+  readonly isAuthenticated = computed(() => !!this.userSignal() && !!this.tokenStore.token());
   readonly isAdmin = computed(() => this.userSignal()?.role === 'admin');
-  readonly isMerchant = computed(() => this.userSignal()?.role === 'merchant');
+  readonly isCustomer = computed(() => this.userSignal()?.role === 'user');
 
-  constructor(
-    private dataService: DataService,
-    private router: Router
-  ) {
-    // Check localStorage in browser environment
-    if (typeof window !== 'undefined') {
-      const savedUser = localStorage.getItem('ks_user');
-      const savedToken = localStorage.getItem('ks_token');
-      if (savedUser && savedToken) {
-        try {
-          this.userSignal.set(JSON.parse(savedUser));
-          this.tokenSignal.set(savedToken);
-        } catch {
-          this.clearSession();
-        }
-      }
-    }
+  private get baseUrl(): string {
+    return isPlatformBrowser(this.platformId) ? '/api/v1/auth' : 'http://127.0.0.1:8080/api/v1/auth';
   }
 
-  sendOtp(mobile: string): Observable<{ success: boolean }> {
-    return this.dataService.sendOtp(mobile);
-  }
-
-  loginWithOtp(mobile: string, otp: string): Observable<LoginResponse> {
-    return this.dataService.verifyOtp({ mobile, otp }).pipe(
-      tap(res => {
-        this.userSignal.set(res.user);
-        this.tokenSignal.set(res.token);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('ks_user', JSON.stringify(res.user));
-          localStorage.setItem('ks_token', res.token);
-        }
-      })
+  sendOtp(phone: string): Observable<{ sent: boolean; expiresIn: number; devOtp?: string }> {
+    return this.http.post<{ sent: boolean; expiresIn: number; devOtp?: string }>(
+      `${this.baseUrl}/send-otp`,
+      { phone }
     );
   }
 
-  setUser(user: User): void {
+  signup(payload: SignupRequest): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.baseUrl}/signup`, payload).pipe(
+      tap((res) => this.setSession(res.user, res.token))
+    );
+  }
+
+  loginWithOtp(phone: string, otp: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.baseUrl}/login`, { phone, otp }).pipe(
+      tap((res) => this.setSession(res.user, res.token))
+    );
+  }
+
+  updateProfile(patch: Partial<Pick<User, 'name' | 'city' | 'language' | 'whatsappAlerts'>>): Observable<{ user: User }> {
+    return this.http.patch<{ user: User }>(`${this.baseUrl}/me`, patch).pipe(
+      tap((res) => this.userSignal.set(res.user))
+    );
+  }
+
+  setSession(user: User, token: string): void {
     this.userSignal.set(user);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('ks_user', JSON.stringify(user));
-    }
+    this.tokenStore.token.set(token);
   }
 
   logout(): void {
-    this.clearSession();
-    this.router.navigate(['/auth/login']);
-  }
-
-  private clearSession(): void {
     this.userSignal.set(null);
-    this.tokenSignal.set(null);
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('ks_user');
-      localStorage.removeItem('ks_token');
-    }
+    this.tokenStore.token.set(null);
+    this.router.navigate(['/shop']);
   }
 }

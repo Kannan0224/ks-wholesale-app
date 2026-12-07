@@ -10,11 +10,11 @@ import { RouterModule } from '@angular/router';
   styleUrl: './bottom-nav.component.scss'
 })
 export class BottomNavComponent {
-  @Input() cartCount: number = 3;
+  @Input() cartCount: number = 0;
 
   navItems = [
-    { label: 'Home', route: '/home', icon: 'pi-home' },
     { label: 'Shop', route: '/shop', icon: 'pi-shop' },
+    { label: 'Deals', route: '/home', icon: 'pi-bolt' },
     { label: 'Cart', route: '/cart', icon: 'pi-shopping-bag', hasBadge: true },
     { label: 'Orders', route: '/orders', icon: 'pi-list' },
     { label: 'Account', route: '/account', icon: 'pi-user' }

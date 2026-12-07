@@ -68,16 +68,17 @@
 }
 
 .ks-badge {
-  background: var(--ks-primary);
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 15px;
-  padding: 6px 10px;
-  border-radius: 8px;
+  background: var(--ks-primary-light);
+  color: var(--ks-primary-dark);
+  border: 1px solid #c5dafc;
+  font-weight: 900;
+  font-size: 14px;
+  padding: 5px 9px;
+  border-radius: 9px;
 
   @media (max-width: 640px) {
-    padding: 5px 8px;
-    font-size: 13px;
+    padding: 4px 8px;
+    font-size: 12px;
   }
 }
 

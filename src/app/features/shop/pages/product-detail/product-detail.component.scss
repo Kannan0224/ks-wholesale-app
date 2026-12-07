@@ -136,7 +136,7 @@
     position: absolute;
     top: 48px;
     left: 12px;
-    background: #0284c7;
+    background: var(--ks-primary);
     color: #ffffff;
     font-size: 10px;
     font-weight: 700;
@@ -586,7 +586,7 @@
       width: 34px;
       height: 34px;
       border-radius: var(--ks-radius-full);
-      background: #0A3258;
+      background: var(--ks-primary);
       color: #ffffff;
       border: none;
       display: flex;
@@ -597,7 +597,7 @@
       transition: background 0.15s ease;
 
       &:hover {
-        background: var(--ks-primary);
+        background: var(--ks-primary-dark);
       }
     }
   }

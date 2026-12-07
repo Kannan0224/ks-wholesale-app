@@ -1,31 +1,121 @@
-<aside class="merchant-sidebar" [class.mobile-open]="mobileOpen">
-  <div class="sidebar-backdrop" *ngIf="mobileOpen" (click)="closeMobile.emit()"></div>
+<div
+  class="sidebar-backdrop"
+  *ngIf="mobileOpen"
+  (click)="closeMobile.emit()"
+  aria-hidden="true">
+</div>
+
+<aside
+  id="merchant-drawer"
+  class="merchant-sidebar"
+  [class.mobile-open]="mobileOpen"
+  [attr.aria-label]="'Store navigation'">
+  <div class="sidebar-header">
+    <a routerLink="/shop" (click)="closeMobile.emit()" class="drawer-brand">
+      <span class="brand-badge">KS</span>
+      <span class="brand-copy">
+        <strong>KS Store</strong>
+        <small>Direct Grocery</small>
+      </span>
+    </a>
+    <button
+      type="button"
+      class="drawer-close-btn"
+      (click)="closeMobile.emit()"
+      aria-label="Close navigation menu">
+      <i class="pi pi-times"></i>
+    </button>
+  </div>
 
   <div class="sidebar-inner">
-    <nav class="nav-list">
-      <a 
-        *ngFor="let item of navItems" 
-        [routerLink]="item.route" 
-        routerLinkActive="active" 
-        [routerLinkActiveOptions]="{ exact: item.route === '/home' }"
-        (click)="closeMobile.emit()"
-        class="nav-item">
-        <i [class]="'pi ' + item.icon + ' nav-icon'"></i>
-        <span class="nav-label">{{ item.label }}</span>
-        <span *ngIf="item.hasBadge && cartCount > 0" class="cart-badge">{{ cartCount }}</span>
-      </a>
-    </nav>
-
-    <!-- Khata Mini Widget at Bottom -->
-    <a routerLink="/credit-ledger" class="sidebar-khata-card" *ngIf="authService.currentUser() as user">
-      <div class="khata-status-row">
-        <span class="khata-title">Khata Limit</span>
-        <span class="status-active">Active</span>
+    <div class="sidebar-top">
+      <div class="user-summary-card" *ngIf="authService.currentUser() as user">
+        <div class="user-avatar-circle">{{ getUserInitials(user.name) }}</div>
+        <div class="user-meta">
+          <strong class="user-name">{{ user.name }}</strong>
+          <span class="user-sub">+91 {{ user.phone }}</span>
+        </div>
+        <span class="role-tag" [class.admin]="authService.isAdmin()">
+          {{ authService.isAdmin() ? 'Admin' : 'Member' }}
+        </span>
       </div>
-      <strong class="khata-amount tabular-nums">
-        {{ (user.availableCredit || 142850) | indianCurrency }}
-      </strong>
-      <span class="due-text">Due in 4 days</span>
-    </a>
+
+      <div class="nav-section">
+        <div class="section-heading">Browse Store</div>
+        <nav class="nav-list" aria-label="Store catalog links">
+          <a
+            *ngFor="let item of storeNavItems"
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: !!item.exact }"
+            (click)="closeMobile.emit()"
+            class="nav-item">
+            <span class="nav-icon-wrap">
+              <i [class]="'pi ' + item.icon + ' nav-icon'"></i>
+            </span>
+            <span class="nav-label">{{ item.label }}</span>
+            <span *ngIf="item.hasBadge && cartCount > 0" class="cart-badge">{{ cartCount }}</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="section-heading">Your Account</div>
+        <nav class="nav-list" aria-label="Account links">
+          <a
+            *ngFor="let item of accountNavItems"
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            (click)="closeMobile.emit()"
+            class="nav-item">
+            <span class="nav-icon-wrap">
+              <i [class]="'pi ' + item.icon + ' nav-icon'"></i>
+            </span>
+            <span class="nav-label">{{ item.label }}</span>
+          </a>
+
+          <a
+            *ngIf="authService.isAdmin()"
+            routerLink="/admin/dashboard"
+            routerLinkActive="active"
+            (click)="closeMobile.emit()"
+            class="nav-item admin-link">
+            <span class="nav-icon-wrap">
+              <i class="pi pi-shield nav-icon"></i>
+            </span>
+            <span class="nav-label">Admin Console</span>
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="guest-cta-card" *ngIf="!authService.isAuthenticated()">
+        <div class="guest-card-top">
+          <span class="guest-badge">
+            <i class="pi pi-bolt"></i> Fast Checkout
+          </span>
+          <span class="guest-status">Open Store</span>
+        </div>
+        <p class="guest-desc">
+          Sign in with your mobile number to checkout and track deliveries.
+        </p>
+        <button type="button" (click)="openSignIn()" class="guest-signin-btn">
+          <i class="pi pi-sign-in"></i>
+          <span>Sign In / Sign Up</span>
+        </button>
+      </div>
+
+      <div class="authed-footer" *ngIf="authService.isAuthenticated()">
+        <div class="service-note">
+          <i class="pi pi-truck"></i>
+          <span>Free local delivery above &#8377;999</span>
+        </div>
+        <button type="button" (click)="onLogout()" class="logout-btn">
+          <i class="pi pi-sign-out"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
   </div>
 </aside>

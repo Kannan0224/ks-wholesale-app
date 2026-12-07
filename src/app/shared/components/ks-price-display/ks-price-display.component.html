@@ -1,22 +1,20 @@
-<div class="price-wrap" [class]="'size-' + size">
+<div class="price-wrap" [ngClass]="'size-' + size">
   <div class="main-price-row">
     <span class="wholesale-price tabular-nums">
-      {{ wholesalePrice | indianCurrency }}
+      {{ offerPrice | indianCurrency }}
     </span>
     <span *ngIf="unit" class="unit-suffix">/ {{ unit }}</span>
-    
-    <span *ngIf="mrp && mrp > wholesalePrice" class="mrp-strikethrough tabular-nums">
-      {{ mrp | indianCurrency }}
+    <span *ngIf="mrp && mrp > offerPrice" class="mrp-strikethrough tabular-nums">
+      MRP {{ mrp | indianCurrency }}
     </span>
   </div>
 
-  <div class="pills-row" *ngIf="marginPercent || gstPercent >= 0">
-    <span *ngIf="marginPercent" class="ks-badge-margin">
-      {{ marginPercent }}% Margin
+  <div class="pills-row" *ngIf="computedDiscountPct > 0 || savingsAmount > 0">
+    <span *ngIf="computedDiscountPct > 0" class="ks-badge-margin">
+      {{ computedDiscountPct }}% OFF
     </span>
-
-    <span class="ks-badge-gst">
-      {{ gstPercent > 0 ? '+' + gstPercent + '% GST' : '0% GST (Exempt)' }}
+    <span *ngIf="savingsAmount > 0" class="ks-badge-gst" style="background:#ecfdf5;color:#047857;border-color:#a7f3d0;">
+      Save {{ savingsAmount | indianCurrency }}
     </span>
   </div>
 </div>

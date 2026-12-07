@@ -1,37 +1,43 @@
 <div class="login-split-page">
-  <!-- LEFT HERO PANEL (Desktop) -->
-  <aside class="left-hero">
+  <section class="left-hero">
     <div class="hero-brand">
       <div class="brand-logo-wrap">
         <div class="ks-badge-logo">KS</div>
         <div class="brand-names">
-          <h1 class="brand-title">KS Wholesale</h1>
-          <span class="brand-tamil lang-ta">கே.எஸ். மொத்த வணிகக் கிடங்கு</span>
+          <strong class="brand-title">KS Direct Store</strong>
+          <span class="brand-tamil">கே.எஸ். நேரடி அங்காடி</span>
         </div>
+      </div>
+
+      <div class="hub-pill">
+        <span class="green-dot"></span>
+        <span>OPEN FOR EVERYONE • FAST LOCAL DELIVERY</span>
       </div>
     </div>
 
     <div class="hero-center">
-      <h2 class="hero-headline">
-        Powering Kirana &<br/>Provision Stores Across<br/>Tamil Nadu
-      </h2>
+      <h1 class="hero-headline">
+        Fresh groceries &amp; staples at honest discounted prices.
+      </h1>
 
       <div class="values-list">
         <div class="value-item">
           <div class="icon-circle gold">
-            <i class="pi pi-dollar"></i>
+            <i class="pi pi-tag"></i>
           </div>
-          <div class="val-text">
-            <h4>Live Mandi & Godown Pricing</h4>
+          <div class="value-text">
+            <strong>Transparent Offer Pricing</strong>
+            <p>See exact MRP savings, instant % discounts, and curated deals.</p>
           </div>
         </div>
 
         <div class="value-item">
           <div class="icon-circle teal">
-            <i class="pi pi-credit-card"></i>
+            <i class="pi pi-user-plus"></i>
           </div>
-          <div class="val-text">
-            <h4>14-Day 0% Khata Trade Credit</h4>
+          <div class="value-text">
+            <strong>Quick 1-Step Account</strong>
+            <p>Browse freely anytime — sign up in seconds only when checking out.</p>
           </div>
         </div>
 
@@ -39,172 +45,156 @@
           <div class="icon-circle blue">
             <i class="pi pi-truck"></i>
           </div>
-          <div class="val-text">
-            <h4>6:00 AM Guaranteed Delivery</h4>
+          <div class="value-text">
+            <strong>Same-Day &amp; Next-Morning Slots</strong>
+            <p>Pay securely with UPI or Cash on Delivery.</p>
           </div>
-        </div>
-      </div>
-
-      <div class="hero-stats">
-        <div class="stat-col">
-          <strong class="stat-number">12,500+</strong>
-          <span class="stat-label">Stores Served</span>
-        </div>
-        <div class="stat-col">
-          <strong class="stat-number">₹18 Cr+</strong>
-          <span class="stat-label">Monthly Dispatch</span>
         </div>
       </div>
     </div>
 
     <div class="hero-footer">
-      <span><i class="pi pi-map-marker"></i> Madurai & Trichy Godowns</span>
-      <span>•</span>
-      <span><span class="green-dot"></span> GST Verified B2B</span>
+      <p>Already added items to your cart? Sign in to complete your order.</p>
     </div>
-  </aside>
+  </section>
 
-  <!-- RIGHT AUTH CARD -->
-  <main class="right-content">
-    <header class="top-nav-bar">
-      <div class="dealer-tag">
-        <i class="pi pi-building"></i> DEALER PORTAL
+  <section class="right-panel">
+    <div class="top-utility-bar">
+      <div class="mobile-brand-pill">
+        <span class="mini-ks">KS</span>
+        <span>KS Store</span>
       </div>
-      <div class="nav-actions">
-        <a href="tel:18004259988" class="helpdesk-link">
-          <i class="pi pi-headphones"></i> Help
-        </a>
-      </div>
-    </header>
+      <a routerLink="/shop" class="lang-toggle-btn">
+        <i class="pi pi-arrow-left"></i>
+        <span>Browse Store</span>
+      </a>
+    </div>
 
-    <div class="form-container">
-      <!-- Heading -->
-      <h2 class="form-title">Merchant Login</h2>
-      <p class="form-sub">
-        Enter your mobile number to get started
-      </p>
+    <div class="form-wrapper">
+      <div class="ks-card login-card">
+        <div class="card-header">
+          <div class="auth-tabs-row">
+            <button
+              type="button"
+              [class.active]="mode() === 'login'"
+              (click)="switchMode('login')">
+              Sign In
+            </button>
+            <button
+              type="button"
+              [class.active]="mode() === 'signup'"
+              (click)="switchMode('signup')">
+              Create Account
+            </button>
+          </div>
 
-      <!-- Quick Demo Login Switcher -->
-      <div class="demo-switch-bar">
-        <span class="demo-hint">🚀 Quick Demo:</span>
-        <button type="button" class="demo-chip merchant" (click)="setDemoMerchant()">
-          <i class="pi pi-user"></i> Merchant
-        </button>
-        <button type="button" class="demo-chip admin" (click)="setDemoAdmin()">
-          <i class="pi pi-shield"></i> Admin
-        </button>
-      </div>
+          <h2 class="welcome-title">{{ mode() === 'login' ? 'Welcome back' : 'Create your account' }}</h2>
+          <p class="welcome-sub">
+            {{ mode() === 'login'
+              ? 'Sign in with your mobile number to checkout and track orders.'
+              : 'Sign up in 1 step — no business license or approval needed.' }}
+          </p>
+        </div>
 
-      <form (ngSubmit)="verifyLogin()" class="login-form">
-        <!-- Phone Input Group -->
-        <div class="form-group">
-          <label for="mobileInput">Mobile Number</label>
+        <div class="error-banner ks-animate-fade-in" *ngIf="errorMsg()">
+          <i class="pi pi-exclamation-circle"></i>
+          <span>{{ errorMsg() }}</span>
+        </div>
 
-          <div class="input-with-prefix">
-            <div class="country-prefix">
-              <span class="flag">🇮🇳</span> +91
+        <form (ngSubmit)="otpSent() ? submitAuth() : sendOtp()" class="login-form">
+          <div *ngIf="mode() === 'signup' && !otpSent()" style="display:flex;flex-direction:column;gap:12px;margin-bottom:4px;">
+            <div class="input-group">
+              <label for="signupName" class="input-label">Full Name *</label>
+              <input
+                id="signupName"
+                type="text"
+                [(ngModel)]="name"
+                name="name"
+                placeholder="e.g. Kavitha Sundar"
+                class="text-input"
+                required />
             </div>
-            <input
-              id="mobileInput"
-              type="tel"
-              class="mobile-input"
-              [ngModel]="mobile()"
-              (ngModelChange)="onMobileInput($event)"
-              name="mobile"
-              placeholder="94432 10987"
-              maxlength="11"
-              autocomplete="tel" />
-            <button 
-              type="button" 
-              class="change-btn" 
-              *ngIf="otpSent()"
-              (click)="otpSent.set(false)">
-              Change
-            </button>
-            <button 
-              type="button" 
-              class="get-otp-btn" 
-              *ngIf="!otpSent()"
-              (click)="sendOtp()">
-              Get OTP
-            </button>
-          </div>
-        </div>
 
-        <!-- OTP Input Group -->
-        <div class="form-group" *ngIf="otpSent()">
-          <div class="label-row">
-            <label>Enter 6-Digit OTP</label>
-            <span class="resend-countdown" *ngIf="resendSeconds() > 0">
-              <i class="pi pi-clock"></i> {{ resendSeconds() }}s
-            </span>
-            <button 
-              type="button" 
-              class="resend-link" 
-              *ngIf="resendSeconds() === 0" 
-              (click)="sendOtp()">
-              Resend
+            <div class="input-group">
+              <label for="signupCity" class="input-label">City</label>
+              <input
+                id="signupCity"
+                type="text"
+                [(ngModel)]="city"
+                name="city"
+                placeholder="e.g. Madurai"
+                class="text-input" />
+            </div>
+          </div>
+
+          <div class="input-group" *ngIf="!otpSent()">
+            <label for="mobileInput" class="input-label">Mobile Number *</label>
+            <div class="phone-input-box" [class.invalid]="phone.length > 0 && !isValidPhone">
+              <span class="prefix">+91</span>
+              <input
+                id="mobileInput"
+                type="tel"
+                maxlength="10"
+                [(ngModel)]="phone"
+                name="phone"
+                placeholder="Enter 10-digit mobile number"
+                class="mobile-input"
+                autocomplete="tel" />
+              <i *ngIf="isValidPhone" class="pi pi-check-circle check-icon"></i>
+            </div>
+
+            <button
+              type="submit"
+              class="btn-ks-accent submit-btn"
+              [disabled]="!isValidPhone || isLoading()">
+              <i *ngIf="isLoading()" class="pi pi-spin pi-spinner"></i>
+              <span>{{ isLoading() ? 'Sending OTP...' : 'Send Verification OTP' }}</span>
+              <i *ngIf="!isLoading()" class="pi pi-arrow-right"></i>
             </button>
           </div>
 
-          <app-ks-otp-input
-            [length]="6"
-            [prefillValue]="otp()"
-            (otpChange)="onOtpChange($event)"
-            (otpComplete)="onOtpComplete($event)">
-          </app-ks-otp-input>
+          <div class="otp-step ks-animate-fade-in" *ngIf="otpSent()">
+            <div class="sent-to-row">
+              <span>Enter 6-digit OTP sent to <strong>+91 {{ phone }}</strong></span>
+              <button type="button" class="edit-btn" (click)="resetPhone()">Edit</button>
+            </div>
 
-          <!-- Demo OTP Hint -->
-          <div class="demo-otp-hint" *ngIf="demoOtpCode()">
-            <i class="pi pi-info-circle"></i>
-            Demo OTP: <strong>{{ demoOtpCode() }}</strong> (auto-filled)
+            <div
+              *ngIf="devOtpHint() as hint"
+              style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;margin-bottom:10px;text-align:center;">
+              Verification Code (Dev): <strong>{{ hint }}</strong>
+            </div>
+
+            <div class="otp-box-wrap">
+              <app-ks-otp-input
+                [prefillValue]="otpValue()"
+                (otpChange)="otpValue.set($event)"
+                (otpComplete)="onOtpComplete($event)">
+              </app-ks-otp-input>
+            </div>
+
+            <button
+              type="submit"
+              class="btn-ks-primary submit-btn"
+              [disabled]="otpValue().length !== 6 || isLoading()">
+              <i *ngIf="isLoading()" class="pi pi-spin pi-spinner"></i>
+              <span>{{ mode() === 'signup' ? 'Verify & Create Account' : 'Verify & Sign In' }}</span>
+            </button>
           </div>
-        </div>
+        </form>
 
-        <!-- Error Alert -->
-        <div class="alert-error" *ngIf="errorMessage()">
-          <i class="pi pi-exclamation-triangle"></i> {{ errorMessage() }}
-        </div>
-
-        <!-- Submit Button -->
-        <button 
-          type="submit" 
-          class="submit-btn" 
-          [disabled]="isLoading() || (otpSent() && otp().length < 6)">
-          <span *ngIf="!isLoading()">
-            Verify & Login <i class="pi pi-arrow-right"></i>
-          </span>
-          <span *ngIf="isLoading()">
-            <i class="pi pi-spin pi-spinner"></i> Verifying...
-          </span>
-        </button>
-      </form>
-
-      <!-- Register Card -->
-      <div class="register-promo-card">
-        <div class="promo-content">
-          <div class="promo-icon">
-            <i class="pi pi-shop"></i>
+        <div class="demo-access-section">
+          <div class="demo-title">Quick Demo Access</div>
+          <div class="demo-pills-row">
+            <button type="button" class="demo-pill" (click)="fillDemoUser()">
+              <i class="pi pi-user"></i> Demo Customer
+            </button>
+            <button type="button" class="demo-pill" (click)="fillDemoAdmin()">
+              <i class="pi pi-shield"></i> Demo Admin
+            </button>
           </div>
-          <div class="promo-text">
-            <strong>New to KS Wholesale?</strong>
-            <span>Register your Kirana shop</span>
-          </div>
-          <a routerLink="/auth/register/step1" class="signup-btn">
-            Sign Up
-          </a>
         </div>
       </div>
     </div>
-
-    <!-- Bottom Trust Footer -->
-    <footer class="bottom-trust-footer">
-      <div class="trust-left">
-        <i class="pi pi-lock"></i> SSL Encrypted <span class="sep">•</span> GST Verified
-      </div>
-      <div class="trust-right">
-        <i class="pi pi-phone"></i> <strong>+91 94432 10987</strong>
-      </div>
-    </footer>
-  </main>
+  </section>
 </div>

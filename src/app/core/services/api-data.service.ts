@@ -1,0 +1,336 @@
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { BehaviorSubject, Observable, catchError, map, of, tap, throwError } from 'rxjs';
+import {
+  AdminCreateOrderInput,
+  AdminOverview,
+  AdminProductInput,
+  CreateMerchantInput,
+  MerchantAccount,
+  MerchantFilter,
+  MerchantLedgerEntry,
+  RecordLedgerInput,
+} from '../models/admin.model';
+import { Cart, CartItem } from '../models/cart.model';
+import { Order, OrderFilter, OrderPage, OrderStatus } from '../models/order.model';
+import { Category, Product, ProductFilter, ProductPage } from '../models/product.model';
+import { LoginResponse, SignupRequest, User } from '../models/user.model';
+import { AuthService } from '../auth/auth.service';
+import { DataService, PlaceOrderOptions } from './data.service';
+
+@Injectable({ providedIn: 'root' })
+export class ApiDataService extends DataService {
+  private http = inject(HttpClient);
+  private auth = inject(AuthService);
+  private platformId = inject(PLATFORM_ID);
+
+  private readonly emptyCart: Cart = {
+    items: [],
+    itemCount: 0,
+    subtotal: 0,
+    cgst: 0,
+    sgst: 0,
+    totalGst: 0,
+    deliveryFreight: 0,
+    total: 0,
+    khataAvailable: 0,
+    khataUtilizationPct: 0,
+  };
+
+  private cartSubject = new BehaviorSubject<Cart>(this.emptyCart);
+  cart$ = this.cartSubject.asObservable();
+
+  private favourites = new Set<string>();
+
+  private get apiRoot(): string {
+    return isPlatformBrowser(this.platformId) ? '/api/v1' : 'http://127.0.0.1:8080/api/v1';
+  }
+
+  private normalizeProduct = (p: Product): Product => ({
+    ...p,
+    wholesaleRate: p.sellingPrice ?? p.wholesaleRate,
+    isFavourite: this.favourites.has(p.id),
+  });
+
+  // --- Auth ---
+
+  sendOtp(phone: string): Observable<{ sent: boolean; expiresIn: number; devOtp?: string }> {
+    return this.auth.sendOtp(phone);
+  }
+
+  signup(payload: SignupRequest): Observable<LoginResponse> {
+    return this.auth.signup(payload);
+  }
+
+  loginWithOtp(phone: string, otp: string): Observable<LoginResponse> {
+    return this.auth.loginWithOtp(phone, otp);
+  }
+
+  getCurrentUser(): Observable<User> {
+    return this.http.get<{ user: User }>(`${this.apiRoot}/auth/me`).pipe(map((r) => r.user));
+  }
+
+  updateProfile(patch: Partial<Pick<User, 'name' | 'city' | 'language' | 'whatsappAlerts'>>): Observable<User> {
+    return this.auth.updateProfile(patch).pipe(map((r) => r.user));
+  }
+
+  // --- Catalog ---
+
+  getCategories(): Observable<Category[]> {
+    return this.http.get<{ items: Category[] }>(`${this.apiRoot}/categories`).pipe(
+      map((res) => res.items || []),
+      catchError((err) => {
+        if (!isPlatformBrowser(this.platformId)) {
+          return of([]);
+        }
+        return throwError(() => err);
+      })
+    );
+  }
+
+  getProducts(filters?: ProductFilter): Observable<ProductPage> {
+    let params = new HttpParams();
+    if (filters?.category) params = params.set('category', filters.category);
+    if (filters?.search) params = params.set('q', filters.search);
+    if (filters?.inStockOnly) params = params.set('inStock', 'true');
+    if (filters?.featured) params = params.set('featured', 'true');
+    if (filters?.sortBy) params = params.set('sort', filters.sortBy);
+    if (filters?.page) params = params.set('page', String(filters.page));
+    if (filters?.pageSize) params = params.set('pageSize', String(filters.pageSize));
+
+    return this.http.get<ProductPage>(`${this.apiRoot}/products`, { params }).pipe(
+      map((res) => ({
+        ...res,
+        items: (res.items || []).map(this.normalizeProduct),
+      })),
+      catchError((err) => {
+        if (!isPlatformBrowser(this.platformId)) {
+          return of({ items: [], total: 0, page: 1, pageSize: filters?.pageSize || 20 });
+        }
+        return throwError(() => err);
+      })
+    );
+  }
+
+  getProductDetail(id: string): Observable<Product> {
+    return this.http.get<{ product: Product }>(`${this.apiRoot}/products/${id}`).pipe(
+      map((res) => this.normalizeProduct(res.product))
+    );
+  }
+
+  getFeaturedProducts(): Observable<Product[]> {
+    return this.getProducts({ featured: true, pageSize: 12 }).pipe(map((p) => p.items));
+  }
+
+  toggleFavourite(productId: string): Observable<void> {
+    if (this.favourites.has(productId)) {
+      this.favourites.delete(productId);
+    } else {
+      this.favourites.add(productId);
+    }
+    return of(void 0);
+  }
+
+  // --- Cart (Session In-Memory) ---
+
+  getCart(): Observable<Cart> {
+    return of(this.cartSubject.value);
+  }
+
+  addToCart(item: CartItem): Observable<Cart> {
+    const items = [...this.cartSubject.value.items];
+    const idx = items.findIndex((x) => x.productId === item.productId);
+    if (idx > -1) {
+      const qty = items[idx].qty + item.qty;
+      items[idx] = {
+        ...items[idx],
+        qty,
+        lineTotal: Math.round(qty * items[idx].rate * 100) / 100,
+      };
+    } else {
+      items.push({
+        ...item,
+        lineTotal: Math.round(item.qty * item.rate * 100) / 100,
+      });
+    }
+    return of(this.recalculateCart(items));
+  }
+
+  updateCartItem(productId: string, qty: number): Observable<Cart> {
+    if (qty <= 0) {
+      return this.removeFromCart(productId);
+    }
+    const items = this.cartSubject.value.items.map((x) =>
+      x.productId === productId
+        ? { ...x, qty, lineTotal: Math.round(qty * x.rate * 100) / 100 }
+        : x
+    );
+    return of(this.recalculateCart(items));
+  }
+
+  removeFromCart(productId: string): Observable<Cart> {
+    const items = this.cartSubject.value.items.filter((x) => x.productId !== productId);
+    return of(this.recalculateCart(items));
+  }
+
+  clearCart(): Observable<Cart> {
+    return of(this.recalculateCart([]));
+  }
+
+  private recalculateCart(items: CartItem[]): Cart {
+    const itemCount = items.reduce((sum, i) => sum + i.qty, 0);
+    const subtotal = Math.round(items.reduce((sum, i) => sum + i.lineTotal, 0) * 100) / 100;
+    const deliveryFreight = subtotal > 0 && subtotal < 999 ? 49 : 0;
+    const updated: Cart = {
+      ...this.emptyCart,
+      items,
+      itemCount,
+      subtotal,
+      deliveryFreight,
+      total: Math.round((subtotal + deliveryFreight) * 100) / 100,
+    };
+    this.cartSubject.next(updated);
+    return updated;
+  }
+
+  // --- Orders (User) ---
+
+  placeOrder(options: PlaceOrderOptions): Observable<Order> {
+    const items = this.cartSubject.value.items.map((i) => ({
+      productId: i.productId,
+      qty: i.qty,
+    }));
+    return this.http
+      .post<{ order: Order }>(`${this.apiRoot}/orders`, {
+        items,
+        paymentMode: options.paymentMode,
+        dispatchSlot: options.dispatchSlot,
+        deliveryAddress: options.deliveryAddress,
+      })
+      .pipe(
+        map((res) => res.order),
+        tap(() => this.recalculateCart([]))
+      );
+  }
+
+  getOrders(filter?: OrderFilter): Observable<OrderPage> {
+    let params = new HttpParams();
+    if (filter?.status) params = params.set('status', filter.status);
+    return this.http.get<OrderPage>(`${this.apiRoot}/orders`, { params });
+  }
+
+  getOrderDetail(id: string): Observable<Order> {
+    return this.http.get<{ order: Order }>(`${this.apiRoot}/orders/${id}`).pipe(map((r) => r.order));
+  }
+
+  reorderFromOrder(orderId: string): Observable<Cart> {
+    return this.getOrderDetail(orderId).pipe(
+      map((order) => {
+        const cartItems: CartItem[] = order.items.map((i) => ({
+          productId: i.productId,
+          sku: i.sku,
+          nameEn: i.nameEn,
+          nameTa: '',
+          brand: 'KS Selected',
+          imageUrl: i.imageUrl,
+          packUnit: i.packUnit,
+          qty: i.qty,
+          rate: i.unitPrice,
+          mrp: i.mrp,
+          gstSlab: 0,
+          gstAmount: 0,
+          lineTotal: i.lineTotal,
+          tierLabel: 'Offer Price',
+          hsn: '',
+        }));
+        return this.recalculateCart(cartItems);
+      })
+    );
+  }
+
+  // --- Admin Overview & Monthly Orders ---
+
+  getAdminOverview(): Observable<AdminOverview> {
+    return this.http.get<AdminOverview>(`${this.apiRoot}/admin/overview`);
+  }
+
+  getAdminOrders(filter?: OrderFilter): Observable<OrderPage> {
+    let params = new HttpParams();
+    if (filter?.month) params = params.set('month', filter.month);
+    if (filter?.buyerType) params = params.set('buyerType', filter.buyerType);
+    if (filter?.status) params = params.set('status', filter.status);
+    if (filter?.search) params = params.set('q', filter.search);
+    return this.http.get<OrderPage>(`${this.apiRoot}/admin/orders`, { params });
+  }
+
+  createAdminOrder(input: AdminCreateOrderInput): Observable<Order> {
+    return this.http.post<{ order: Order }>(`${this.apiRoot}/admin/orders`, input).pipe(map((r) => r.order));
+  }
+
+  updateOrderStatus(orderId: string, status: OrderStatus): Observable<Order> {
+    return this.http
+      .patch<{ order: Order }>(`${this.apiRoot}/admin/orders/${orderId}/status`, { status })
+      .pipe(map((r) => r.order));
+  }
+
+  // --- Admin Products ---
+
+  uploadProductImage(file: File): Observable<{ imageUrl: string }> {
+    const form = new FormData();
+    form.append('image', file);
+    return this.http.post<{ imageUrl: string }>(`${this.apiRoot}/admin/uploads`, form);
+  }
+
+  createAdminProduct(input: AdminProductInput): Observable<Product> {
+    return this.http
+      .post<{ product: Product }>(`${this.apiRoot}/admin/products`, input)
+      .pipe(map((r) => this.normalizeProduct(r.product)));
+  }
+
+  updateAdminProduct(id: string, input: AdminProductInput): Observable<Product> {
+    return this.http
+      .patch<{ product: Product }>(`${this.apiRoot}/admin/products/${id}`, input)
+      .pipe(map((r) => this.normalizeProduct(r.product)));
+  }
+
+  // --- Admin Merchants & Debt Ledger ---
+
+  getMerchants(filter?: MerchantFilter): Observable<{ items: MerchantAccount[]; total: number }> {
+    let params = new HttpParams();
+    if (filter?.search) params = params.set('q', filter.search);
+    if (filter?.status) params = params.set('status', filter.status);
+    return this.http.get<{ items: MerchantAccount[]; total: number }>(`${this.apiRoot}/admin/merchants`, { params });
+  }
+
+  createMerchant(input: CreateMerchantInput): Observable<MerchantAccount> {
+    return this.http
+      .post<{ merchant: MerchantAccount }>(`${this.apiRoot}/admin/merchants`, input)
+      .pipe(map((r) => r.merchant));
+  }
+
+  updateMerchant(
+    id: string,
+    patch: Partial<Pick<MerchantAccount, 'creditLimit' | 'status' | 'notes'>>
+  ): Observable<MerchantAccount> {
+    return this.http
+      .patch<{ merchant: MerchantAccount }>(`${this.apiRoot}/admin/merchants/${id}`, patch)
+      .pipe(map((r) => r.merchant));
+  }
+
+  getMerchantLedger(merchantId: string): Observable<MerchantLedgerEntry[]> {
+    return this.http
+      .get<{ items: MerchantLedgerEntry[] }>(`${this.apiRoot}/admin/merchants/${merchantId}/ledger`)
+      .pipe(map((r) => r.items));
+  }
+
+  recordMerchantLedger(
+    merchantId: string,
+    entry: RecordLedgerInput
+  ): Observable<{ merchant: MerchantAccount; entry: MerchantLedgerEntry }> {
+    return this.http.post<{ merchant: MerchantAccount; entry: MerchantLedgerEntry }>(
+      `${this.apiRoot}/admin/merchants/${merchantId}/ledger`,
+      entry
+    );
+  }
+}

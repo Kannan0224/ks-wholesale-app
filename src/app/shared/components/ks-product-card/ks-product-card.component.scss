@@ -37,6 +37,26 @@
   }
 }
 
+.promo-label-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+  z-index: 2;
+
+  &.label-saffron { background: #d97706; }
+  &.label-emerald { background: #059669; }
+  &.label-crimson { background: #dc2626; }
+  &.label-navy { background: #0f4c81; }
+  &.label-purple { background: #7c3aed; }
+}
+
 .fav-btn {
   position: absolute;
   top: 8px;
@@ -70,11 +90,15 @@
 }
 
 .card-body {
-  padding: var(--ks-space-md);
+  padding: 12px;
   display: flex;
   flex-direction: column;
   flex-grow: 1;
   gap: 6px;
+
+  @media (max-width: 640px) {
+    padding: 10px;
+  }
 }
 
 .sku-row {
@@ -154,7 +178,8 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .action-wrap {
@@ -164,21 +189,23 @@
 .add-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background-color: var(--ks-accent);
-  color: #1e293b;
+  gap: 5px;
+  background-color: var(--ks-primary);
+  color: #ffffff;
   border: none;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  padding: 8px 16px;
+  padding: 8px 13px;
+  min-height: 36px;
+  white-space: nowrap;
   border-radius: var(--ks-radius-full);
   cursor: pointer;
   transition: all 0.15s ease;
-  box-shadow: 0 1px 2px rgba(245, 158, 11, 0.2);
+  box-shadow: 0 1px 2px rgba(2, 132, 199, 0.2);
 
   &:hover:not(:disabled) {
-    background-color: var(--ks-accent-dark);
+    background-color: var(--ks-primary-dark);
     color: #ffffff;
   }
 
@@ -187,5 +214,34 @@
     color: #94a3b8;
     cursor: not-allowed;
     box-shadow: none;
+  }
+}
+
+.buy-now-btn {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid #c5dafc;
+  background: var(--ks-surface-tint);
+  color: var(--ks-primary-dark);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--ks-primary-light);
+    border-color: var(--ks-primary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 }

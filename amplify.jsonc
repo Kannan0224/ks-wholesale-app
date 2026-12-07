@@ -1,0 +1,11 @@
+{
+  "name": "ks-wholesale-app",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist/ks-wholesale-app/browser"
+  },
+  "routes": [
+    { "path": "/<*>", "target": { "kind": "file", "src": "/index.html" } }
+  ]
+}

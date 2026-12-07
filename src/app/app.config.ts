@@ -1,32 +1,33 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { provideClientHydration } from '@angular/platform-browser';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { providePrimeNG } from 'primeng/config';
 
 import { routes } from './app.routes';
 import { KsWholesalePreset } from './core/theme/ks-wholesale.preset';
+import { authInterceptor } from './core/auth/auth.interceptor';
 import { DataService } from './core/services/data.service';
-import { MockDataService } from './core/services/mock-data.service';
+import { ApiDataService } from './core/services/api-data.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideClientHydration(),
     provideAnimationsAsync(),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     providePrimeNG({
       theme: {
         preset: KsWholesalePreset,
         options: {
-          darkModeSelector: false
-        }
+          darkModeSelector: false,
+        },
       },
-      ripple: true
+      ripple: true,
     }),
     {
       provide: DataService,
-      useExisting: MockDataService
-    }
-  ]
+      useExisting: ApiDataService,
+    },
+  ],
 };

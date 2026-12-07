@@ -4,14 +4,13 @@ import { RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DataService } from '../../../core/services/data.service';
 import { User } from '../../../core/models/user.model';
-import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
 
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [CommonModule, RouterModule, IndianCurrencyPipe],
+  imports: [CommonModule, RouterModule],
   templateUrl: './account.component.html',
-  styleUrl: './account.component.scss'
+  styleUrl: './account.component.scss',
 })
 export class AccountComponent implements OnInit {
   user = signal<User | null>(null);
@@ -41,7 +40,7 @@ export class AccountComponent implements OnInit {
         },
         error: () => {
           this.isLoading.set(false);
-        }
+        },
       });
     }
   }
@@ -49,12 +48,12 @@ export class AccountComponent implements OnInit {
   toggleWhatsapp(): void {
     const newVal = !this.whatsappAlerts();
     this.whatsappAlerts.set(newVal);
-    this.dataService.updateWhatsappAlerts(newVal).subscribe();
+    this.dataService.updateProfile({ whatsappAlerts: newVal }).subscribe();
   }
 
   setLang(lang: 'en' | 'ta'): void {
     this.selectedLang.set(lang);
-    this.dataService.updateLanguage(lang).subscribe();
+    this.dataService.updateProfile({ language: lang }).subscribe();
   }
 
   logout(): void {

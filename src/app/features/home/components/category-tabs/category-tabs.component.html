@@ -1,6 +1,6 @@
 <div class="category-tabs-scroll">
   <button 
-    *ngFor="let cat of categories"
+    *ngFor="let cat of categories()"
     type="button" 
     class="cat-tab-btn" 
     [class.active]="selected === cat.label"

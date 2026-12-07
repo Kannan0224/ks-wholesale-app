@@ -1,34 +1,33 @@
-// src/app/core/models/user.model.ts
-export type UserRole = 'merchant' | 'admin';
+export type UserRole = 'user' | 'admin';
+export type AccountType = 'user' | 'merchant';
 
 export interface User {
   id: string;
-  mobile: string;
   name: string;
+  phone: string;
+  email?: string;
   role: UserRole;
-  storeId?: string;
-  storeName?: string;
-  storeCategory?: string;
-  gstin?: string;
-  gstNumber?: string;
-  address?: string;
-  hub?: string;
-  verified: boolean;
-  khataLimit?: number;
-  availableCredit?: number;
-  overdueAmount?: number;
-  language?: 'en' | 'ta';
-  preferredLanguage?: 'en' | 'ta';
-  whatsappAlerts?: boolean;
+  accountType: AccountType;
+  city?: string;
+  language: 'en' | 'ta';
+  whatsappAlerts: boolean;
+  createdAt?: string;
+}
+
+export interface SignupRequest {
+  name: string;
+  phone: string;
+  email?: string;
+  city?: string;
+  otp: string;
 }
 
 export interface LoginRequest {
-  mobile: string;
+  phone: string;
   otp: string;
 }
 
 export interface LoginResponse {
   user: User;
   token: string;
-  refreshToken: string;
 }

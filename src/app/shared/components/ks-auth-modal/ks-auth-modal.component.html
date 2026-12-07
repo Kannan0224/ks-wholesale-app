@@ -1,0 +1,112 @@
+<div class="auth-modal-backdrop" *ngIf="authModal.isOpen()" (click)="authModal.close()">
+  <div class="auth-modal-card" role="dialog" aria-modal="true" aria-label="Sign in or Sign up" (click)="$event.stopPropagation()">
+    <div class="modal-top">
+      <div class="brand-row">
+        <span class="mini-ks">KS</span>
+        <div>
+          <strong>{{ mode() === 'login' ? 'Sign In to Buy' : 'Create Account' }}</strong>
+          <p class="sub-hint">{{ authModal.contextMessage() }}</p>
+        </div>
+      </div>
+      <button type="button" class="close-btn" (click)="authModal.close()" aria-label="Close">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="auth-tabs-row">
+        <button type="button" [class.active]="mode() === 'login'" (click)="switchMode('login')">
+          Sign In
+        </button>
+        <button type="button" [class.active]="mode() === 'signup'" (click)="switchMode('signup')">
+          Sign Up
+        </button>
+      </div>
+
+      <div class="error-banner" *ngIf="errorMsg() as err">
+        <i class="pi pi-exclamation-circle"></i>
+        <span>{{ err }}</span>
+      </div>
+
+      <form (ngSubmit)="otpSent() ? submitAuth() : sendOtp()" class="auth-form">
+        <div *ngIf="mode() === 'signup' && !otpSent()" class="signup-fields">
+          <div class="input-group">
+            <label for="modalSignupName">Full Name *</label>
+            <input
+              id="modalSignupName"
+              type="text"
+              [(ngModel)]="name"
+              name="modalName"
+              placeholder="e.g. Kavitha Sundar"
+              class="text-input"
+              required />
+          </div>
+          <div class="input-group">
+            <label for="modalSignupCity">City</label>
+            <input
+              id="modalSignupCity"
+              type="text"
+              [(ngModel)]="city"
+              name="modalCity"
+              placeholder="e.g. Madurai"
+              class="text-input" />
+          </div>
+        </div>
+
+        <div class="input-group" *ngIf="!otpSent()">
+          <label for="modalMobile">Mobile Number *</label>
+          <div class="phone-input-box" [class.invalid]="phone.length > 0 && !isValidPhone">
+            <span class="prefix">+91</span>
+            <input
+              id="modalMobile"
+              type="tel"
+              maxlength="10"
+              [(ngModel)]="phone"
+              name="modalPhone"
+              placeholder="Enter 10-digit mobile number"
+              class="mobile-input"
+              autocomplete="tel" />
+            <i *ngIf="isValidPhone" class="pi pi-check-circle check-icon"></i>
+          </div>
+
+          <button type="submit" class="submit-btn" [disabled]="!isValidPhone || isLoading()">
+            <i *ngIf="isLoading()" class="pi pi-spin pi-spinner"></i>
+            <span>{{ isLoading() ? 'Sending OTP...' : 'Send Verification OTP' }}</span>
+            <i *ngIf="!isLoading()" class="pi pi-arrow-right"></i>
+          </button>
+        </div>
+
+        <div class="otp-step" *ngIf="otpSent()">
+          <div class="sent-to-row">
+            <span>Enter 6-digit OTP sent to <strong>+91 {{ phone }}</strong></span>
+            <button type="button" class="edit-btn" (click)="resetPhone()">Edit</button>
+          </div>
+
+          <div *ngIf="devOtpHint() as hint" class="dev-otp-pill">
+            Verification Code (Dev): <strong>{{ hint }}</strong>
+          </div>
+
+          <div class="otp-box-wrap">
+            <app-ks-otp-input
+              [prefillValue]="otpValue()"
+              (otpChange)="otpValue.set($event)"
+              (otpComplete)="onOtpComplete($event)">
+            </app-ks-otp-input>
+          </div>
+
+          <button type="submit" class="submit-btn" [disabled]="otpValue().length !== 6 || isLoading()">
+            <i *ngIf="isLoading()" class="pi pi-spin pi-spinner"></i>
+            <span>{{ mode() === 'signup' ? 'Verify & Sign Up' : 'Verify & Continue' }}</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="demo-row">
+        <span>Quick test:</span>
+        <button type="button" class="demo-chip" (click)="fillDemoCustomer()">
+          <i class="pi pi-user"></i> Demo Customer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

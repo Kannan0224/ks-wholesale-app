@@ -1,76 +1,75 @@
-// src/app/core/models/product.model.ts
+export type DiscountType = 'none' | 'percent' | 'flat';
+export type LabelColor = 'saffron' | 'emerald' | 'crimson' | 'navy' | 'purple';
+
+export interface Category {
+  id: string;
+  slug: string;
+  label: string;
+  icon?: string;
+  sortOrder: number;
+}
+
 export interface PriceTier {
   label: string;
   minQty: number;
   maxQty: number | null;
   rate: number;
-  margin?: number;
-}
-
-export interface MandiTrend {
-  marketName: string;
-  currentRate: string;
-  direction: 'up' | 'down' | 'stable';
-  changePercent: string;
+  margin: number;
 }
 
 export interface ProductSpec {
-  fssaiLicNo?: string;
-  origin?: string;
-  shelfLife?: string;
-  grainType?: string;
-  moisture?: string;
-  broken?: string;
-  hsn?: string;
-  gstSlab?: number;
+  label: string;
+  value: string;
 }
 
-export type ProductCategory =
-  | 'all'
-  | 'rice-grains' | 'edible-oils' | 'pulses-dals' | 'spices'
-  | 'packaged-foods' | 'beverages' | 'personal-care' | 'household'
-  | 'dairy' | 'salt-sugar';
+export interface ProductCategory {
+  id: string;
+  labelEn: string;
+  labelTa: string;
+  icon: string;
+}
 
 export interface Product {
   id: string;
   sku: string;
-  hsn: string;
-  brand: string;
   nameEn: string;
-  nameTa: string;
-  category: ProductCategory;
-  subCategory?: string;
+  nameTa?: string;
+  brand: string;
+  category: string;
+  categoryId: string;
   packUnit: string;
-  caseSize?: string;
-  netWeight?: number;
-  weightUnit?: 'kg' | 'g' | 'ml' | 'l' | 'pcs';
+  unitSize?: string;
   mrp: number;
-  wholesaleRate: number; // Tier 1 rate
-  gstSlab: number;
-  inStock: boolean;
-  stockQty: number;
-  stockBay?: string;
-  reorderPoint?: number;
-  margin: number;
+  sellingPrice: number;
+  wholesaleRate: number; // Synced with sellingPrice
+  discountType: DiscountType;
+  discountValue: number;
+  discountPercent: number;
+  labelText?: string;
+  labelColor?: LabelColor;
   imageUrl: string;
-  imageUrls?: string[];
-  hub?: string;
-  tiers: PriceTier[];
-  specs?: ProductSpec;
-  relatedIds?: string[];
-  isFavourite?: boolean;
-  moq?: number; // minimum order quantity
+  stockQty: number;
+  inStock: boolean;
+  featured: boolean;
   description?: string;
-  mandiPriceTrend?: MandiTrend;
+  gstSlab: number;
+  hsn?: string;
+  isFavourite?: boolean;
+  netWeight?: number;
+  moq?: number;
+  margin?: number;
+  specs?: ProductSpec[];
+  tiers?: PriceTier[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ProductFilter {
-  category?: ProductCategory | string;
-  brand?: string;
-  inStock?: boolean;
-  inStockOnly?: boolean;
+  category?: string;
   search?: string;
-  sortBy?: 'popular' | 'price-asc' | 'price-desc' | 'margin';
+  inStockOnly?: boolean;
+  featured?: boolean;
+  sortBy?: 'popular' | 'price-asc' | 'price-desc' | 'discount';
   page?: number;
   pageSize?: number;
 }
@@ -80,5 +79,4 @@ export interface ProductPage {
   total: number;
   page: number;
   pageSize: number;
-  categories?: string[];
 }

@@ -2,42 +2,36 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
-
   if (auth.isAuthenticated()) {
     return true;
   }
-  return router.parseUrl('/auth/login');
+  return router.createUrlTree(['/auth/login'], {
+    queryParams: { returnUrl: state.url || '/shop' },
+  });
 };
 
 export const noAuthGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
-
   if (!auth.isAuthenticated()) {
     return true;
   }
-  return auth.isAdmin() ? router.parseUrl('/admin') : router.parseUrl('/home');
+  return router.createUrlTree([auth.isAdmin() ? '/admin/dashboard' : '/shop']);
 };
 
-export const adminGuard: CanActivateFn = () => {
+export const adminGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
-
-  if (auth.isAuthenticated() && auth.isAdmin()) {
-    return true;
+  if (!auth.isAuthenticated()) {
+    return router.createUrlTree(['/auth/login'], {
+      queryParams: { returnUrl: state.url || '/admin/dashboard' },
+    });
   }
-  return router.parseUrl('/auth/login');
-};
-
-export const merchantGuard: CanActivateFn = () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-
-  if (auth.isAuthenticated() && auth.isMerchant()) {
-    return true;
+  if (!auth.isAdmin()) {
+    return router.createUrlTree(['/shop']);
   }
-  return router.parseUrl('/auth/login');
+  return true;
 };

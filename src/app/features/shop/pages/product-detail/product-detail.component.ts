@@ -4,107 +4,96 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ShopService } from '../../services/shop.service';
-import { Product, PriceTier } from '../../../../core/models/product.model';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { AuthModalService } from '../../../../core/auth/auth-modal.service';
+import { Product } from '../../../../core/models/product.model';
 import { IndianCurrencyPipe } from '../../../../shared/pipes/indian-currency.pipe';
-import { TierPricingTableComponent } from '../../components/tier-pricing-table/tier-pricing-table.component';
-import { TradeSpecsComponent } from '../../components/trade-specs/trade-specs.component';
 import { KsQuantityStepperComponent } from '../../../../shared/components/ks-quantity-stepper/ks-quantity-stepper.component';
 
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    FormsModule,
-    IndianCurrencyPipe,
-    TierPricingTableComponent,
-    TradeSpecsComponent,
-    KsQuantityStepperComponent
-  ],
+  imports: [CommonModule, RouterModule, FormsModule, IndianCurrencyPipe, KsQuantityStepperComponent],
   templateUrl: './product-detail.component.html',
-  styleUrl: './product-detail.component.scss'
+  styleUrl: './product-detail.component.scss',
 })
 export class ProductDetailComponent implements OnInit {
   product = signal<Product | null>(null);
-  selectedQty = signal<number>(2);
+  selectedQty = signal<number>(1);
   activeImage = signal<string>('');
   relatedProducts = signal<Product[]>([]);
   addedToCartNotification = signal<boolean>(false);
 
   constructor(
-    private shopService: ShopService,
+    public shopService: ShopService,
+    private authService: AuthService,
+    private authModal: AuthModalService,
     private route: ActivatedRoute,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.route.params.subscribe(params => {
-      const id = params['id'] || 'prod-001';
-      this.loadProduct(id);
+    this.route.params.subscribe((params) => {
+      const id = params['id'];
+      if (id) {
+        this.loadProduct(id);
+      }
     });
   }
 
   loadProduct(id: string): void {
     this.shopService.getProductDetail(id).subscribe({
-      next: p => {
+      next: (p) => {
         this.product.set(p);
         this.activeImage.set(p.imageUrl);
-        this.selectedQty.set(p.moq || 2);
+        this.selectedQty.set(1);
       },
-      error: () => {
-        // Fallback to prod-001 if id not found
-        this.shopService.getProductDetail('prod-001').subscribe(p => {
-          this.product.set(p);
-          this.activeImage.set(p.imageUrl);
-        });
-      }
     });
 
-    this.shopService.getProducts({ pageSize: 3 }).subscribe(res => {
-      this.relatedProducts.set(res.items.filter(i => i.id !== id));
+    this.shopService.getProducts({ pageSize: 4 }).subscribe((res) => {
+      this.relatedProducts.set(res.items.filter((i) => i.id !== id).slice(0, 3));
     });
   }
 
-  get currentRate(): number {
+  get offerPrice(): number {
+    return this.product()?.sellingPrice || 0;
+  }
+
+  get savingsPerUnit(): number {
     const p = this.product();
-    if (!p) return 0;
-    const qty = this.selectedQty();
-    const activeTier = p.tiers.find(t => t.maxQty === null ? qty >= t.minQty : qty >= t.minQty && qty <= t.maxQty);
-    return activeTier ? activeTier.rate : p.wholesaleRate;
+    if (!p || p.mrp <= p.sellingPrice) return 0;
+    return Math.round(p.mrp - p.sellingPrice);
   }
 
   get subtotal(): number {
-    return this.selectedQty() * this.currentRate;
-  }
-
-  get currentMargin(): number {
-    const p = this.product();
-    if (!p) return 0;
-    const qty = this.selectedQty();
-    const activeTier = p.tiers.find(t => t.maxQty === null ? qty >= t.minQty : qty >= t.minQty && qty <= t.maxQty);
-    return activeTier?.margin || p.margin;
+    return Math.round(this.selectedQty() * this.offerPrice * 100) / 100;
   }
 
   onQtyChange(qty: number): void {
-    this.selectedQty.set(qty);
-  }
-
-  onTierSelect(minQty: number): void {
-    this.selectedQty.set(minQty);
+    this.selectedQty.set(Math.max(1, qty));
   }
 
   addToCart(): void {
     const p = this.product();
     if (!p) return;
-    this.shopService.addToCart(p, this.selectedQty(), this.currentRate).subscribe(() => {
+    this.shopService.addToCart(p, this.selectedQty()).subscribe(() => {
       this.addedToCartNotification.set(true);
       setTimeout(() => this.addedToCartNotification.set(false), 2500);
     });
   }
 
-  orderViaKhataPo(): void {
-    this.addToCart();
-    this.router.navigate(['/cart']);
+  buyNow(): void {
+    const p = this.product();
+    if (!p) return;
+    this.shopService.addToCart(p, this.selectedQty()).subscribe(() => {
+      if (this.authService.isAuthenticated()) {
+        this.router.navigate(['/cart']);
+      } else {
+        this.authModal.open({
+          message: `Sign in or sign up to buy ${p.nameEn}.`,
+          onSuccess: () => this.router.navigate(['/cart']),
+        });
+      }
+    });
   }
 }

@@ -1,12 +1,19 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { DataService } from '../../../core/services/data.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { DataService } from '../../../core/services/data.service';
 import {
-  AdminDashboard, Consignment, InventoryItem, RetailerAccount
+  AdminOverview,
+  AdminProductInput,
+  CreateMerchantInput,
+  MerchantAccount,
+  MerchantLedgerEntry,
+  RecordLedgerInput,
 } from '../../../core/models/admin.model';
+import { MonthlyOrderSummary, Order, OrderStatus } from '../../../core/models/order.model';
+import { DiscountType, LabelColor, Product } from '../../../core/models/product.model';
 import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
 
 @Component({
@@ -14,449 +21,471 @@ import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
   standalone: true,
   imports: [CommonModule, RouterModule, FormsModule, IndianCurrencyPipe],
   templateUrl: './admin-dashboard.component.html',
-  styleUrl: './admin-dashboard.component.scss'
+  styleUrl: './admin-dashboard.component.scss',
 })
 export class AdminDashboardComponent implements OnInit {
-  activeTab = signal<'overview' | 'consignments' | 'inventory' | 'retailers' | 'analytics'>('overview');
-  isLoading = signal<boolean>(true);
+  activeTab = signal<'overview' | 'orders' | 'products' | 'merchants'>('overview');
   toastMessage = signal<string | null>(null);
-  private toastTimer?: any;
+  errorBanner = signal<string | null>(null);
+  isLoading = signal<boolean>(false);
 
-  // Raw data signals
-  dashboard = signal<AdminDashboard | null>(null);
-  consignments = signal<Consignment[]>([]);
-  inventory = signal<InventoryItem[]>([]);
-  retailers = signal<RetailerAccount[]>([]);
+  // Overview
+  overview = signal<AdminOverview | null>(null);
 
-  // Consignment Filters
-  consignmentsSearch = signal<string>('');
-  consignmentsStatus = signal<string>('all');
+  // Monthly Orders with User vs Merchant filters
+  orders = signal<Order[]>([]);
+  orderSummary = signal<MonthlyOrderSummary | null>(null);
+  orderMonth = signal<string>(new Date().toISOString().slice(0, 7)); // YYYY-MM
+  allMonthsMode = signal<boolean>(false);
+  orderBuyerType = signal<'all' | 'user' | 'merchant'>('all');
+  orderStatusFilter = signal<string>('all');
+  orderSearch = signal<string>('');
 
-  // Inventory Filters
-  inventorySearch = signal<string>('');
-  inventoryCategory = signal<string>('all');
+  // Record Admin Order Modal
+  showRecordOrderModal = signal<boolean>(false);
+  orderForm = signal<{
+    buyerType: 'user' | 'merchant';
+    merchantId: string;
+    buyerName: string;
+    buyerPhone: string;
+    city: string;
+    paymentMode: 'upi' | 'cod' | 'debt';
+    productId: string;
+    qty: number;
+  }>({
+    buyerType: 'merchant',
+    merchantId: '',
+    buyerName: '',
+    buyerPhone: '',
+    city: 'Madurai',
+    paymentMode: 'debt',
+    productId: '',
+    qty: 1,
+  });
 
-  // Retailer Filters
-  retailerFilter = signal<'all' | 'pending' | 'overdue' | 'follow_up'>('all');
+  // Products & Discounts & Labels
+  products = signal<Product[]>([]);
+  productSearch = signal<string>('');
+  productCategoryFilter = signal<string>('All');
+  showProductModal = signal<boolean>(false);
+  editingProductId = signal<string | null>(null);
+  isUploadingImage = signal<boolean>(false);
 
-  // Modals
-  showAddSkuModal = signal<boolean>(false);
-  selectedConsignment = signal<Consignment | null>(null);
-  editingRetailer = signal<RetailerAccount | null>(null);
-  newCreditLimit = signal<number>(200000);
+  productForm = signal<AdminProductInput>({
+    nameEn: '',
+    nameTa: '',
+    brand: '',
+    category: '',
+    packUnit: '',
+    unitSize: '',
+    sku: '',
+    mrp: 0,
+    discountType: 'none',
+    discountValue: 0,
+    labelText: '',
+    labelColor: 'saffron',
+    imageUrl: '',
+    stockQty: 0,
+    featured: true,
+    description: '',
+  });
 
-  // KYC Verification Drawer/Modal
-  selectedRetailerKyc = signal<RetailerAccount | null>(null);
-  kycDecisionMode = signal<'approve' | 'reject' | 'follow_up'>('approve');
-  kycCustomCredit = signal<number>(150000);
-  kycRemarks = signal<string>('');
-  kycQuestion = signal<string>('');
-  selectedDocPreview = signal<string | null>(null);
-
-  // Preset SVG vector for instant zero-failure wholesale packaging preview
-  defaultFallbackImg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 240' width='100%' height='100%'><defs><linearGradient id='bg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%231e293b'/><stop offset='100%' stop-color='%230f172a'/></linearGradient><linearGradient id='gold' x1='0%' y1='0%' x2='100%' y2='0%'><stop offset='0%' stop-color='%23f59e0b'/><stop offset='100%' stop-color='%23d97706'/></linearGradient></defs><rect width='400' height='240' fill='url(%23bg)'/><circle cx='200' cy='95' r='46' fill='%23334155' stroke='%23475569' stroke-width='2'/><g fill='none' stroke='%23f59e0b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' transform='translate(180, 75)'><path d='M20 5 L36 15 L20 25 L4 15 Z'/><path d='M4 15 L4 35 L20 45 L20 25'/><path d='M36 15 L36 35 L20 45'/></g><rect x='120' y='155' width='160' height='26' rx='13' fill='url(%23gold)'/><text x='200' y='172' font-family='system-ui, -apple-system, sans-serif' font-size='11' font-weight='700' fill='%23ffffff' text-anchor='middle' letter-spacing='0.5'>VERIFIED WHOLESALE LOT</text><text x='200' y='200' font-family='system-ui, -apple-system, sans-serif' font-size='12' font-weight='600' fill='%2394a3b8' text-anchor='middle'>KS Godown Grade-A Certified</text></svg>";
-
-  imagePresets = [
-    { label: 'Atta / Wheat', url: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&q=80' },
-    { label: 'Sunflower Oil', url: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=400&q=80' },
-    { label: 'Toor Dal', url: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&q=80' },
-    { label: 'Ponni Rice', url: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400&q=80' },
-    { label: 'Tea Dust', url: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=400&q=80' },
-    { label: 'Detergent Box', url: 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?w=400&q=80' },
-    { label: 'Chilli / Spices', url: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=400&q=80' },
-    { label: 'Iodized Salt', url: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=400&q=80' }
+  labelPresets = ['Best Seller', 'Hot Deal', 'Fresh Stock', 'Festival Offer', 'Limited'];
+  labelColors: { id: LabelColor; name: string }[] = [
+    { id: 'saffron', name: 'Amber' },
+    { id: 'emerald', name: 'Emerald' },
+    { id: 'crimson', name: 'Red' },
+    { id: 'navy', name: 'Navy' },
+    { id: 'purple', name: 'Purple' },
   ];
 
-  onImgError(event: Event): void {
-    const img = event.target as HTMLImageElement;
-    if (img) {
-      img.onerror = null;
-      img.src = this.defaultFallbackImg;
+  categories = signal<string[]>([]);
+
+  // Live computed preview price in Add/Edit Product Modal
+  previewOfferPrice = computed(() => {
+    const f = this.productForm();
+    const mrp = Math.max(0, Number(f.mrp) || 0);
+    const val = Math.max(0, Number(f.discountValue) || 0);
+    if (f.discountType === 'percent') {
+      const pct = Math.min(95, val);
+      return Math.round(mrp * (1 - pct / 100) * 100) / 100;
     }
-  }
-
-  setPresetCredit(amount: number): void {
-    this.newCreditLimit.set(amount);
-  }
-
-  // Comprehensive New SKU Form State
-  newSku = signal<Partial<InventoryItem>>({
-    sku: 'UDH-TOOR-50KG',
-    hsn: '07136000',
-    nameEn: 'Udhaiyam Premium Bold Toor Dal',
-    nameTa: 'உதயம் முதல் தர துவரம் பருப்பு',
-    brand: 'Udhaiyam',
-    category: 'Pulses & Dals',
-    packagingType: 'bag',
-    weightValue: 50,
-    weightUnit: 'kg',
-    packUnit: '50 kg Jute Bag',
-    moq: 1,
-    caseSize: '1 x 50 kg Wholesale Bag',
-    marketPrice: 6850,
-    wholesaleRate: 7100,
-    mrp: 7800,
-    margin: 8.9,
-    imageUrl: '',
-    gstSlab: 0,
-    stockBay: 'Bay A-03 / Pallet 05',
-    stockQty: 40,
-    reorderPoint: 15,
-    batchNo: 'U26-1028',
-    expiryDate: '2027-11-30'
+    if (f.discountType === 'flat') {
+      return Math.max(0, Math.round((mrp - val) * 100) / 100);
+    }
+    return mrp;
   });
 
-  // Filtered Consignments
-  filteredConsignments = computed(() => {
-    let list = this.consignments();
-    const status = this.consignmentsStatus();
-    const query = this.consignmentsSearch().toLowerCase().trim();
-
-    if (status !== 'all') {
-      list = list.filter(c => c.status === status);
-    }
-    if (query) {
-      list = list.filter(c =>
-        c.orderNo.toLowerCase().includes(query) ||
-        c.retailer.toLowerCase().includes(query) ||
-        c.route.toLowerCase().includes(query) ||
-        (c.vehicle && c.vehicle.toLowerCase().includes(query))
-      );
-    }
-    return list;
+  previewDiscountPct = computed(() => {
+    const mrp = Math.max(0, Number(this.productForm().mrp) || 0);
+    const offer = this.previewOfferPrice();
+    if (mrp <= 0 || offer >= mrp) return 0;
+    return Math.round(((mrp - offer) / mrp) * 100);
   });
 
-  // Filtered Inventory
-  filteredInventory = computed(() => {
-    let list = this.inventory();
-    const cat = this.inventoryCategory();
-    const query = this.inventorySearch().toLowerCase().trim();
-
-    if (cat !== 'all') {
-      list = list.filter(i => i.category === cat);
-    }
-    if (query) {
-      list = list.filter(i =>
-        i.nameEn.toLowerCase().includes(query) ||
-        i.sku.toLowerCase().includes(query) ||
-        i.brand.toLowerCase().includes(query) ||
-        i.stockBay.toLowerCase().includes(query) ||
-        (i.packUnit && i.packUnit.toLowerCase().includes(query))
-      );
-    }
-    return list;
+  filteredProducts = computed(() => {
+    const q = this.productSearch().trim().toLowerCase();
+    const cat = this.productCategoryFilter();
+    return this.products().filter((p) => {
+      if (cat !== 'All' && p.category !== cat) return false;
+      if (q) {
+        return (
+          p.nameEn.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          p.brand.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
   });
 
-  // Filtered Retailers
-  filteredRetailers = computed(() => {
-    let list = this.retailers();
-    const f = this.retailerFilter();
-    if (f === 'pending') {
-      return list.filter(r => r.status === 'pending');
-    }
-    if (f === 'overdue') {
-      return list.filter(r => r.khataStatus === 'overdue');
-    }
-    if (f === 'follow_up') {
-      return list.filter(r => r.status === 'follow_up_needed');
-    }
-    return list;
+  // Admin-Only Merchants & Debt Ledger
+  merchants = signal<MerchantAccount[]>([]);
+  merchantSearch = signal<string>('');
+  merchantStatusFilter = signal<'all' | 'active' | 'suspended'>('all');
+  showAddMerchantModal = signal<boolean>(false);
+  merchantForm = signal<CreateMerchantInput>({
+    businessName: '',
+    ownerName: '',
+    phone: '',
+    city: '',
+    creditLimit: 0,
+    openingDebt: 0,
+    notes: '',
   });
 
-  // Badges & Counters
-  pendingConsignmentsCount = computed(() =>
-    this.consignments().filter(c => c.status === 'pending').length
+  selectedMerchantForLedger = signal<MerchantAccount | null>(null);
+  merchantLedger = signal<MerchantLedgerEntry[]>([]);
+  ledgerForm = signal<RecordLedgerInput>({
+    type: 'debt',
+    amount: 0,
+    note: '',
+  });
+
+  totalMerchantsDebt = computed(() =>
+    this.merchants().reduce((sum, m) => sum + (m.outstandingDebt || 0), 0)
   );
-  pendingKycCount = computed(() =>
-    this.retailers().filter(r => r.status === 'pending').length
-  );
-  followUpKycCount = computed(() =>
-    this.retailers().filter(r => r.status === 'follow_up_needed').length
-  );
-  lowStockCount = computed(() =>
-    this.inventory().filter(i => i.stockQty <= i.reorderPoint).length
-  );
+
+  private toastTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
-    private dataService: DataService,
     public authService: AuthService,
+    private dataService: DataService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.loadAllData();
+    this.dataService.getCategories().subscribe({
+      next: (cats) => this.categories.set(cats.map((c) => c.label)),
+    });
+    this.loadOverview();
+    this.loadProducts();
+    this.loadMerchants();
+    this.loadMonthlyOrders();
   }
 
-  loadAllData(): void {
+  switchTab(tab: 'overview' | 'orders' | 'products' | 'merchants'): void {
+    this.activeTab.set(tab);
+    if (tab === 'overview') this.loadOverview();
+    if (tab === 'orders') this.loadMonthlyOrders();
+    if (tab === 'products') this.loadProducts();
+    if (tab === 'merchants') this.loadMerchants();
+  }
+
+  loadOverview(): void {
+    this.dataService.getAdminOverview().subscribe({
+      next: (data) => this.overview.set(data),
+    });
+  }
+
+  loadMonthlyOrders(): void {
     this.isLoading.set(true);
-
-    this.dataService.getAdminDashboard().subscribe(d => {
-      this.dashboard.set(d);
-    });
-
-    this.dataService.getConsignments().subscribe(res => {
-      this.consignments.set(res.items);
-    });
-
-    this.dataService.getInventory().subscribe(res => {
-      this.inventory.set(res.items);
-    });
-
-    this.dataService.getRetailers().subscribe(res => {
-      this.retailers.set(res.items);
-      this.isLoading.set(false);
-    });
-  }
-
-  // ── Consignment Actions ──
-  advanceConsignmentStatus(c: Consignment): void {
-    let nextStatus: Consignment['status'] = 'weighing';
-    if (c.status === 'pending') nextStatus = 'packed';
-    else if (c.status === 'packed') nextStatus = 'weighing';
-    else if (c.status === 'weighing') nextStatus = 'dispatched';
-    else if (c.status === 'dispatched') nextStatus = 'delivered';
-
-    this.dataService.updateConsignmentStatus(c.id, nextStatus).subscribe(() => {
-      this.consignments.update(items =>
-        items.map(item => item.id === c.id ? { ...item, status: nextStatus } : item)
-      );
-      this.showToast(`Consignment ${c.orderNo} updated to ${nextStatus.toUpperCase()}`);
-    });
-  }
-
-  openConsignmentDetail(c: Consignment): void {
-    this.selectedConsignment.set(c);
-  }
-
-  closeConsignmentDetail(): void {
-    this.selectedConsignment.set(null);
-  }
-
-  getConsignmentStep(status: string): number {
-    switch (status) {
-      case 'pending': return 1;
-      case 'packed': return 2;
-      case 'weighing': return 3;
-      case 'dispatched': return 4;
-      case 'delivered': return 5;
-      default: return 1;
-    }
-  }
-
-  getNextStepActionName(status: string): string {
-    switch (status) {
-      case 'pending': return 'Mark Packed & Ready';
-      case 'packed': return 'Weigh Consignment & Gen E-Way';
-      case 'weighing': return 'Dispatch to Hub Fleet';
-      case 'dispatched': return 'Confirm Store Delivery';
-      default: return 'Completed';
-    }
-  }
-
-  copyEwayBill(ewayBillNo?: string): void {
-    if (!ewayBillNo || ewayBillNo.includes('Pending')) {
-      this.showToast('E-Way Bill is still pending generation');
-      return;
-    }
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(ewayBillNo).then(() => {
-        this.showToast(`E-Way Bill #${ewayBillNo} copied to clipboard`);
-      }).catch(() => {
-        this.showToast(`E-Way Bill: ${ewayBillNo}`);
+    this.dataService
+      .getAdminOrders({
+        month: this.allMonthsMode() ? 'all' : this.orderMonth(),
+        buyerType: this.orderBuyerType(),
+        status: this.orderStatusFilter(),
+        search: this.orderSearch(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.orders.set(res.items || []);
+          this.orderSummary.set(res.summary || null);
+          this.isLoading.set(false);
+        },
+        error: () => this.isLoading.set(false),
       });
-    } else {
-      this.showToast(`E-Way Bill: ${ewayBillNo}`);
-    }
   }
 
-  // ── Inventory & Stock Control ──
-  restockItem(item: InventoryItem, qty: number): void {
-    const updatedQty = item.stockQty + qty;
-    this.dataService.updateProduct(item.id, { stockQty: updatedQty }).subscribe(() => {
-      this.inventory.update(items =>
-        items.map(i => i.id === item.id ? { ...i, stockQty: updatedQty } : i)
-      );
-      this.showToast(`Restocked +${qty} units of ${item.nameEn}`);
+  onBuyerTypeChange(type: 'all' | 'user' | 'merchant'): void {
+    this.orderBuyerType.set(type);
+    this.loadMonthlyOrders();
+  }
+
+  toggleAllMonths(): void {
+    this.allMonthsMode.update((v) => !v);
+    this.loadMonthlyOrders();
+  }
+
+  updateOrderStatus(order: Order, nextStatus: OrderStatus): void {
+    this.dataService.updateOrderStatus(order.id, nextStatus).subscribe({
+      next: () => {
+        this.showToast(`Order ${order.orderNo} updated to ${nextStatus}`);
+        this.loadMonthlyOrders();
+        this.loadOverview();
+      },
+      error: (err) => this.showError(err?.error?.error || 'Could not update status'),
     });
   }
 
-  openAddSkuModal(): void {
-    this.showAddSkuModal.set(true);
+  openRecordOrderModal(): void {
+    const firstProd = this.products()[0]?.id || '';
+    const firstMerch = this.merchants()[0]?.id || '';
+    this.orderForm.set({
+      buyerType: 'merchant',
+      merchantId: firstMerch,
+      buyerName: '',
+      buyerPhone: '',
+      city: 'Madurai',
+      paymentMode: 'debt',
+      productId: firstProd,
+      qty: 1,
+    });
+    this.showRecordOrderModal.set(true);
   }
 
-  closeAddSkuModal(): void {
-    this.showAddSkuModal.set(false);
-  }
-
-  // Reactive calculation helpers for Add SKU
-  onPackagingChange(): void {
-    const s = this.newSku();
-    const typeLabel = s.packagingType === 'bag' ? 'Bag'
-      : s.packagingType === 'tin' ? 'Tin'
-      : s.packagingType === 'box' ? 'Box'
-      : s.packagingType === 'pouch' ? 'Pouch'
-      : s.packagingType === 'can' ? 'Can' : 'Pack';
-
-    const packUnit = `${s.weightValue || 1} ${s.weightUnit || 'kg'} ${typeLabel}`;
-    const caseSize = `1 x ${packUnit}`;
-    this.newSku.update(v => ({ ...v, packUnit, caseSize }));
-  }
-
-  onPricingChange(): void {
-    const s = this.newSku();
-    const mrp = Number(s.mrp) || 0;
-    const wholesale = Number(s.wholesaleRate) || 0;
-    if (mrp > 0 && wholesale > 0) {
-      const margin = Math.round(((mrp - wholesale) / mrp) * 1000) / 10;
-      this.newSku.update(v => ({ ...v, margin }));
+  submitAdminOrder(): void {
+    const f = this.orderForm();
+    if (!f.productId || f.qty <= 0) {
+      this.showError('Select a product and quantity >= 1.');
+      return;
     }
+    this.dataService
+      .createAdminOrder({
+        buyerType: f.buyerType,
+        merchantId: f.buyerType === 'merchant' ? f.merchantId : undefined,
+        buyerName: f.buyerType === 'user' ? f.buyerName : undefined,
+        buyerPhone: f.buyerType === 'user' ? f.buyerPhone : undefined,
+        city: f.city,
+        paymentMode: f.buyerType === 'merchant' ? f.paymentMode : f.paymentMode === 'debt' ? 'cod' : f.paymentMode,
+        items: [{ productId: f.productId, qty: Number(f.qty) }],
+      })
+      .subscribe({
+        next: (ord) => {
+          this.showRecordOrderModal.set(false);
+          this.showToast(`Order ${ord.orderNo} recorded`);
+          this.loadMonthlyOrders();
+          this.loadOverview();
+          this.loadMerchants();
+          this.loadProducts();
+        },
+        error: (err) => this.showError(err?.error?.error || 'Failed to record order'),
+      });
   }
 
-  selectImagePreset(url: string): void {
-    this.newSku.update(v => ({ ...v, imageUrl: url }));
+  // --- Products & Discounts & Labels ---
+
+  loadProducts(): void {
+    this.dataService.getProducts({ pageSize: 100 }).subscribe({
+      next: (res) => this.products.set(res.items || []),
+    });
   }
 
-  submitNewSku(): void {
-    const s = this.newSku();
-    if (!s.nameEn || !s.sku) {
-      alert('Please fill in Product Name and SKU Code');
+  openAddProductModal(): void {
+    this.editingProductId.set(null);
+    this.productForm.set({
+      nameEn: '',
+      nameTa: '',
+      brand: '',
+      category: this.categories()[0] || '',
+      packUnit: '',
+      unitSize: '',
+      sku: '',
+      mrp: 0,
+      discountType: 'percent',
+      discountValue: 0,
+      labelText: '',
+      labelColor: 'saffron',
+      imageUrl: '',
+      stockQty: 0,
+      featured: true,
+      description: '',
+    });
+    this.showProductModal.set(true);
+  }
+
+  openEditProductModal(p: Product): void {
+    this.editingProductId.set(p.id);
+    this.productForm.set({
+      nameEn: p.nameEn,
+      nameTa: p.nameTa || '',
+      brand: p.brand,
+      category: p.category,
+      categoryId: p.categoryId,
+      packUnit: p.packUnit,
+      unitSize: p.unitSize || '',
+      sku: p.sku,
+      mrp: p.mrp,
+      discountType: p.discountType || 'none',
+      discountValue: p.discountValue || 0,
+      labelText: p.labelText || '',
+      labelColor: p.labelColor || 'saffron',
+      imageUrl: p.imageUrl,
+      stockQty: p.stockQty,
+      featured: p.featured,
+      description: p.description || '',
+    });
+    this.showProductModal.set(true);
+  }
+
+  onProductImageFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.isUploadingImage.set(true);
+    this.dataService.uploadProductImage(file).subscribe({
+      next: (res) => {
+        this.isUploadingImage.set(false);
+        this.productForm.update((f) => ({ ...f, imageUrl: res.imageUrl }));
+        this.showToast('Image uploaded');
+      },
+      error: (err) => {
+        this.isUploadingImage.set(false);
+        this.showError(err?.error?.error || 'Image upload failed (max 5MB JPG/PNG/WebP)');
+      },
+    });
+  }
+
+  saveProduct(): void {
+    const f = this.productForm();
+    if (!f.nameEn.trim() || !f.packUnit.trim() || Number(f.mrp) <= 0 || !f.imageUrl.trim()) {
+      this.showError('Product name, pack unit, MRP (> 0), and image are required.');
       return;
     }
 
-    this.dataService.createProduct(s).subscribe(created => {
-      this.inventory.update(items => [created, ...items]);
-      this.closeAddSkuModal();
-      this.showToast(`New SKU ${created.nameEn} (${created.packUnit}) added to godown catalog!`);
+    const editId = this.editingProductId();
+    const obs = editId
+      ? this.dataService.updateAdminProduct(editId, f)
+      : this.dataService.createAdminProduct(f);
+
+    obs.subscribe({
+      next: (saved) => {
+        this.showProductModal.set(false);
+        this.showToast(editId ? `Updated ${saved.nameEn}` : `Added ${saved.nameEn} to Storefront`);
+        this.loadProducts();
+        this.loadOverview();
+      },
+      error: (err) => this.showError(err?.error?.error || 'Failed to save product'),
     });
   }
 
-  // ── Retailer Accounts & KYC Verification ──
-  openKycReviewModal(r: RetailerAccount): void {
-    this.selectedRetailerKyc.set(r);
-    this.kycDecisionMode.set(r.status === 'pending' ? 'approve' : 'follow_up');
-    this.kycCustomCredit.set(r.requestedCreditLimit || r.creditLimit || 150000);
-    this.kycRemarks.set('');
-    this.kycQuestion.set(r.followUpQuestion || '');
-    this.selectedDocPreview.set(null);
+  // --- Admin-Only Merchants with Debt ---
+
+  loadMerchants(): void {
+    this.dataService
+      .getMerchants({
+        search: this.merchantSearch(),
+        status: this.merchantStatusFilter(),
+      })
+      .subscribe({
+        next: (res) => this.merchants.set(res.items || []),
+      });
   }
 
-  setKycCreditPreset(amount: number): void {
-    this.kycCustomCredit.set(amount);
+  openAddMerchantModal(): void {
+    this.merchantForm.set({
+      businessName: '',
+      ownerName: '',
+      phone: '',
+      city: '',
+      creditLimit: 0,
+      openingDebt: 0,
+      notes: '',
+    });
+    this.showAddMerchantModal.set(true);
   }
 
-  adjustKycCredit(delta: number): void {
-    const current = this.kycCustomCredit();
-    const next = Math.max(25000, current + delta);
-    this.kycCustomCredit.set(next);
+  saveMerchant(): void {
+    const f = this.merchantForm();
+    if (!f.businessName.trim() || !f.ownerName.trim() || !f.phone.trim()) {
+      this.showError('Business name, owner name, and 10-digit phone are required.');
+      return;
+    }
+    this.dataService.createMerchant(f).subscribe({
+      next: (m) => {
+        this.showAddMerchantModal.set(false);
+        this.showToast(`Added merchant ${m.businessName}`);
+        this.loadMerchants();
+        this.loadOverview();
+      },
+      error: (err) => this.showError(err?.error?.error || 'Failed to add merchant'),
+    });
   }
 
-  setFollowUpTemplate(msg: string): void {
-    this.kycQuestion.set(msg);
+  toggleMerchantStatus(m: MerchantAccount): void {
+    const nextStatus = m.status === 'active' ? 'suspended' : 'active';
+    this.dataService.updateMerchant(m.id, { status: nextStatus }).subscribe({
+      next: () => {
+        this.showToast(`${m.businessName} marked ${nextStatus}`);
+        this.loadMerchants();
+      },
+    });
   }
 
-  setRejectTemplate(msg: string): void {
-    this.kycRemarks.set(msg);
+  openLedgerModal(m: MerchantAccount): void {
+    this.selectedMerchantForLedger.set(m);
+    this.ledgerForm.set({ type: 'payment', amount: 0, note: '' });
+    this.dataService.getMerchantLedger(m.id).subscribe({
+      next: (entries) => this.merchantLedger.set(entries),
+    });
   }
 
-  inspectDoc(docType: string): void {
-    this.selectedDocPreview.set(docType);
-  }
-
-  closeDocLightbox(): void {
-    this.selectedDocPreview.set(null);
-  }
-
-  closeKycReviewModal(): void {
-    this.selectedRetailerKyc.set(null);
-    this.selectedDocPreview.set(null);
-  }
-
-  confirmApproveKyc(): void {
-    const r = this.selectedRetailerKyc();
-    if (!r) return;
-    const approvedLimit = this.kycCustomCredit();
-
-    this.dataService.approveRetailer(r.id).subscribe(() => {
-      this.dataService.updateRetailerCreditLimit(r.id, approvedLimit).subscribe(() => {
-        this.retailers.update(items =>
-          items.map(item => item.id === r.id ? { ...item, status: 'active', creditLimit: approvedLimit } : item)
+  submitLedgerEntry(): void {
+    const m = this.selectedMerchantForLedger();
+    const f = this.ledgerForm();
+    if (!m || Number(f.amount) <= 0) {
+      this.showError('Enter a valid amount greater than ₹0.');
+      return;
+    }
+    this.dataService.recordMerchantLedger(m.id, f).subscribe({
+      next: (res) => {
+        this.selectedMerchantForLedger.set(res.merchant);
+        this.ledgerForm.set({ type: 'payment', amount: 0, note: '' });
+        this.showToast(
+          f.type === 'debt'
+            ? `Added ₹${f.amount} debt to ${res.merchant.businessName}`
+            : `Recorded ₹${f.amount} payment from ${res.merchant.businessName}`
         );
-        this.closeKycReviewModal();
-        this.showToast(`KYC Approved: ${r.storeName} is now active with ₹${approvedLimit.toLocaleString('en-IN')} Khata limit!`);
-      });
+        this.dataService.getMerchantLedger(m.id).subscribe((entries) => this.merchantLedger.set(entries));
+        this.loadMerchants();
+        this.loadOverview();
+      },
+      error: (err) => this.showError(err?.error?.error || 'Failed to update merchant debt'),
     });
   }
 
-  confirmRejectKyc(): void {
-    const r = this.selectedRetailerKyc();
-    if (!r) return;
-    const reason = this.kycRemarks().trim();
-    if (!reason) {
-      alert('Please provide a reason or remarks for rejection/cancellation.');
-      return;
-    }
-
-    this.dataService.rejectRetailer(r.id, reason).subscribe(() => {
-      this.retailers.update(items =>
-        items.map(item => item.id === r.id ? { ...item, status: 'rejected', adminRemarks: reason } : item)
-      );
-      this.closeKycReviewModal();
-      this.showToast(`Application for ${r.storeName} rejected with recorded remarks.`);
-    });
-  }
-
-  confirmFollowUpKyc(): void {
-    const r = this.selectedRetailerKyc();
-    if (!r) return;
-    const question = this.kycQuestion().trim();
-    if (!question) {
-      alert('Please enter your follow-up question or required clarification.');
-      return;
-    }
-
-    this.dataService.followUpRetailer(r.id, question).subscribe(() => {
-      this.retailers.update(items =>
-        items.map(item => item.id === r.id ? {
-          ...item,
-          status: 'follow_up_needed',
-          followUpQuestion: question,
-          adminRemarks: `Follow-up sent: ${question}`
-        } : item)
-      );
-      this.closeKycReviewModal();
-      this.showToast(`Follow-up inquiry dispatched to ${r.ownerName} (${r.mobile || r.storeName})`);
-    });
-  }
-
-  openEditCreditModal(r: RetailerAccount): void {
-    this.editingRetailer.set(r);
-    this.newCreditLimit.set(r.creditLimit);
-  }
-
-  closeEditCreditModal(): void {
-    this.editingRetailer.set(null);
-  }
-
-  saveCreditLimit(): void {
-    const r = this.editingRetailer();
-    if (!r) return;
-    const limit = this.newCreditLimit();
-    this.dataService.updateRetailerCreditLimit(r.id, limit).subscribe(() => {
-      this.retailers.update(items =>
-        items.map(item => item.id === r.id ? { ...item, creditLimit: limit } : item)
-      );
-      this.closeEditCreditModal();
-      this.showToast(`Khata credit limit updated for ${r.storeName}`);
-    });
-  }
-
-  // ── Toast Helper ──
+  // Helpers
   showToast(msg: string): void {
     this.toastMessage.set(msg);
     if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => {
-      this.toastMessage.set(null);
-    }, 2800);
+    this.toastTimer = setTimeout(() => this.toastMessage.set(null), 3000);
+  }
+
+  showError(msg: string): void {
+    this.errorBanner.set(msg);
+    setTimeout(() => this.errorBanner.set(null), 4000);
+  }
+
+  setDiscountType(dt: DiscountType): void {
+    this.productForm.update((f) => ({ ...f, discountType: dt }));
+  }
+
+  setLabelColor(c: LabelColor): void {
+    this.productForm.update((f) => ({ ...f, labelColor: c }));
+  }
+
+  goToStorefront(): void {
+    this.router.navigate(['/shop']);
   }
 
   logout(): void {

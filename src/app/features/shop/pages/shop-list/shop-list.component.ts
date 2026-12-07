@@ -1,81 +1,100 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 
 import { ShopService } from '../../services/shop.service';
-import { Product } from '../../../../core/models/product.model';
+import { DataService } from '../../../../core/services/data.service';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { AuthModalService } from '../../../../core/auth/auth-modal.service';
+import { Category, Product } from '../../../../core/models/product.model';
 import { KsProductCardComponent } from '../../../../shared/components/ks-product-card/ks-product-card.component';
 import { KsSkeletonComponent } from '../../../../shared/components/ks-skeleton/ks-skeleton.component';
 
 @Component({
   selector: 'app-shop-list',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    FormsModule,
-    KsProductCardComponent,
-    KsSkeletonComponent
-  ],
+  imports: [CommonModule, RouterModule, FormsModule, KsProductCardComponent, KsSkeletonComponent],
   templateUrl: './shop-list.component.html',
-  styleUrl: './shop-list.component.scss'
+  styleUrl: './shop-list.component.scss',
 })
-export class ShopListComponent implements OnInit {
-  searchQuery: string = '';
-  selectedCategory: string = 'All Staples';
-  sortBy: 'popular' | 'price-asc' | 'price-desc' | 'margin' = 'popular';
+export class ShopListComponent implements OnInit, OnDestroy {
+  searchQuery = '';
+  selectedCategory = 'All Items';
+  sortBy: 'popular' | 'price-asc' | 'price-desc' | 'discount' = 'popular';
   loading = signal<boolean>(false);
   products = signal<Product[]>([]);
   totalCount = signal<number>(0);
   currentPage = signal<number>(1);
-  pageSize: number = 8;
-  showFiltersModal: boolean = false;
-  inStockOnly: boolean = false;
+  pageSize = 20;
+  inStockOnly = false;
 
   cartQuantities = signal<{ [productId: string]: number }>({});
+  private cartSub?: Subscription;
 
-  categories = [
-    { id: 'all', label: 'All Staples' },
-    { id: 'rice-grains', label: 'Rice & Flours' },
-    { id: 'edible-oils', label: 'Edible Oils' },
-    { id: 'pulses-dals', label: 'Pulses & Dals' },
-    { id: 'salt-sugar', label: 'Salt & Spices' },
-    { id: 'beverages', label: 'FMCG & Beverages' },
-    { id: 'household', label: 'Cleaning & Laundry' }
-  ];
+  categories = signal<Category[]>([{ id: 'all', slug: 'all', label: 'All Items', sortOrder: 0 }]);
 
   constructor(
     private shopService: ShopService,
-    private route: ActivatedRoute
+    private dataService: DataService,
+    private authService: AuthService,
+    private authModal: AuthModalService,
+    private route: ActivatedRoute,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
-      if (params['q']) this.searchQuery = params['q'];
-      if (params['cat']) this.selectedCategory = params['cat'];
+    this.dataService.getCategories().subscribe({
+      next: (items) => {
+        this.categories.set([{ id: 'all', slug: 'all', label: 'All Items', sortOrder: 0 }, ...items]);
+      },
+    });
+
+    this.cartSub = this.dataService.cart$.subscribe((cart) => {
+      const map: { [id: string]: number } = {};
+      for (const item of cart.items) {
+        map[item.productId] = item.qty;
+      }
+      this.cartQuantities.set(map);
+    });
+
+    this.route.queryParams.subscribe((params) => {
+      this.searchQuery = params['q'] || '';
+      if (params['cat']) {
+        this.selectedCategory = params['cat'];
+      }
       this.loadProducts();
     });
   }
 
+  ngOnDestroy(): void {
+    this.cartSub?.unsubscribe();
+  }
+
   loadProducts(): void {
     this.loading.set(true);
-    const catQuery = this.selectedCategory === 'All Staples' ? '' : this.selectedCategory;
-    this.shopService.getProducts({
-      search: this.searchQuery,
-      category: catQuery,
-      inStockOnly: this.inStockOnly,
-      sortBy: this.sortBy,
-      page: this.currentPage(),
-      pageSize: this.pageSize
-    }).subscribe({
-      next: res => {
-        this.products.set(res.items);
-        this.totalCount.set(res.total);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false)
-    });
+    const catQuery =
+      this.selectedCategory === 'All Items' || this.selectedCategory === 'All Staples'
+        ? ''
+        : this.selectedCategory;
+    this.shopService
+      .getProducts({
+        search: this.searchQuery,
+        category: catQuery,
+        inStockOnly: this.inStockOnly,
+        sortBy: this.sortBy,
+        page: this.currentPage(),
+        pageSize: this.pageSize,
+      })
+      .subscribe({
+        next: (res) => {
+          this.products.set(res.items);
+          this.totalCount.set(res.total);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
   }
 
   onCategorySelect(label: string): void {
@@ -94,16 +113,35 @@ export class ShopListComponent implements OnInit {
   }
 
   onAddToCart(event: { product: Product; qty: number }): void {
-    this.cartQuantities.update(q => ({ ...q, [event.product.id]: event.qty }));
     this.shopService.addToCart(event.product, event.qty).subscribe();
   }
 
   onUpdateQty(event: { product: Product; qty: number }): void {
-    this.cartQuantities.update(q => ({ ...q, [event.product.id]: event.qty }));
-    this.shopService.addToCart(event.product, event.qty).subscribe();
+    this.shopService.updateCartQty(event.product.id, event.qty).subscribe();
+  }
+
+  onBuyNow(product: Product): void {
+    const qty = this.cartQuantities()[product.id] || 0;
+    const ensureInCart$ = qty === 0 ? this.shopService.addToCart(product, 1) : null;
+    const goCheckout = () => {
+      if (this.authService.isAuthenticated()) {
+        this.router.navigate(['/cart']);
+      } else {
+        this.authModal.open({
+          message: `Sign in or sign up to buy ${product.nameEn}.`,
+          onSuccess: () => this.router.navigate(['/cart']),
+        });
+      }
+    };
+    if (ensureInCart$) {
+      ensureInCart$.subscribe(() => goCheckout());
+    } else {
+      goCheckout();
+    }
   }
 
   goToPage(p: number): void {
+    if (p < 1) return;
     this.currentPage.set(p);
     this.loadProducts();
   }

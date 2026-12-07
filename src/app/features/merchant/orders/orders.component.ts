@@ -10,7 +10,7 @@ import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
   standalone: true,
   imports: [CommonModule, RouterModule, IndianCurrencyPipe],
   templateUrl: './orders.component.html',
-  styleUrl: './orders.component.scss'
+  styleUrl: './orders.component.scss',
 })
 export class OrdersComponent implements OnInit {
   orders = signal<Order[]>([]);
@@ -31,12 +31,12 @@ export class OrdersComponent implements OnInit {
     this.isLoading.set(true);
     this.dataService.getOrders({ status: this.activeTab() }).subscribe({
       next: (page) => {
-        this.orders.set(page.items);
+        this.orders.set(page.items || []);
         this.isLoading.set(false);
       },
       error: () => {
         this.isLoading.set(false);
-      }
+      },
     });
   }
 
@@ -61,11 +61,11 @@ export class OrdersComponent implements OnInit {
 
   getStatusClass(status: OrderStatus): string {
     switch (status) {
+      case 'placed':
       case 'confirmed':
         return 'status-confirmed';
       case 'packed':
       case 'dispatched':
-      case 'out-for-delivery':
         return 'status-transit';
       case 'delivered':
         return 'status-delivered';
@@ -78,14 +78,14 @@ export class OrdersComponent implements OnInit {
 
   getStatusLabel(status: OrderStatus): string {
     switch (status) {
+      case 'placed':
+        return 'Order Placed';
       case 'confirmed':
         return 'Confirmed';
       case 'packed':
         return 'Packed';
       case 'dispatched':
         return 'Dispatched';
-      case 'out-for-delivery':
-        return 'Out for Delivery';
       case 'delivered':
         return 'Delivered';
       case 'cancelled':

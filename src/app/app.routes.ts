@@ -1,11 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './features/auth/layouts/auth-layout/auth-layout.component';
 import { LoginComponent } from './features/auth/pages/login/login.component';
-import { Step1OwnerComponent } from './features/auth/pages/register/step1-owner/step1-owner.component';
-import { Step2StoreComponent } from './features/auth/pages/register/step2-store/step2-store.component';
-import { Step3DocsComponent } from './features/auth/pages/register/step3-docs/step3-docs.component';
-import { ApplicationReceivedComponent } from './features/auth/pages/register/application-received/application-received.component';
-
 import { MerchantLayoutComponent } from './layout/merchant-layout/merchant-layout.component';
 import { HomeComponent } from './features/home/pages/home/home.component';
 import { ShopListComponent } from './features/shop/pages/shop-list/shop-list.component';
@@ -13,60 +8,37 @@ import { ProductDetailComponent } from './features/shop/pages/product-detail/pro
 import { CartComponent } from './features/merchant/cart/cart.component';
 import { OrdersComponent } from './features/merchant/orders/orders.component';
 import { AccountComponent } from './features/merchant/account/account.component';
-import { CreditLedgerComponent } from './features/merchant/credit-ledger/credit-ledger.component';
 import { AdminDashboardComponent } from './features/admin/dashboard/admin-dashboard.component';
+import { adminGuard, authGuard, noAuthGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'auth/login',
-    pathMatch: 'full'
+    redirectTo: 'shop',
+    pathMatch: 'full',
   },
   {
     path: 'auth',
     component: AuthLayoutComponent,
+    canActivate: [noAuthGuard],
     children: [
-      {
-        path: '',
-        redirectTo: 'login',
-        pathMatch: 'full'
-      },
       {
         path: 'login',
         component: LoginComponent,
-        title: 'Kirana Merchant Login | KS Wholesale'
+        title: 'Sign In | KS Store',
       },
       {
         path: 'register',
-        children: [
-          {
-            path: '',
-            redirectTo: 'step1',
-            pathMatch: 'full'
-          },
-          {
-            path: 'step1',
-            component: Step1OwnerComponent,
-            title: 'Register Step 1: Owner Info | KS Wholesale'
-          },
-          {
-            path: 'step2',
-            component: Step2StoreComponent,
-            title: 'Register Step 2: Store Details | KS Wholesale'
-          },
-          {
-            path: 'step3',
-            component: Step3DocsComponent,
-            title: 'Register Step 3: Verification | KS Wholesale'
-          },
-          {
-            path: 'application-received',
-            component: ApplicationReceivedComponent,
-            title: 'Application Received | KS Wholesale'
-          }
-        ]
-      }
-    ]
+        component: LoginComponent,
+        data: { mode: 'signup' },
+        title: 'Create Account | KS Store',
+      },
+      {
+        path: '',
+        redirectTo: 'login',
+        pathMatch: 'full',
+      },
+    ],
   },
   {
     path: '',
@@ -75,57 +47,61 @@ export const routes: Routes = [
       {
         path: 'home',
         component: HomeComponent,
-        title: 'Merchant Godown Dashboard | KS Wholesale'
+        title: 'Home | KS Store',
       },
       {
         path: 'shop',
         component: ShopListComponent,
-        title: 'Wholesale FMCG Godown Catalog | KS Wholesale'
+        title: 'Shop Catalog | KS Store',
       },
       {
         path: 'shop/product/:id',
         component: ProductDetailComponent,
-        title: 'Wholesale Trade Specs & Tier Pricing | KS Wholesale'
+        title: 'Product Details | KS Store',
       },
       {
         path: 'cart',
         component: CartComponent,
-        title: 'Wholesale Cart & Dispatch | KS Wholesale'
+        title: 'Shopping Cart | KS Store',
       },
       {
         path: 'orders',
         component: OrdersComponent,
-        title: 'Wholesale Orders & Invoices | KS Wholesale'
+        canActivate: [authGuard],
+        title: 'My Orders | KS Store',
+      },
+      {
+        path: 'orders/:id',
+        component: OrdersComponent,
+        canActivate: [authGuard],
+        title: 'Order Details | KS Store',
       },
       {
         path: 'account',
         component: AccountComponent,
-        title: 'Merchant Profile & Settings | KS Wholesale'
+        canActivate: [authGuard],
+        title: 'My Account | KS Store',
       },
-      {
-        path: 'credit-ledger',
-        component: CreditLedgerComponent,
-        title: 'Khata Credit Ledger | KS Wholesale'
-      }
-    ]
+    ],
   },
   {
     path: 'admin',
+    canActivate: [adminGuard],
     children: [
-      {
-        path: '',
-        redirectTo: 'dashboard',
-        pathMatch: 'full'
-      },
       {
         path: 'dashboard',
         component: AdminDashboardComponent,
-        title: 'Admin Operations Dashboard | KS Wholesale'
-      }
-    ]
+        title: 'Admin Dashboard | KS Store',
+      },
+      {
+        path: '',
+        redirectTo: 'dashboard',
+        pathMatch: 'full',
+      },
+    ],
   },
   {
     path: '**',
-    redirectTo: 'auth/login'
-  }
+    redirectTo: 'shop',
+  },
 ];

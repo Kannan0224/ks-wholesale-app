@@ -16,109 +16,167 @@ export class KsOtpInputComponent implements AfterViewInit, OnChanges {
 
   @ViewChildren('otpInput') inputs!: QueryList<ElementRef<HTMLInputElement>>;
 
+  private lastEmitted = '';
   digits: string[] = [];
 
   constructor() {
-    this.digits = new Array(6).fill('');
+    this.digits = new Array(this.length).fill('');
+  }
+
+  trackByIndex(index: number): number {
+    return index;
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['length'] && !changes['length'].firstChange) {
-      this.digits = new Array(this.length).fill('');
+    if (changes['length']) {
+      const nextLength = Math.max(1, Number(changes['length'].currentValue) || 6);
+      if (this.digits.length !== nextLength) {
+        this.digits = Array.from({ length: nextLength }, (_, i) => this.digits[i] ?? '');
+      }
     }
+
     if (changes['prefillValue']) {
-      const val = (changes['prefillValue'].currentValue || '').replace(/[^0-9]/g, '');
-      if (val.length > 0) {
-        // Wait for view to be ready
-        setTimeout(() => this.setValue(val), 50);
+      const raw = String(changes['prefillValue'].currentValue ?? '');
+      const clean = raw.replace(/\D/g, '').slice(0, this.length);
+      if (clean !== this.lastEmitted) {
+        this.applyDigits(clean, false);
       }
     }
   }
 
   ngAfterViewInit(): void {
-    // If prefillValue was set before view init, apply it now
-    if (this.prefillValue) {
-      setTimeout(() => this.setValue(this.prefillValue), 150);
-    } else if (this.inputs && this.inputs.first) {
-      setTimeout(() => this.inputs.first.nativeElement.focus(), 150);
+    this.syncDomInputs();
+    if (!this.digits.some(Boolean) && this.inputs?.first) {
+      queueMicrotask(() => this.inputs.first?.nativeElement.focus());
     }
   }
 
-  setValue(value: string): void {
-    const clean = value.replace(/[^0-9]/g, '').slice(0, this.length);
-    this.digits = new Array(this.length).fill('');
-    const inputArr = this.inputs?.toArray() || [];
-    clean.split('').forEach((char, i) => {
-      if (i < this.length) {
-        this.digits[i] = char;
-        if (inputArr[i]) inputArr[i].nativeElement.value = char;
+  setValue(value: string, emitComplete: boolean = true): void {
+    const clean = String(value ?? '').replace(/\D/g, '').slice(0, this.length);
+    this.applyDigits(clean, emitComplete);
+  }
+
+  private applyDigits(clean: string, emitComplete: boolean): void {
+    for (let i = 0; i < this.length; i++) {
+      this.digits[i] = clean[i] ?? '';
+    }
+    this.syncDomInputs();
+    this.emitValues(emitComplete);
+  }
+
+  private syncDomInputs(): void {
+    const inputArr = this.inputs?.toArray() ?? [];
+    for (let i = 0; i < this.length; i++) {
+      if (inputArr[i]) {
+        inputArr[i].nativeElement.value = this.digits[i] ?? '';
       }
-    });
-    this.emitValues();
+    }
   }
 
   onInput(event: Event, index: number): void {
     const target = event.target as HTMLInputElement;
-    const val = target.value.replace(/[^0-9]/g, '');
+    const prev = this.digits[index] ?? '';
+    const val = target.value.replace(/\D/g, '');
+    const inputArr = this.inputs?.toArray() ?? [];
 
-    if (val.length > 0) {
-      this.digits[index] = val.slice(-1);
-      target.value = this.digits[index];
-      // Focus next
-      if (index < this.length - 1) {
-        const inputArr = this.inputs.toArray();
-        inputArr[index + 1].nativeElement.focus();
-      }
-    } else {
+    if (val.length === 0) {
       this.digits[index] = '';
+      target.value = '';
+      this.emitValues();
+      return;
     }
 
+    if (val.length > 1) {
+      // User typed a single new digit into an already-filled box
+      if (prev && val.length === 2) {
+        const nextChar = val[0] === prev ? val[1] : val[0];
+        this.digits[index] = nextChar;
+        target.value = nextChar;
+        if (index < this.length - 1) {
+          inputArr[index + 1]?.nativeElement.focus();
+        }
+        this.emitValues();
+        return;
+      }
+
+      // Multi-digit OS/browser OTP autofill or paste
+      const startIndex = val.length >= this.length ? 0 : index;
+      const slice = val.slice(0, this.length - startIndex);
+      slice.split('').forEach((char, offset) => {
+        this.digits[startIndex + offset] = char;
+      });
+      this.syncDomInputs();
+      const focusIdx = Math.min(startIndex + slice.length, this.length - 1);
+      inputArr[focusIdx]?.nativeElement.focus();
+      this.emitValues();
+      return;
+    }
+
+    this.digits[index] = val;
+    target.value = val;
+    if (index < this.length - 1) {
+      inputArr[index + 1]?.nativeElement.focus();
+    }
     this.emitValues();
   }
 
   onKeyDown(event: KeyboardEvent, index: number): void {
-    if (event.key === 'Backspace') {
-      if (!this.digits[index] && index > 0) {
-        const inputArr = this.inputs.toArray();
-        this.digits[index - 1] = '';
+    const inputArr = this.inputs?.toArray() ?? [];
+    if (event.key === 'ArrowLeft' && index > 0) {
+      event.preventDefault();
+      inputArr[index - 1]?.nativeElement.focus();
+      return;
+    }
+    if (event.key === 'ArrowRight' && index < this.length - 1) {
+      event.preventDefault();
+      inputArr[index + 1]?.nativeElement.focus();
+      return;
+    }
+    if (event.key === 'Backspace' && !this.digits[index] && index > 0) {
+      event.preventDefault();
+      this.digits[index - 1] = '';
+      if (inputArr[index - 1]) {
         inputArr[index - 1].nativeElement.value = '';
         inputArr[index - 1].nativeElement.focus();
-        this.emitValues();
       }
-    }
-  }
-
-  onPaste(event: ClipboardEvent): void {
-    event.preventDefault();
-    const pasted = event.clipboardData?.getData('text') || '';
-    const cleanNumbers = pasted.replace(/[^0-9]/g, '').slice(0, this.length);
-
-    if (cleanNumbers.length > 0) {
-      const inputArr = this.inputs.toArray();
-      cleanNumbers.split('').forEach((char, i) => {
-        if (i < this.length) {
-          this.digits[i] = char;
-          if (inputArr[i]) inputArr[i].nativeElement.value = char;
-        }
-      });
-      const nextFocus = Math.min(cleanNumbers.length, this.length - 1);
-      if (inputArr[nextFocus]) inputArr[nextFocus].nativeElement.focus();
       this.emitValues();
     }
   }
 
-  private emitValues(): void {
+  onPaste(event: ClipboardEvent, index: number = 0): void {
+    event.preventDefault();
+    const pasted = event.clipboardData?.getData('text') || '';
+    const cleanNumbers = pasted.replace(/\D/g, '').slice(0, this.length);
+
+    if (cleanNumbers.length > 0) {
+      const startIndex = cleanNumbers.length >= this.length ? 0 : index;
+      const slice = cleanNumbers.slice(0, this.length - startIndex);
+      slice.split('').forEach((char, offset) => {
+        this.digits[startIndex + offset] = char;
+      });
+      this.syncDomInputs();
+      const inputArr = this.inputs?.toArray() ?? [];
+      const nextFocus = Math.min(startIndex + slice.length, this.length - 1);
+      inputArr[nextFocus]?.nativeElement.focus();
+      this.emitValues();
+    }
+  }
+
+  private emitValues(emitComplete: boolean = true): void {
     const fullOtp = this.digits.join('');
-    this.otpChange.emit(fullOtp);
-    if (fullOtp.length === this.length && !this.digits.includes('')) {
+    if (fullOtp !== this.lastEmitted) {
+      this.lastEmitted = fullOtp;
+      this.otpChange.emit(fullOtp);
+    }
+    if (emitComplete && fullOtp.length === this.length && !this.digits.includes('')) {
       this.otpComplete.emit(fullOtp);
     }
   }
 
   clear(): void {
-    this.digits = new Array(this.length).fill('');
-    this.inputs.forEach(input => input.nativeElement.value = '');
-    if (this.inputs.first) this.inputs.first.nativeElement.focus();
-    this.emitValues();
+    this.digits.fill('');
+    this.syncDomInputs();
+    this.inputs?.first?.nativeElement.focus();
+    this.emitValues(false);
   }
 }
