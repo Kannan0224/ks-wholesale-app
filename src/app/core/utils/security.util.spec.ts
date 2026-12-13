@@ -20,23 +20,23 @@ describe('security.util', () => {
   describe('isTrustedApiRequest', () => {
     it('allows relative /api/ paths and trusted cross-origin API origin only', () => {
       expect(isTrustedApiRequest('/api/v1/orders', '/api/v1')).toBe(true);
-      expect(isTrustedApiRequest('https://ks-wholesale-api.onrender.com/api/v1/orders', 'https://ks-wholesale-api.onrender.com/api/v1')).toBe(true);
+      expect(isTrustedApiRequest('https://api.example.com/api/v1/orders', 'https://api.example.com/api/v1')).toBe(true);
     });
 
     it('rejects untrusted origins and lookalike subdomains containing /api/', () => {
-      expect(isTrustedApiRequest('https://evil.example/api/v1/orders', 'https://ks-wholesale-api.onrender.com/api/v1')).toBe(false);
-      expect(isTrustedApiRequest('https://ks-wholesale-api.onrender.com.evil.example/api/v1/orders', 'https://ks-wholesale-api.onrender.com/api/v1')).toBe(false);
+      expect(isTrustedApiRequest('https://evil.example/api/v1/orders', 'https://api.example.com/api/v1')).toBe(false);
+      expect(isTrustedApiRequest('https://api.example.com.evil.example/api/v1/orders', 'https://api.example.com/api/v1')).toBe(false);
       expect(isTrustedApiRequest('//evil.example/api/v1/orders', '/api/v1')).toBe(false);
     });
   });
 
   describe('sanitizeImageUrl', () => {
     it('allows safe https URLs and resolves /uploads/ paths', () => {
-      expect(sanitizeImageUrl('https://images.unsplash.com/photo-1.jpg', 'https://ks-wholesale-api.onrender.com')).toBe(
+      expect(sanitizeImageUrl('https://images.unsplash.com/photo-1.jpg', 'https://api.example.com')).toBe(
         'https://images.unsplash.com/photo-1.jpg'
       );
-      expect(sanitizeImageUrl('/uploads/item.jpg', 'https://ks-wholesale-api.onrender.com')).toBe(
-        'https://ks-wholesale-api.onrender.com/uploads/item.jpg'
+      expect(sanitizeImageUrl('/uploads/item.jpg', 'https://api.example.com')).toBe(
+        'https://api.example.com/uploads/item.jpg'
       );
     });
 
