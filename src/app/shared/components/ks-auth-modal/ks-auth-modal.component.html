@@ -52,7 +52,7 @@
       </ul>
     </aside>
 
-    <div class="auth-panel">
+    <div #authPanel class="auth-panel">
       <div class="mobile-sheet-grabber" aria-hidden="true"></div>
       <div class="mobile-savings-strip" aria-hidden="true">
         <div class="mobile-savings-left">
@@ -128,12 +128,83 @@
 
           <button type="submit" class="submit-btn" [disabled]="isLoading()">
             <i *ngIf="isLoading()" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
-            <span>{{ isLoading() ? 'Sending OTP...' : 'Create Account & Get OTP' }}</span>
+            <span>{{ isLoading() ? 'Sending Gmail OTP...' : 'Create Account & Get OTP' }}</span>
             <i *ngIf="!isLoading()" class="pi pi-arrow-right" aria-hidden="true"></i>
           </button>
         </ng-container>
 
-        <div class="input-group" *ngIf="mode() === 'login' && !otpSent()">
+        <div
+          class="method-switcher"
+          *ngIf="mode() === 'login' && !otpSent() && !forgotMode()"
+          role="tablist"
+          aria-label="Choose sign-in method">
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="loginMethod() === 'password'"
+            [class.active]="loginMethod() === 'password'"
+            (click)="switchLoginMethod('password')">
+            <i class="pi pi-lock" aria-hidden="true"></i>
+            <span>Password</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="loginMethod() === 'otp'"
+            [class.active]="loginMethod() === 'otp'"
+            (click)="switchLoginMethod('otp')">
+            <i class="pi pi-envelope" aria-hidden="true"></i>
+            <span>Gmail OTP</span>
+          </button>
+        </div>
+
+        <!-- Option 1: Password -->
+        <div class="modal-password-stack" *ngIf="mode() === 'login' && !otpSent() && !forgotMode() && loginMethod() === 'password'">
+          <div class="input-group">
+            <label for="modalIdent">Mobile Number or Gmail <span class="req-mark" aria-hidden="true">*</span></label>
+            <input
+              pInputText
+              id="modalIdent"
+              type="text"
+              [(ngModel)]="identifier"
+              (ngModelChange)="onLoginPhoneInput()"
+              name="modalIdent"
+              placeholder="10-digit mobile or name@gmail.com"
+              class="modal-text-input"
+              autocomplete="username"
+              enterkeyhint="next" />
+          </div>
+
+          <div class="input-group">
+            <div class="modal-label-row">
+              <label for="modalPw">Password <span class="req-mark" aria-hidden="true">*</span></label>
+              <button type="button" class="modal-link-btn" (click)="openForgotPassword()">
+                Forgot password?
+              </button>
+            </div>
+            <p-password
+              inputId="modalPw"
+              [(ngModel)]="loginPassword"
+              (ngModelChange)="onLoginPhoneInput()"
+              name="modalPw"
+              placeholder="Enter your password"
+              [toggleMask]="true"
+              [feedback]="false"
+              autocomplete="current-password"
+              styleClass="modal-pw-wrap"
+              inputStyleClass="modal-text-input">
+            </p-password>
+          </div>
+
+          <button type="submit" class="submit-btn" [disabled]="isLoading()">
+            <i *ngIf="isLoading()" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+            <span>{{ isLoading() ? 'Signing in...' : 'Sign In' }}</span>
+            <i *ngIf="!isLoading()" class="pi pi-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- Option 2: Phone -> Registered Gmail OTP (or Forgot Password Step 1) -->
+        <div class="input-group" *ngIf="mode() === 'login' && !otpSent() && (forgotMode() || loginMethod() === 'otp')">
           <label for="modalMobile">Mobile Number <span class="req-mark" aria-hidden="true">*</span></label>
           <div class="phone-input-box" [class.valid]="isValidPhone">
             <span class="prefix" aria-hidden="true">+91</span>
@@ -151,11 +222,18 @@
               enterkeyhint="done" />
             <i *ngIf="isValidPhone" class="pi pi-check-circle check-icon" aria-hidden="true"></i>
           </div>
+          <p class="modal-derive-hint">
+            We&apos;ll send a 6-digit OTP to your Gmail registered with this mobile number.
+          </p>
 
           <button type="submit" class="submit-btn" [disabled]="isLoading()">
             <i *ngIf="isLoading()" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
-            <span>{{ isLoading() ? 'Sending OTP...' : 'Get Sign-In OTP' }}</span>
+            <span>{{ isLoading() ? 'Sending Gmail OTP...' : (forgotMode() ? 'Send Reset OTP to Gmail' : 'Get OTP on Gmail') }}</span>
             <i *ngIf="!isLoading()" class="pi pi-arrow-right" aria-hidden="true"></i>
+          </button>
+
+          <button *ngIf="forgotMode()" type="button" class="modal-back-btn" (click)="backToPasswordLogin()">
+            &larr; Back to Password Sign In
           </button>
         </div>
 
@@ -163,7 +241,7 @@
           <div class="sent-to-card">
             <div class="sent-meta">
               <span class="sent-label">6-digit code sent to</span>
-              <strong>+91 {{ phone }}</strong>
+              <strong>{{ maskedEmail() || ('+91 ' + phone) }}</strong>
             </div>
             <button type="button" class="edit-btn" (click)="resetPhone()">
               <i class="pi pi-pencil"></i> Change
@@ -177,9 +255,24 @@
             </app-ks-otp-input>
           </div>
 
+          <div class="input-group" *ngIf="forgotMode()">
+            <label for="modalResetPw">New Password <span class="req-mark" aria-hidden="true">*</span></label>
+            <p-password
+              inputId="modalResetPw"
+              [(ngModel)]="resetNewPassword"
+              name="modalResetPw"
+              placeholder="Min. 8 characters"
+              [toggleMask]="true"
+              [feedback]="true"
+              autocomplete="new-password"
+              styleClass="modal-pw-wrap"
+              inputStyleClass="modal-text-input">
+            </p-password>
+          </div>
+
           <button type="submit" class="submit-btn" [disabled]="otpValue().length !== 6 || isLoading()">
             <i *ngIf="isLoading()" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
-            <span>{{ mode() === 'signup' ? 'Verify & Create Account' : 'Verify & Continue' }}</span>
+            <span>{{ forgotMode() ? 'Reset Password & Continue' : (mode() === 'signup' ? 'Verify & Create Account' : 'Verify & Continue') }}</span>
           </button>
 
           <div class="resend-row">
@@ -196,7 +289,7 @@
       </form>
 
       <p class="legal-footnote" *ngIf="!otpSent()">
-        Fast checkout with mobile OTP verification. No password needed.
+        Sign in with password or verify via Gmail OTP sent to your registered email.
       </p>
     </div>
   </div>

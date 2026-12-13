@@ -30,11 +30,20 @@ export class AuthService {
     return `${root}/auth`;
   }
 
-  sendOtp(phone: string): Observable<{ sent: boolean; expiresIn: number; devOtp?: string }> {
-    return this.http.post<{ sent: boolean; expiresIn: number; devOtp?: string }>(
-      `${this.baseUrl}/send-otp`,
-      { phone }
-    );
+  sendOtp(
+    phone: string,
+    options?: { email?: string; purpose?: 'signup' | 'login' | 'reset' }
+  ): Observable<{ sent: boolean; expiresIn: number; delivery?: string; maskedEmail?: string }> {
+    return this.http.post<{
+      sent: boolean;
+      expiresIn: number;
+      delivery?: string;
+      maskedEmail?: string;
+    }>(`${this.baseUrl}/send-otp`, {
+      phone,
+      ...(options?.email ? { email: options.email } : {}),
+      ...(options?.purpose ? { purpose: options.purpose } : {}),
+    });
   }
 
   signup(payload: SignupRequest): Observable<LoginResponse> {
@@ -47,6 +56,31 @@ export class AuthService {
     return this.http.post<LoginResponse>(`${this.baseUrl}/login`, { phone, otp }).pipe(
       tap((res) => this.setSession(res.user, res.token, res.merchant ?? null))
     );
+  }
+
+  loginWithPassword(identifier: string, password: string): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(`${this.baseUrl}/login-password`, { identifier, password })
+      .pipe(tap((res) => this.setSession(res.user, res.token, res.merchant ?? null)));
+  }
+
+  resetPassword(phone: string, otp: string, newPassword: string): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(`${this.baseUrl}/reset-password`, { phone, otp, newPassword })
+      .pipe(tap((res) => this.setSession(res.user, res.token, res.merchant ?? null)));
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<{ updated: boolean }> {
+    return this.http
+      .patch<{ updated: boolean }>(`${this.baseUrl}/password`, { currentPassword, newPassword })
+      .pipe(
+        tap(() => {
+          const cur = this.userSignal();
+          if (cur) {
+            this.userSignal.set({ ...cur, hasPassword: true });
+          }
+        })
+      );
   }
 
   updateProfile(patch: Partial<Pick<User, 'name' | 'city' | 'language' | 'whatsappAlerts'>>): Observable<{ user: User }> {

@@ -32,6 +32,36 @@
         </p>
       </div>
 
+      <div class="input-group" [class.has-error]="!!fieldErrors.email">
+        <label [for]="idPrefix + '-email'">Gmail / Email Address <span class="req-mark" aria-hidden="true">*</span></label>
+        <input
+          #fieldControl
+          data-field-key="email"
+          pInputText
+          [id]="idPrefix + '-email'"
+          type="email"
+          [(ngModel)]="fields.email"
+          (ngModelChange)="onFieldInput('email')"
+          (blur)="onFieldBlur('email')"
+          [name]="idPrefix + 'Email'"
+          placeholder="e.g. name@gmail.com"
+          autocomplete="email"
+          enterkeyhint="next"
+          class="text-input"
+          [attr.aria-invalid]="fieldErrors.email ? 'true' : null"
+          [attr.aria-describedby]="fieldErrors.email ? idPrefix + '-email-err' : idPrefix + '-email-help'"
+          required />
+        <p *ngIf="fieldErrors.email; else emailHelp" [id]="idPrefix + '-email-err'" class="field-error" role="alert">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ fieldErrors.email }}</span>
+        </p>
+        <ng-template #emailHelp>
+          <p [id]="idPrefix + '-email-help'" class="field-hint">
+            We&apos;ll send your 6-digit verification OTP to this Gmail address.
+          </p>
+        </ng-template>
+      </div>
+
       <div class="input-group" [class.has-error]="!!fieldErrors.phone">
         <label [for]="idPrefix + '-phone'">Mobile Number <span class="req-mark" aria-hidden="true">*</span></label>
         <div class="phone-input-box" [class.valid]="isValidPhone" [class.invalid]="!!fieldErrors.phone">
@@ -62,9 +92,57 @@
         </p>
         <ng-template #phoneHelp>
           <p [id]="idPrefix + '-phone-help'" class="field-hint">
-            We&apos;ll send a 6-digit OTP to verify this number.
+            Used for delivery updates &amp; looking up your Gmail for OTP sign-in.
           </p>
         </ng-template>
+      </div>
+
+      <div class="location-grid password-grid">
+        <div class="input-group" [class.has-error]="!!fieldErrors.password">
+          <label [for]="idPrefix + '-password'">Password <span class="req-mark" aria-hidden="true">*</span></label>
+          <p-password
+            #fieldControl
+            data-field-key="password"
+            [inputId]="idPrefix + '-password'"
+            [(ngModel)]="fields.password"
+            (ngModelChange)="onFieldInput('password')"
+            (onBlur)="onFieldBlur('password')"
+            [name]="idPrefix + 'Password'"
+            placeholder="Min. 8 characters"
+            [toggleMask]="true"
+            [feedback]="true"
+            autocomplete="new-password"
+            styleClass="ks-pw-wrap"
+            inputStyleClass="text-input">
+          </p-password>
+          <p *ngIf="fieldErrors.password" [id]="idPrefix + '-password-err'" class="field-error" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>{{ fieldErrors.password }}</span>
+          </p>
+        </div>
+
+        <div class="input-group" [class.has-error]="!!fieldErrors.confirmPassword">
+          <label [for]="idPrefix + '-confirm-password'">Confirm Password <span class="req-mark" aria-hidden="true">*</span></label>
+          <p-password
+            #fieldControl
+            data-field-key="confirmPassword"
+            [inputId]="idPrefix + '-confirm-password'"
+            [(ngModel)]="fields.confirmPassword"
+            (ngModelChange)="onFieldInput('confirmPassword')"
+            (onBlur)="onFieldBlur('confirmPassword')"
+            [name]="idPrefix + 'ConfirmPassword'"
+            placeholder="Re-enter password"
+            [toggleMask]="true"
+            [feedback]="false"
+            autocomplete="new-password"
+            styleClass="ks-pw-wrap"
+            inputStyleClass="text-input">
+          </p-password>
+          <p *ngIf="fieldErrors.confirmPassword" [id]="idPrefix + '-confirm-password-err'" class="field-error" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>{{ fieldErrors.confirmPassword }}</span>
+          </p>
+        </div>
       </div>
     </div>
   </fieldset>

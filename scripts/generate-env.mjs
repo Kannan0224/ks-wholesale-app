@@ -60,7 +60,7 @@ if (fs.existsSync(prodPath)) {
 
 console.error(
   'Error: API_ORIGIN environment variable is not set and src/environments/environment.ts is not present.\n' +
-    'Set API_ORIGIN (e.g. https://ks-wholesale-api.onrender.com) in your CI/Cloudflare build environment variables, ' +
+    'Set API_ORIGIN (e.g. https://api.example.com) in your CI/Cloudflare build environment variables, ' +
     'or copy src/environments/environment.example.ts to src/environments/environment.ts locally.'
 );
 process.exit(1);

@@ -67,8 +67,11 @@ export class ApiDataService extends DataService {
 
   // --- Auth ---
 
-  sendOtp(phone: string): Observable<{ sent: boolean; expiresIn: number; devOtp?: string }> {
-    return this.auth.sendOtp(phone);
+  sendOtp(
+    phone: string,
+    options?: { email?: string; purpose?: 'signup' | 'login' | 'reset' }
+  ): Observable<{ sent: boolean; expiresIn: number; delivery?: string; maskedEmail?: string }> {
+    return this.auth.sendOtp(phone, options);
   }
 
   signup(payload: SignupRequest): Observable<LoginResponse> {
@@ -77,6 +80,18 @@ export class ApiDataService extends DataService {
 
   loginWithOtp(phone: string, otp: string): Observable<LoginResponse> {
     return this.auth.loginWithOtp(phone, otp);
+  }
+
+  loginWithPassword(identifier: string, password: string): Observable<LoginResponse> {
+    return this.auth.loginWithPassword(identifier, password);
+  }
+
+  resetPassword(phone: string, otp: string, newPassword: string): Observable<LoginResponse> {
+    return this.auth.resetPassword(phone, otp, newPassword);
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<{ updated: boolean }> {
+    return this.auth.changePassword(currentPassword, newPassword);
   }
 
   getCurrentUser(): Observable<User> {

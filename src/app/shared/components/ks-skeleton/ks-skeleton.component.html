@@ -1,39 +1,50 @@
 <div class="skeleton-container">
   <ng-container *ngIf="type === 'card'">
-    <div class="skeleton-card" *ngFor="let item of countArray">
+    <div class="skeleton-card" *ngFor="let item of countArray" aria-hidden="true">
       <div class="skeleton-shimmer media"></div>
       <div class="body">
-        <div class="skeleton-shimmer line short"></div>
-        <div class="skeleton-shimmer line full"></div>
-        <div class="skeleton-shimmer line price"></div>
+        <div class="meta-row">
+          <div class="skeleton-shimmer pill-sm"></div>
+          <div class="skeleton-shimmer pill-pack"></div>
+        </div>
+        <div class="skeleton-shimmer line title"></div>
+        <div class="skeleton-shimmer line subtitle"></div>
+        <div class="price-row">
+          <div class="price-col">
+            <div class="skeleton-shimmer line price"></div>
+            <div class="skeleton-shimmer line mrp"></div>
+          </div>
+          <div class="skeleton-shimmer btn-add"></div>
+        </div>
+        <div class="skeleton-shimmer btn-buy"></div>
       </div>
     </div>
   </ng-container>
 
   <ng-container *ngIf="type === 'rect'">
-    <div 
-      class="skeleton-shimmer rect" 
+    <div
+      class="skeleton-shimmer rect"
       *ngFor="let item of countArray"
-      [style.width]="width" 
-      [style.height]="height" 
+      [style.width]="width"
+      [style.height]="height"
       [style.borderRadius]="borderRadius">
     </div>
   </ng-container>
 
   <ng-container *ngIf="type === 'text'">
-    <div 
-      class="skeleton-shimmer text-line" 
+    <div
+      class="skeleton-shimmer text-line"
       *ngFor="let item of countArray"
-      [style.width]="width" 
+      [style.width]="width"
       [style.height]="height">
     </div>
   </ng-container>
 
   <ng-container *ngIf="type === 'avatar'">
-    <div 
-      class="skeleton-shimmer avatar" 
+    <div
+      class="skeleton-shimmer avatar"
       *ngFor="let item of countArray"
-      [style.width]="width" 
+      [style.width]="width"
       [style.height]="width">
     </div>
   </ng-container>

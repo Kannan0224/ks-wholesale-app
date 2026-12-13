@@ -34,6 +34,7 @@ dialog.auth-dialog {
     padding: 0;
     margin: auto 0 0;
     max-width: 100vw;
+    max-height: 100dvh;
     align-items: flex-end;
   }
 }
@@ -82,11 +83,13 @@ dialog.auth-dialog {
   overflow: hidden;
   display: grid;
   grid-template-columns: 315px 1fr;
+  grid-template-rows: minmax(0, 1fr);
 
   @media (max-width: 720px) {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
     border-radius: 22px 22px 0 0;
-    max-height: 94dvh;
+    max-height: 92dvh;
     border-bottom: none;
   }
 }
@@ -283,15 +286,22 @@ dialog.auth-dialog {
 
 /* Right Auth Form Panel */
 .auth-panel {
+  min-height: 0;
+  max-height: 100%;
   padding: 26px 30px calc(24px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
-  scroll-padding-bottom: 84px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-bottom: 96px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 
   @media (max-width: 720px) {
-    padding: 12px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    flex: 1 1 auto;
+    min-height: 0;
+    touch-action: pan-y;
+    padding: 12px 18px calc(28px + env(safe-area-inset-bottom, 0px));
     gap: 12px;
   }
 }
@@ -681,4 +691,122 @@ dialog.auth-dialog {
   .auth-tabs-row button {
     transition: none !important;
   }
+}
+
+.method-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+  border-bottom: 1.5px solid #e2e8f0;
+
+  button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 9px 9px 0 0;
+    background: transparent;
+    color: #64748b;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    .pi {
+      font-size: 13px;
+    }
+
+    &:hover:not(.active) {
+      background: #f8fafc;
+      color: #1e293b;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #1a6df4;
+      outline-offset: -2px;
+    }
+
+    &.active {
+      background: #f4f8ff;
+      color: #1a6df4;
+      font-weight: 800;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 10% -1.5px;
+        border-block-end: 2.5px solid #1a6df4;
+        border-radius: 999px;
+      }
+    }
+  }
+}
+
+.modal-password-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modal-link-btn,
+.modal-back-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1a6df4;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.modal-back-btn {
+  align-self: center;
+  margin-top: 2px;
+}
+
+.modal-derive-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+:host ::ng-deep .modal-pw-wrap {
+  width: 100%;
+  display: flex;
+
+  .p-password-input {
+    width: 100%;
+    padding-right: 38px;
+  }
+}
+
+:host ::ng-deep .modal-text-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
 }

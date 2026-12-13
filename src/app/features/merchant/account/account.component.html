@@ -14,6 +14,7 @@
           <div class="name-row">
             <h2>{{ u.name }}</h2>
             <p-tag severity="success" [rounded]="true" icon="pi pi-check-circle" value="Active Member"></p-tag>
+            <p-tag *ngIf="u.emailVerified" severity="info" [rounded]="true" icon="pi pi-envelope" value="Gmail Verified"></p-tag>
           </div>
           <span class="category">
             {{ u.role === 'admin' ? 'Store Administrator' : (u.accountType === 'merchant' ? 'Wholesale Merchant Account' : 'Registered Customer') }}
@@ -29,6 +30,10 @@
         <div class="detail-item">
           <span class="label">Mobile Number</span>
           <strong>+91 {{ u.phone }}</strong>
+        </div>
+        <div class="detail-item">
+          <span class="label">Registered Gmail</span>
+          <strong>{{ u.email || 'Not linked' }}</strong>
         </div>
         <div class="detail-item">
           <span class="label">Primary City</span>
@@ -235,6 +240,75 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="info-card">
+      <div class="section-top-row">
+        <div>
+          <h3>Password &amp; Security</h3>
+          <span class="section-sub">
+            {{ u.hasPassword ? 'Update your sign-in password' : 'Set a password so you can sign in with Mobile or Gmail + Password' }}
+          </span>
+        </div>
+        <p-tag
+          [severity]="u.hasPassword ? 'success' : 'warn'"
+          [rounded]="true"
+          [value]="u.hasPassword ? 'Password Set' : 'OTP Only'">
+        </p-tag>
+      </div>
+
+      <form (ngSubmit)="savePassword()" class="password-form">
+        <div class="password-grid">
+          <div class="field-col" *ngIf="u.hasPassword">
+            <label for="accCurrentPass">Current Password</label>
+            <p-password
+              inputId="accCurrentPass"
+              name="currentPassword"
+              [(ngModel)]="currentPasswordInput"
+              [feedback]="false"
+              [toggleMask]="true"
+              [fluid]="true"
+              placeholder="Enter current password"
+              autocomplete="current-password">
+            </p-password>
+          </div>
+          <div class="field-col">
+            <label for="accNewPass">{{ u.hasPassword ? 'New Password' : 'Create Password' }}</label>
+            <p-password
+              inputId="accNewPass"
+              name="newPassword"
+              [(ngModel)]="newPasswordInput"
+              [feedback]="true"
+              [toggleMask]="true"
+              [fluid]="true"
+              placeholder="Min 8 characters"
+              autocomplete="new-password">
+            </p-password>
+          </div>
+          <div class="field-col">
+            <label for="accConfirmPass">Confirm Password</label>
+            <p-password
+              inputId="accConfirmPass"
+              name="confirmPassword"
+              [(ngModel)]="confirmPasswordInput"
+              [feedback]="false"
+              [toggleMask]="true"
+              [fluid]="true"
+              placeholder="Re-enter password"
+              autocomplete="new-password">
+            </p-password>
+          </div>
+        </div>
+
+        <p *ngIf="passwordError()" class="pwd-msg error">{{ passwordError() }}</p>
+        <p *ngIf="passwordSuccess()" class="pwd-msg success">{{ passwordSuccess() }}</p>
+
+        <div class="pwd-actions">
+          <button type="submit" class="btn-save-addr" [disabled]="passwordSaving()">
+            {{ passwordSaving() ? 'Saving...' : (u.hasPassword ? 'Update Password' : 'Set Password') }}
+          </button>
+        </div>
+      </form>
     </div>
 
     <div class="info-card">

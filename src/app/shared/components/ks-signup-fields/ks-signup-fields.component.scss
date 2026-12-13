@@ -72,6 +72,12 @@
   @media (max-width: 359px) {
     grid-template-columns: 1fr;
   }
+
+  &.password-grid {
+    @media (max-width: 540px) {
+      grid-template-columns: 1fr;
+    }
+  }
 }
 
 .input-group {
@@ -247,5 +253,15 @@
   .text-input,
   .phone-input-box {
     transition: none;
+  }
+}
+
+:host ::ng-deep .ks-pw-wrap {
+  width: 100%;
+  display: flex;
+
+  .p-password-input {
+    width: 100%;
+    padding-right: 38px;
   }
 }

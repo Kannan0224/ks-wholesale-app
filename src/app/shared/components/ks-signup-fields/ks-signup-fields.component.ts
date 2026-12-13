@@ -2,8 +2,10 @@ import { CommonModule } from '@angular/common';
 import { Component, ElementRef, EventEmitter, Input, Output, QueryList, ViewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
+import { PasswordModule } from 'primeng/password';
 import { TextareaModule } from 'primeng/textarea';
 import {
+  isValidEmail,
   isValidIndianPhone,
   SignupFieldErrors,
   SignupFieldKey,
@@ -16,7 +18,7 @@ import {
 @Component({
   selector: 'app-ks-signup-fields',
   standalone: true,
-  imports: [CommonModule, FormsModule, InputTextModule, TextareaModule],
+  imports: [CommonModule, FormsModule, InputTextModule, PasswordModule, TextareaModule],
   templateUrl: './ks-signup-fields.component.html',
   styleUrl: './ks-signup-fields.component.scss',
 })
@@ -35,6 +37,10 @@ export class KsSignupFieldsComponent {
     return isValidIndianPhone(this.fields.phone);
   }
 
+  get isValidEmailFormat(): boolean {
+    return isValidEmail(this.fields.email);
+  }
+
   onFieldInput(key: SignupFieldKey): void {
     this.fieldsChange.emit(this.fields);
     if (this.fieldErrors[key]) {
@@ -46,6 +52,16 @@ export class KsSignupFieldsComponent {
       } else if (this.submitted) {
         this.fieldErrors = { ...this.fieldErrors, [key]: err };
       }
+    }
+    if (key === 'password' && this.fieldErrors.confirmPassword) {
+      const confirmErr = validateSignupField('confirmPassword', this.fields);
+      const next = { ...this.fieldErrors };
+      if (!confirmErr) {
+        delete next.confirmPassword;
+      } else {
+        next.confirmPassword = confirmErr;
+      }
+      this.fieldErrors = next;
     }
   }
 
@@ -74,7 +90,9 @@ export class KsSignupFieldsComponent {
       const target = this.fieldControls?.find(
         (ref) => ref.nativeElement.getAttribute('data-field-key') === result.firstInvalidKey
       );
-      target?.nativeElement.focus();
+      const el = target?.nativeElement;
+      const focusEl = el?.tagName === 'P-PASSWORD' ? el.querySelector<HTMLElement>('input') : el;
+      focusEl?.focus();
     }
 
     return result;

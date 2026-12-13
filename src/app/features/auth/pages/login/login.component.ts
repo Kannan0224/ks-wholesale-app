@@ -2,6 +2,8 @@ import { Component, OnDestroy, OnInit, computed, signal, viewChild } from '@angu
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { InputTextModule } from 'primeng/inputtext';
+import { PasswordModule } from 'primeng/password';
 import { TagModule } from 'primeng/tag';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { sanitizeReturnUrl } from '../../../../core/utils/security.util';
@@ -21,6 +23,8 @@ import { KsSignupFieldsComponent } from '../../../../shared/components/ks-signup
     CommonModule,
     FormsModule,
     RouterModule,
+    InputTextModule,
+    PasswordModule,
     TagModule,
     KsOtpInputComponent,
     KsSignupFieldsComponent,
@@ -32,20 +36,29 @@ export class LoginComponent implements OnInit, OnDestroy {
   private readonly signupFieldsRef = viewChild<KsSignupFieldsComponent>('signupFormFields');
 
   mode = signal<'login' | 'signup'>('login');
+  loginMethod = signal<'password' | 'otp'>('password');
+  forgotMode = signal<boolean>(false);
 
   phone = '';
+  identifier = '';
+  loginPassword = '';
+  resetNewPassword = '';
+
   signupFields: SignupFormFields = {
     name: '',
+    email: '',
     phone: '',
+    password: '',
+    confirmPassword: '',
     address: '',
     country: 'India',
     state: '',
     city: '',
     pincode: '',
-    email: '',
   };
 
   otpSent = signal<boolean>(false);
+  maskedEmail = signal<string | null>(null);
   otpValue = signal<string>('');
   isLoading = signal<boolean>(false);
   errorMsg = signal<string | null>(null);
@@ -88,10 +101,44 @@ export class LoginComponent implements OnInit, OnDestroy {
       this.phone = this.signupFields.phone;
     }
     this.mode.set(next);
+    this.forgotMode.set(false);
     this.otpSent.set(false);
+    this.maskedEmail.set(null);
     this.otpValue.set('');
     this.errorMsg.set(null);
     this.signupFieldsRef()?.resetValidation();
+    this.clearResendTimer();
+  }
+
+  switchLoginMethod(next: 'password' | 'otp'): void {
+    this.loginMethod.set(next);
+    this.forgotMode.set(false);
+    this.otpSent.set(false);
+    this.maskedEmail.set(null);
+    this.otpValue.set('');
+    this.errorMsg.set(null);
+    this.clearResendTimer();
+  }
+
+  openForgotPassword(): void {
+    const trimmed = this.identifier.trim();
+    if (trimmed && !trimmed.includes('@') && isValidIndianPhone(trimmed)) {
+      this.phone = cleanIndianPhone(trimmed);
+    }
+    this.forgotMode.set(true);
+    this.otpSent.set(false);
+    this.maskedEmail.set(null);
+    this.otpValue.set('');
+    this.resetNewPassword = '';
+    this.errorMsg.set(null);
+  }
+
+  backToPasswordLogin(): void {
+    this.forgotMode.set(false);
+    this.otpSent.set(false);
+    this.maskedEmail.set(null);
+    this.otpValue.set('');
+    this.errorMsg.set(null);
     this.clearResendTimer();
   }
 
@@ -122,6 +169,9 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   sendOtp(): void {
+    let purpose: 'signup' | 'login' | 'reset' = 'login';
+    let email: string | undefined;
+
     if (this.mode() === 'signup') {
       const result = this.signupFieldsRef()?.validateAndFocusFirst();
       if (result?.firstError) {
@@ -129,25 +179,64 @@ export class LoginComponent implements OnInit, OnDestroy {
         return;
       }
       this.phone = this.signupFields.phone;
-    } else if (!isValidIndianPhone(this.phone)) {
-      this.errorMsg.set('Enter a valid 10-digit Indian mobile number.');
-      return;
+      purpose = 'signup';
+      email = this.signupFields.email.trim().toLowerCase();
+    } else if (this.forgotMode()) {
+      if (!isValidIndianPhone(this.phone)) {
+        this.errorMsg.set('Enter your registered 10-digit mobile number.');
+        return;
+      }
+      purpose = 'reset';
+    } else {
+      if (this.loginMethod() === 'password') {
+        this.submitPasswordLogin();
+        return;
+      }
+      if (!isValidIndianPhone(this.phone)) {
+        this.errorMsg.set('Enter a valid 10-digit Indian mobile number.');
+        return;
+      }
+      purpose = 'login';
     }
 
     this.errorMsg.set(null);
     this.isLoading.set(true);
     const cleaned = cleanIndianPhone(this.activePhone);
 
-    this.authService.sendOtp(cleaned).subscribe({
-      next: () => {
+    this.authService.sendOtp(cleaned, { email, purpose }).subscribe({
+      next: (res) => {
         this.isLoading.set(false);
         this.otpValue.set('');
+        this.maskedEmail.set(res.maskedEmail ?? null);
         this.otpSent.set(true);
         this.startResendCooldown();
       },
       error: (err) => {
         this.isLoading.set(false);
-        this.errorMsg.set(err?.error?.error || 'Could not send OTP. Check API connection.');
+        this.errorMsg.set(err?.error?.error || 'Could not send OTP to Gmail. Check API connection.');
+      },
+    });
+  }
+
+  submitPasswordLogin(): void {
+    const ident = this.identifier.trim();
+    if (!ident) {
+      this.errorMsg.set('Enter your registered mobile number or Gmail address.');
+      return;
+    }
+    if (!this.loginPassword) {
+      this.errorMsg.set('Enter your password.');
+      return;
+    }
+
+    this.errorMsg.set(null);
+    this.isLoading.set(true);
+
+    this.authService.loginWithPassword(ident, this.loginPassword).subscribe({
+      next: () => this.onAuthSuccess(),
+      error: (err) => {
+        this.isLoading.set(false);
+        this.errorMsg.set(err?.error?.error || 'Invalid mobile/email or password.');
       },
     });
   }
@@ -161,7 +250,9 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   onOtpComplete(otp: string): void {
     this.otpValue.set(otp);
-    this.submitAuth();
+    if (!this.forgotMode()) {
+      this.submitAuth();
+    }
   }
 
   submitAuth(): void {
@@ -169,6 +260,23 @@ export class LoginComponent implements OnInit, OnDestroy {
     const otp = this.otpValue();
     if (otp.length !== 6) {
       this.errorMsg.set('Enter the 6-digit verification code.');
+      return;
+    }
+
+    if (this.forgotMode()) {
+      if (this.resetNewPassword.trim().length < 8) {
+        this.errorMsg.set('Enter a new password of at least 8 characters.');
+        return;
+      }
+      this.isLoading.set(true);
+      this.errorMsg.set(null);
+      this.authService.resetPassword(cleaned, otp, this.resetNewPassword).subscribe({
+        next: () => this.onAuthSuccess(),
+        error: (err) => {
+          this.isLoading.set(false);
+          this.errorMsg.set(err?.error?.error || 'Could not reset password.');
+        },
+      });
       return;
     }
 
@@ -192,7 +300,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       next: () => this.onAuthSuccess(),
       error: (err) => {
         this.isLoading.set(false);
-        this.errorMsg.set(err?.error?.error || 'Invalid phone or OTP.');
+        this.errorMsg.set(err?.error?.error || 'Invalid mobile number or OTP.');
       },
     });
   }
@@ -210,6 +318,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   resetPhone(): void {
     this.otpSent.set(false);
+    this.maskedEmail.set(null);
     this.otpValue.set('');
     this.errorMsg.set(null);
     this.clearResendTimer();

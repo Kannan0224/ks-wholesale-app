@@ -6,6 +6,8 @@ export interface User {
   name: string;
   phone: string;
   email?: string;
+  emailVerified?: boolean;
+  hasPassword?: boolean;
   role: UserRole;
   accountType: AccountType;
   merchantId?: string;
@@ -32,7 +34,8 @@ export interface MerchantSummary {
 export interface SignupRequest {
   name: string;
   phone: string;
-  email?: string;
+  email: string;
+  password: string;
   address?: string;
   city?: string;
   state?: string;

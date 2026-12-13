@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { PasswordModule } from 'primeng/password';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
@@ -25,6 +26,7 @@ import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
     CheckboxModule,
     DialogModule,
     InputTextModule,
+    PasswordModule,
     SelectButtonModule,
     TagModule,
     TextareaModule,
@@ -61,6 +63,12 @@ export class AccountComponent implements OnInit {
   isLoading = signal<boolean>(true);
   whatsappAlerts = signal<boolean>(true);
   selectedLang = signal<'en' | 'ta'>('en');
+  currentPasswordInput = '';
+  newPasswordInput = '';
+  confirmPasswordInput = '';
+  passwordSaving = signal<boolean>(false);
+  passwordError = signal<string | null>(null);
+  passwordSuccess = signal<string | null>(null);
   readonly languageOptions: { label: string; value: 'en' | 'ta' }[] = [
     { label: 'English', value: 'en' },
     { label: 'தமிழ்', value: 'ta' },
@@ -243,6 +251,44 @@ export class AccountComponent implements OnInit {
   setLang(lang: 'en' | 'ta'): void {
     this.selectedLang.set(lang);
     this.dataService.updateProfile({ language: lang }).subscribe();
+  }
+
+  savePassword(): void {
+    const u = this.user();
+    if (!u) return;
+    this.passwordError.set(null);
+    this.passwordSuccess.set(null);
+
+    if (u.hasPassword && !this.currentPasswordInput) {
+      this.passwordError.set('Please enter your current password.');
+      return;
+    }
+    if (this.newPasswordInput.length < 8) {
+      this.passwordError.set('New password must be at least 8 characters.');
+      return;
+    }
+    if (this.newPasswordInput !== this.confirmPasswordInput) {
+      this.passwordError.set('New password and confirmation do not match.');
+      return;
+    }
+
+    this.passwordSaving.set(true);
+    this.dataService.changePassword(this.currentPasswordInput, this.newPasswordInput).subscribe({
+      next: () => {
+        this.passwordSaving.set(false);
+        this.currentPasswordInput = '';
+        this.newPasswordInput = '';
+        this.confirmPasswordInput = '';
+        this.passwordSuccess.set(u.hasPassword ? 'Password updated successfully.' : 'Password created successfully.');
+        this.dataService.getCurrentUser().subscribe({
+          next: (updated) => this.user.set(updated),
+        });
+      },
+      error: (err) => {
+        this.passwordSaving.set(false);
+        this.passwordError.set(err?.error?.error || 'Failed to update password.');
+      },
+    });
   }
 
   logout(): void {

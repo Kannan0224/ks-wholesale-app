@@ -53,8 +53,8 @@
   </div>
 
   <div class="products-container">
-    <div *ngIf="loading()" class="products-grid">
-      <app-ks-skeleton type="card" [count]="6"></app-ks-skeleton>
+    <div *ngIf="loading()" class="products-grid" aria-busy="true" aria-label="Loading products">
+      <app-ks-skeleton type="card" [count]="8"></app-ks-skeleton>
     </div>
 
     <div *ngIf="!loading() && products().length > 0" class="products-grid">

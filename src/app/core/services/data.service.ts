@@ -28,9 +28,15 @@ export interface PlaceOrderOptions {
 
 export abstract class DataService {
   // Auth
-  abstract sendOtp(phone: string): Observable<{ sent: boolean; expiresIn: number; devOtp?: string }>;
+  abstract sendOtp(
+    phone: string,
+    options?: { email?: string; purpose?: 'signup' | 'login' | 'reset' }
+  ): Observable<{ sent: boolean; expiresIn: number; delivery?: string; maskedEmail?: string }>;
   abstract signup(payload: SignupRequest): Observable<LoginResponse>;
   abstract loginWithOtp(phone: string, otp: string): Observable<LoginResponse>;
+  abstract loginWithPassword(identifier: string, password: string): Observable<LoginResponse>;
+  abstract resetPassword(phone: string, otp: string, newPassword: string): Observable<LoginResponse>;
+  abstract changePassword(currentPassword: string, newPassword: string): Observable<{ updated: boolean }>;
   abstract getCurrentUser(): Observable<User>;
   abstract updateProfile(patch: Partial<Pick<User, 'name' | 'city' | 'language' | 'whatsappAlerts'>>): Observable<User>;
 

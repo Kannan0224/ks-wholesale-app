@@ -615,3 +615,62 @@
     }
   }
 }
+
+.password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+
+  .password-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+  }
+
+  .field-col {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ks-text-primary);
+    }
+  }
+
+  .pwd-msg {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+
+    &.error {
+      color: var(--ks-error);
+    }
+
+    &.success {
+      color: var(--ks-success);
+    }
+  }
+
+  .pwd-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .btn-save-addr {
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: none;
+    background: var(--ks-primary);
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}
