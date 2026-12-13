@@ -11,6 +11,7 @@ import { CommonModule } from '@angular/common';
 export class KsOtpInputComponent implements AfterViewInit, OnChanges {
   @Input() length: number = 6;
   @Input() prefillValue: string = '';
+  @Input() disabled: boolean = false;
   @Output() otpComplete = new EventEmitter<string>();
   @Output() otpChange = new EventEmitter<string>();
 
@@ -74,6 +75,7 @@ export class KsOtpInputComponent implements AfterViewInit, OnChanges {
   }
 
   onInput(event: Event, index: number): void {
+    if (this.disabled) return;
     const target = event.target as HTMLInputElement;
     const prev = this.digits[index] ?? '';
     const val = target.value.replace(/\D/g, '');

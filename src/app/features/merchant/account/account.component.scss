@@ -622,6 +622,21 @@
   gap: 12px;
   margin-top: 12px;
 
+  .pwd-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    &:disabled {
+      opacity: 0.78;
+      cursor: not-allowed;
+    }
+  }
+
   .password-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

@@ -97,6 +97,7 @@
         <button
           type="button"
           role="tab"
+          [disabled]="isLoading()"
           [attr.aria-selected]="mode() === 'login'"
           [class.active]="mode() === 'login'"
           (click)="switchMode('login')">
@@ -105,6 +106,7 @@
         <button
           type="button"
           role="tab"
+          [disabled]="isLoading()"
           [attr.aria-selected]="mode() === 'signup'"
           [class.active]="mode() === 'signup'"
           (click)="switchMode('signup')">
@@ -117,11 +119,13 @@
         <span>{{ err }}</span>
       </div>
 
-      <form (ngSubmit)="otpSent() ? submitAuth() : sendOtp()" class="auth-form" novalidate>
+      <form (ngSubmit)="otpSent() ? submitAuth() : sendOtp()" class="auth-form" [attr.aria-busy]="isLoading()" novalidate>
+        <fieldset class="auth-form-fieldset" [disabled]="isLoading()">
         <ng-container *ngIf="mode() === 'signup' && !otpSent()">
           <app-ks-signup-fields
             #signupFormFields
             [fields]="signupFields"
+            [disabled]="isLoading()"
             (fieldsChange)="onSignupFieldsChange()"
             idPrefix="modal">
           </app-ks-signup-fields>
@@ -190,6 +194,7 @@
               placeholder="Enter your password"
               [toggleMask]="true"
               [feedback]="false"
+              [disabled]="isLoading()"
               autocomplete="current-password"
               styleClass="modal-pw-wrap"
               inputStyleClass="modal-text-input">
@@ -250,6 +255,7 @@
 
           <div class="otp-box-wrap">
             <app-ks-otp-input
+              [disabled]="isLoading()"
               (otpChange)="otpValue.set($event)"
               (otpComplete)="onOtpComplete($event)">
             </app-ks-otp-input>
@@ -264,6 +270,7 @@
               placeholder="Min. 8 characters"
               [toggleMask]="true"
               [feedback]="true"
+              [disabled]="isLoading()"
               autocomplete="new-password"
               styleClass="modal-pw-wrap"
               inputStyleClass="modal-text-input">
@@ -286,6 +293,7 @@
             </button>
           </div>
         </div>
+        </fieldset>
       </form>
 
       <p class="legal-footnote" *ngIf="!otpSent()">

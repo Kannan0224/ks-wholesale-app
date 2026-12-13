@@ -8,6 +8,7 @@
     [attr.maxlength]="i === 0 ? length : 1"
     class="otp-cell"
     [class.filled]="digit !== ''"
+    [disabled]="disabled"
     [value]="digit"
     (input)="onInput($event, i)"
     (keydown)="onKeyDown($event, i)"

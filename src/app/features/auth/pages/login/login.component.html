@@ -135,6 +135,7 @@
             <button
               type="button"
               role="tab"
+              [disabled]="isLoading()"
               [attr.aria-selected]="mode() === 'login'"
               [class.active]="mode() === 'login'"
               (click)="switchMode('login')">
@@ -143,6 +144,7 @@
             <button
               type="button"
               role="tab"
+              [disabled]="isLoading()"
               [attr.aria-selected]="mode() === 'signup'"
               [class.active]="mode() === 'signup'"
               (click)="switchMode('signup')">
@@ -174,13 +176,15 @@
           <span>{{ err }}</span>
         </div>
 
-        <form (ngSubmit)="otpSent() ? submitAuth() : sendOtp()" class="login-form" novalidate>
+        <form (ngSubmit)="otpSent() ? submitAuth() : sendOtp()" class="login-form" [attr.aria-busy]="isLoading()" novalidate>
+          <fieldset class="auth-form-fieldset" [disabled]="isLoading()">
           <!-- Create Account Identity + Password + Address Sections -->
           <ng-container *ngIf="mode() === 'signup' && !otpSent()">
             <div class="step-fade-in">
               <app-ks-signup-fields
                 #signupFormFields
                 [fields]="signupFields"
+                [disabled]="isLoading()"
                 (fieldsChange)="onSignupFieldsChange()"
                 idPrefix="page">
               </app-ks-signup-fields>
@@ -255,6 +259,7 @@
                 placeholder="Enter your password"
                 [toggleMask]="true"
                 [feedback]="false"
+                [disabled]="isLoading()"
                 autocomplete="current-password"
                 styleClass="page-pw-wrap"
                 inputStyleClass="page-text-input">
@@ -321,6 +326,7 @@
 
             <div class="otp-box-wrap">
               <app-ks-otp-input
+                [disabled]="isLoading()"
                 (otpChange)="otpValue.set($event)"
                 (otpComplete)="onOtpComplete($event)">
               </app-ks-otp-input>
@@ -335,6 +341,7 @@
                 placeholder="Min. 8 characters"
                 [toggleMask]="true"
                 [feedback]="true"
+                [disabled]="isLoading()"
                 autocomplete="new-password"
                 styleClass="page-pw-wrap"
                 inputStyleClass="page-text-input">
@@ -360,6 +367,7 @@
               </button>
             </div>
           </div>
+          </fieldset>
         </form>
 
         <div class="trust-footer" *ngIf="!isAdminSignIn(); else adminFooter">

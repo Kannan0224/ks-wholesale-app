@@ -257,7 +257,8 @@
         </p-tag>
       </div>
 
-      <form (ngSubmit)="savePassword()" class="password-form">
+      <form (ngSubmit)="savePassword()" class="password-form" [attr.aria-busy]="passwordSaving()">
+        <fieldset class="pwd-fieldset" [disabled]="passwordSaving()">
         <div class="password-grid">
           <div class="field-col" *ngIf="u.hasPassword">
             <label for="accCurrentPass">Current Password</label>
@@ -267,6 +268,7 @@
               [(ngModel)]="currentPasswordInput"
               [feedback]="false"
               [toggleMask]="true"
+              [disabled]="passwordSaving()"
               [fluid]="true"
               placeholder="Enter current password"
               autocomplete="current-password">
@@ -280,6 +282,7 @@
               [(ngModel)]="newPasswordInput"
               [feedback]="true"
               [toggleMask]="true"
+              [disabled]="passwordSaving()"
               [fluid]="true"
               placeholder="Min 8 characters"
               autocomplete="new-password">
@@ -293,6 +296,7 @@
               [(ngModel)]="confirmPasswordInput"
               [feedback]="false"
               [toggleMask]="true"
+              [disabled]="passwordSaving()"
               [fluid]="true"
               placeholder="Re-enter password"
               autocomplete="new-password">
@@ -308,6 +312,7 @@
             {{ passwordSaving() ? 'Saving...' : (u.hasPassword ? 'Update Password' : 'Set Password') }}
           </button>
         </div>
+        </fieldset>
       </form>
     </div>
 

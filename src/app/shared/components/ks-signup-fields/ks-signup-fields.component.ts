@@ -25,6 +25,7 @@ import {
 export class KsSignupFieldsComponent {
   @Input({ required: true }) fields!: SignupFormFields;
   @Input() idPrefix = 'signup';
+  @Input() disabled = false;
   @Output() fieldsChange = new EventEmitter<SignupFormFields>();
 
   @ViewChildren('fieldControl') private fieldControls?: QueryList<ElementRef<HTMLElement>>;

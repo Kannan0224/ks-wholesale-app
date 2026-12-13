@@ -33,6 +33,14 @@
     background-color: var(--ks-primary-light);
   }
 
+  &:disabled {
+    background: #f1f5f9;
+    color: #64748b;
+    border-color: #e2e8f0;
+    cursor: not-allowed;
+    opacity: 0.78;
+  }
+
   @media (max-width: 400px) {
     width: 40px;
     height: 48px;

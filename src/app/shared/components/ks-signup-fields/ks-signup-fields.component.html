@@ -1,5 +1,5 @@
-<div class="signup-sections">
-  <fieldset class="form-section">
+<div class="signup-sections" [class.is-disabled]="disabled">
+  <fieldset class="form-section" [disabled]="disabled">
     <legend class="section-legend">
       <span class="step-badge" aria-hidden="true">1</span>
       <span>Account &amp; Contact</span>
@@ -111,6 +111,7 @@
             placeholder="Min. 8 characters"
             [toggleMask]="true"
             [feedback]="true"
+            [disabled]="disabled"
             autocomplete="new-password"
             styleClass="ks-pw-wrap"
             inputStyleClass="text-input">
@@ -134,6 +135,7 @@
             placeholder="Re-enter password"
             [toggleMask]="true"
             [feedback]="false"
+            [disabled]="disabled"
             autocomplete="new-password"
             styleClass="ks-pw-wrap"
             inputStyleClass="text-input">
@@ -147,7 +149,7 @@
     </div>
   </fieldset>
 
-  <fieldset class="form-section address-section">
+  <fieldset class="form-section address-section" [disabled]="disabled">
     <legend class="section-legend">
       <span class="step-badge" aria-hidden="true">2</span>
       <span>Delivery Address</span>

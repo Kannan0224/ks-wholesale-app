@@ -141,6 +141,14 @@
     }
   }
 
+  &:disabled {
+    background: #f1f5f9;
+    color: #64748b;
+    border-color: #e2e8f0;
+    cursor: not-allowed;
+    opacity: 0.85;
+  }
+
   @media (pointer: coarse) {
     min-height: 48px;
   }
@@ -222,6 +230,35 @@
     color: #10b981;
     font-size: 17px;
     flex-shrink: 0;
+  }
+}
+
+.signup-sections.is-disabled {
+  .phone-input-box {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    cursor: not-allowed;
+    opacity: 0.85;
+
+    .mobile-input {
+      color: #64748b;
+      cursor: not-allowed;
+    }
+  }
+
+  .textarea-input {
+    resize: none;
+  }
+
+  :host ::ng-deep .ks-pw-wrap {
+    cursor: not-allowed;
+
+    .p-password-input:disabled {
+      background: #f1f5f9;
+      color: #64748b;
+      border-color: #e2e8f0;
+      cursor: not-allowed;
+    }
   }
 }
 
