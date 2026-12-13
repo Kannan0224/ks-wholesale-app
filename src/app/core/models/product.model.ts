@@ -1,5 +1,7 @@
 export type DiscountType = 'none' | 'percent' | 'flat';
 export type LabelColor = 'saffron' | 'emerald' | 'crimson' | 'navy' | 'purple';
+export type OfferScope = 'global_user' | 'global_merchant' | 'specific_merchant' | 'specific_user';
+export type OfferPricingMode = 'fixed_price' | 'percent' | 'flat';
 
 export interface Category {
   id: string;
@@ -54,6 +56,9 @@ export interface Product {
   description?: string;
   gstSlab: number;
   hsn?: string;
+  baseSellingPrice?: number;
+  appliedOfferScope?: OfferScope;
+  isSpecialOffer?: boolean;
   isFavourite?: boolean;
   netWeight?: number;
   moq?: number;

@@ -42,3 +42,10 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Environment configs (do not store in git)
+.env
+.env.*
+/src/environments/environment.ts
+/src/environments/environment.*.ts
+!/src/environments/environment.example.ts

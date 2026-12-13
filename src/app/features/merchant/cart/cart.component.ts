@@ -2,18 +2,36 @@ import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { Subscription, of, switchMap } from 'rxjs';
+import { CheckboxModule } from 'primeng/checkbox';
+import { InputTextModule } from 'primeng/inputtext';
+import { RadioButtonModule } from 'primeng/radiobutton';
+import { TagModule } from 'primeng/tag';
+import { TextareaModule } from 'primeng/textarea';
 import { DataService } from '../../../core/services/data.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthModalService } from '../../../core/auth/auth-modal.service';
 import { Cart, CartItem } from '../../../core/models/cart.model';
 import { Product } from '../../../core/models/product.model';
+import { UserAddress } from '../../../core/models/user.model';
 import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
+import { KsQuantityStepperComponent } from '../../../shared/components/ks-quantity-stepper/ks-quantity-stepper.component';
 
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, IndianCurrencyPipe],
+  imports: [
+    CommonModule,
+    RouterModule,
+    FormsModule,
+    CheckboxModule,
+    InputTextModule,
+    RadioButtonModule,
+    TagModule,
+    TextareaModule,
+    IndianCurrencyPipe,
+    KsQuantityStepperComponent,
+  ],
   templateUrl: './cart.component.html',
   styleUrl: './cart.component.scss',
 })
@@ -25,16 +43,59 @@ export class CartComponent implements OnInit, OnDestroy {
   errorMessage = signal<string | null>(null);
   toastMessage = signal<string | null>(null);
 
-  paymentMode = signal<'upi' | 'cod'>('upi');
+  paymentMode = signal<'upi' | 'cod' | 'debt'>('cod');
   dispatchSlot = signal<'morning' | 'afternoon'>('morning');
   featuredStaples = signal<Product[]>([]);
 
+  merchantSummary = computed(() => this.authService.merchantSummary());
+  canPayViaCredit = computed(() => {
+    const m = this.merchantSummary();
+    const c = this.cart();
+    if (!this.authService.isMerchant() || !m || m.status !== 'active' || !c) return false;
+    return c.total <= m.availableCredit;
+  });
+
+  savedAddresses = signal<UserAddress[]>([]);
+  addressesLoading = signal<boolean>(false);
+  selectedAddressId = signal<string>('new');
+  saveNewAddress = true;
+  newAddressLabel = 'Home';
+  deliveryRecipient = '';
+  deliveryPhone = '';
   deliveryAddressLine = '';
   deliveryCity = '';
+  deliveryState = 'Tamil Nadu';
+  deliveryCountry = 'India';
   deliveryPincode = '';
+  brokenImageIds = signal<Set<string>>(new Set());
 
   private sub?: Subscription;
   private toastTimer?: ReturnType<typeof setTimeout>;
+  private redirectTimer?: ReturnType<typeof setTimeout>;
+
+  markImageBroken(id: string): void {
+    const next = new Set(this.brokenImageIds());
+    next.add(id);
+    this.brokenImageIds.set(next);
+  }
+
+  isImageBroken(id: string): boolean {
+    return this.brokenImageIds().has(id);
+  }
+
+  itemMrpTotal(item: CartItem): number {
+    return Math.round((item.mrp || item.rate) * item.qty * 100) / 100;
+  }
+
+  itemSavings(item: CartItem): number {
+    const diff = (item.mrp || item.rate) - item.rate;
+    return diff > 0 ? Math.round(diff * item.qty * 100) / 100 : 0;
+  }
+
+  itemDiscountPct(item: CartItem): number {
+    if (!item.mrp || item.mrp <= item.rate) return 0;
+    return Math.round(((item.mrp - item.rate) / item.mrp) * 100);
+  }
 
   totalSavings = computed(() => {
     const c = this.cart();
@@ -73,9 +134,12 @@ export class CartComponent implements OnInit, OnDestroy {
       this.isLoading.set(false);
     });
 
-    const user = this.authService.currentUser();
-    if (user?.city) {
-      this.deliveryCity = user.city;
+    this.prefillAddressFromUser();
+    if (this.authService.isAuthenticated()) {
+      this.loadSavedAddresses();
+    }
+    if (this.authService.isMerchant()) {
+      this.syncMerchantProfileAndRates();
     }
 
     this.dataService.getFeaturedProducts().subscribe({
@@ -83,17 +147,80 @@ export class CartComponent implements OnInit, OnDestroy {
     });
   }
 
+  private prefillAddressFromUser(): void {
+    const user = this.authService.currentUser();
+    if (user?.name && !this.deliveryRecipient) this.deliveryRecipient = user.name;
+    if (user?.phone && !this.deliveryPhone) this.deliveryPhone = user.phone;
+    if (user?.address && !this.deliveryAddressLine) this.deliveryAddressLine = user.address;
+    if (user?.city && !this.deliveryCity) this.deliveryCity = user.city;
+    if (user?.state) this.deliveryState = user.state;
+    if (user?.country) this.deliveryCountry = user.country;
+    if (user?.pincode && !this.deliveryPincode) this.deliveryPincode = user.pincode;
+  }
+
+  loadSavedAddresses(): void {
+    this.addressesLoading.set(true);
+    this.dataService.getAddresses().subscribe({
+      next: (items) => {
+        this.savedAddresses.set(items);
+        if (items.length > 0) {
+          const def = items.find((a) => a.isDefault) ?? items[0];
+          this.selectedAddressId.set(def.id);
+        } else {
+          this.selectedAddressId.set('new');
+        }
+        this.addressesLoading.set(false);
+      },
+      error: () => {
+        this.addressesLoading.set(false);
+      },
+    });
+  }
+
+  private syncMerchantProfileAndRates(): void {
+    this.dataService.getMerchantProfile().subscribe({
+      error: () => {},
+    });
+    const currentCart = this.cart();
+    if (currentCart && currentCart.items.length > 0) {
+      this.dataService.getProducts({ pageSize: 100 }).subscribe({
+        next: (res) => {
+          const byId = new Map(res.items.map((p) => [p.id, p]));
+          for (const item of currentCart.items) {
+            const p = byId.get(item.productId);
+            if (p && p.sellingPrice !== item.rate) {
+              this.dataService.removeFromCart(item.productId).subscribe(() => {
+                this.dataService
+                  .addToCart({
+                    ...item,
+                    rate: p.sellingPrice,
+                    lineTotal: Math.round(item.qty * p.sellingPrice * 100) / 100,
+                    tierLabel: p.labelText || (p.isSpecialOffer ? 'Merchant Rate' : item.tierLabel),
+                  })
+                  .subscribe();
+              });
+            }
+          }
+        },
+      });
+    }
+  }
+
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    if (this.redirectTimer) clearTimeout(this.redirectTimer);
   }
 
   updateQty(item: CartItem, delta: number): void {
-    const newQty = item.qty + delta;
-    if (newQty <= 0) {
+    this.setQty(item, item.qty + delta);
+  }
+
+  setQty(item: CartItem, qty: number): void {
+    if (qty <= 0) {
       this.removeItem(item.productId);
-    } else {
-      this.dataService.updateCartItem(item.productId, newQty).subscribe();
+    } else if (qty !== item.qty) {
+      this.dataService.updateCartItem(item.productId, qty).subscribe();
     }
   }
 
@@ -145,8 +272,11 @@ export class CartComponent implements OnInit, OnDestroy {
       this.authModal.open({
         message: 'Sign in or create an account in 1 step to place your order.',
         onSuccess: () => {
-          const cur = this.authService.currentUser();
-          if (cur?.city) this.deliveryCity = cur.city;
+          this.prefillAddressFromUser();
+          this.loadSavedAddresses();
+          if (this.authService.isMerchant()) {
+            this.syncMerchantProfileAndRates();
+          }
           this.showToast('Signed in! Review your delivery details and place order.');
         },
       });
@@ -154,32 +284,80 @@ export class CartComponent implements OnInit, OnDestroy {
     }
 
     const user = this.authService.currentUser();
-    this.errorMessage.set(null);
-    this.isPlacingOrder.set(true);
     const slotText =
       this.dispatchSlot() === 'morning'
         ? 'Morning Delivery (06:00 AM - 09:00 AM)'
         : 'Afternoon Delivery (01:00 PM - 04:00 PM)';
 
-    this.dataService
-      .placeOrder({
-        paymentMode: this.paymentMode(),
-        dispatchSlot: slotText,
-        deliveryAddress: {
-          recipientName: user?.name || 'Customer',
-          phone: user?.phone || '9876543210',
-          addressLine: this.deliveryAddressLine.trim() || 'Primary Delivery Address',
-          city: this.deliveryCity.trim() || 'Madurai',
-          pincode: this.deliveryPincode.trim() || '625001',
-        },
-      })
+    const activePaymentMode: 'upi' | 'cod' | 'debt' =
+      this.paymentMode() === 'upi'
+        ? 'cod'
+        : this.paymentMode() === 'debt' && !this.authService.isMerchant()
+          ? 'cod'
+          : this.paymentMode();
+
+    const selectedId = this.selectedAddressId();
+    const chosenSaved = selectedId !== 'new' ? this.savedAddresses().find((a) => a.id === selectedId) : undefined;
+
+    if (!chosenSaved) {
+      const line = this.deliveryAddressLine.trim();
+      const city = this.deliveryCity.trim();
+      const pin = this.deliveryPincode.trim();
+      if (!line || !city || pin.length < 4) {
+        this.errorMessage.set('Please enter a complete delivery street address, city, and valid pincode.');
+        return;
+      }
+    }
+
+    this.errorMessage.set(null);
+    this.isPlacingOrder.set(true);
+
+    const recipientName = chosenSaved?.recipientName || this.deliveryRecipient.trim() || user?.name || 'Customer';
+    const phone = chosenSaved?.phone || this.deliveryPhone.trim() || user?.phone || '9876543210';
+    const addressLine = chosenSaved?.addressLine || this.deliveryAddressLine.trim();
+    const city = chosenSaved?.city || this.deliveryCity.trim();
+    const pincode = chosenSaved?.pincode || this.deliveryPincode.trim();
+
+    const shouldSaveNew = !chosenSaved && this.saveNewAddress && this.savedAddresses().length < 10;
+    const ensureAddress$ = shouldSaveNew
+      ? this.dataService.createAddress({
+          label: this.newAddressLabel.trim() || 'Home',
+          recipientName,
+          phone,
+          addressLine,
+          city,
+          state: this.deliveryState.trim(),
+          country: this.deliveryCountry.trim() || 'India',
+          pincode,
+          isDefault: this.savedAddresses().length === 0,
+        })
+      : of(chosenSaved ?? null);
+
+    ensureAddress$
+      .pipe(
+        switchMap((resolvedAddr) =>
+          this.dataService.placeOrder({
+            addressId: resolvedAddr?.id,
+            paymentMode: activePaymentMode,
+            dispatchSlot: slotText,
+            deliveryAddress: {
+              recipientName: resolvedAddr?.recipientName || recipientName,
+              phone: resolvedAddr?.phone || phone,
+              addressLine: resolvedAddr?.addressLine || addressLine,
+              city: resolvedAddr?.city || city,
+              pincode: resolvedAddr?.pincode || pincode,
+            },
+          })
+        )
+      )
       .subscribe({
         next: (order) => {
           this.isPlacingOrder.set(false);
           this.orderPlacedSuccess.set(order.orderNo);
-          setTimeout(() => {
+          if (this.redirectTimer) clearTimeout(this.redirectTimer);
+          this.redirectTimer = setTimeout(() => {
             this.router.navigate(['/orders']);
-          }, 1500);
+          }, 1800);
         },
         error: (err) => {
           this.isPlacingOrder.set(false);

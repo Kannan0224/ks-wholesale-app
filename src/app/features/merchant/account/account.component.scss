@@ -343,3 +343,275 @@
     }
   }
 }
+
+.section-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+
+  h3 {
+    margin: 0 0 4px;
+  }
+
+  .section-sub {
+    font-size: 12px;
+    color: var(--ks-text-secondary);
+  }
+}
+
+.btn-add-address {
+  background: var(--ks-primary);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--ks-radius-md);
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.empty-addresses {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: var(--ks-text-secondary);
+  font-size: 13px;
+}
+
+.saved-addresses-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+
+  @media (min-width: 640px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.address-card {
+  border: 1.5px solid var(--ks-border);
+  border-radius: 12px;
+  padding: 14px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &.is-default {
+    border-color: var(--ks-primary);
+    background: #f8fbff;
+  }
+}
+
+.addr-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  .addr-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .addr-title {
+    font-size: 14px;
+    color: var(--ks-text-primary);
+  }
+
+  .addr-card-actions {
+    display: flex;
+    gap: 4px;
+  }
+}
+
+.addr-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--ks-border);
+  background: #ffffff;
+  color: var(--ks-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+
+  &:hover {
+    border-color: var(--ks-primary);
+    color: var(--ks-primary);
+  }
+
+  &.danger:hover {
+    border-color: var(--ks-error);
+    color: var(--ks-error);
+    background: #fef2f2;
+  }
+}
+
+.addr-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+
+  .addr-contact {
+    font-weight: 700;
+    color: var(--ks-text-primary);
+  }
+
+  .addr-street {
+    margin: 0;
+    color: var(--ks-text-secondary);
+    line-height: 1.45;
+  }
+
+  .addr-geo {
+    font-size: 12px;
+    color: var(--ks-text-muted);
+  }
+}
+
+.addr-card-foot {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.btn-set-default {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--ks-primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.addr-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .addr-presets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .preset-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--ks-border);
+    background: #f8fafc;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ks-text-secondary);
+    cursor: pointer;
+
+    &.active {
+      background: var(--ks-primary);
+      border-color: var(--ks-primary);
+      color: #ffffff;
+    }
+  }
+
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+
+    @media (max-width: 480px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .field-col {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ks-text-primary);
+    }
+
+    input,
+    textarea {
+      width: 100%;
+    }
+  }
+
+  .default-chk-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ks-text-primary);
+    cursor: pointer;
+  }
+
+  .dialog-err {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ks-error);
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .btn-cancel {
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--ks-border);
+    background: #ffffff;
+    color: var(--ks-text-secondary);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-save-addr {
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: none;
+    background: var(--ks-primary);
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}

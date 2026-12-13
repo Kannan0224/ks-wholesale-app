@@ -1,8 +1,13 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { TagModule } from 'primeng/tag';
 
 import { ShopService } from '../../services/shop.service';
 import { DataService } from '../../../../core/services/data.service';
@@ -15,7 +20,18 @@ import { KsSkeletonComponent } from '../../../../shared/components/ks-skeleton/k
 @Component({
   selector: 'app-shop-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, KsProductCardComponent, KsSkeletonComponent],
+  imports: [
+    CommonModule,
+    RouterModule,
+    FormsModule,
+    IconFieldModule,
+    InputIconModule,
+    InputTextModule,
+    SelectModule,
+    TagModule,
+    KsProductCardComponent,
+    KsSkeletonComponent,
+  ],
   templateUrl: './shop-list.component.html',
   styleUrl: './shop-list.component.scss',
 })
@@ -23,6 +39,12 @@ export class ShopListComponent implements OnInit, OnDestroy {
   searchQuery = '';
   selectedCategory = 'All Items';
   sortBy: 'popular' | 'price-asc' | 'price-desc' | 'discount' = 'popular';
+  readonly sortOptions = [
+    { label: 'Featured & Latest', value: 'popular' },
+    { label: 'Price: Low to High', value: 'price-asc' },
+    { label: 'Price: High to Low', value: 'price-desc' },
+    { label: 'Highest Discount %', value: 'discount' },
+  ];
   loading = signal<boolean>(false);
   products = signal<Product[]>([]);
   totalCount = signal<number>(0);
@@ -32,6 +54,7 @@ export class ShopListComponent implements OnInit, OnDestroy {
 
   cartQuantities = signal<{ [productId: string]: number }>({});
   private cartSub?: Subscription;
+  private initialized = false;
 
   categories = signal<Category[]>([{ id: 'all', slug: 'all', label: 'All Items', sortOrder: 0 }]);
 
@@ -42,9 +65,17 @@ export class ShopListComponent implements OnInit, OnDestroy {
     private authModal: AuthModalService,
     private route: ActivatedRoute,
     private router: Router
-  ) {}
+  ) {
+    effect(() => {
+      this.authService.currentUser();
+      if (this.initialized) {
+        this.loadProducts();
+      }
+    });
+  }
 
   ngOnInit(): void {
+    this.initialized = true;
     this.dataService.getCategories().subscribe({
       next: (items) => {
         this.categories.set([{ id: 'all', slug: 'all', label: 'All Items', sortOrder: 0 }, ...items]);

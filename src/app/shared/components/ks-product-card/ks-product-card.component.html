@@ -23,6 +23,12 @@
       {{ product.labelText }}
     </span>
 
+    <span
+      *ngIf="product.isSpecialOffer && !product.labelText"
+      class="promo-label-badge label-emerald">
+      {{ product.appliedOfferScope === 'specific_user' ? 'Special For You' : 'Merchant Rate' }}
+    </span>
+
     <button
       type="button"
       class="fav-btn"
@@ -33,19 +39,27 @@
     </button>
 
     <div class="badge-overlay">
-      <span *ngIf="product.inStock" class="ks-badge-stock-in">
-        <i class="pi pi-check-circle"></i> In Stock
-      </span>
-      <span *ngIf="!product.inStock" class="ks-badge-stock-out">
-        <i class="pi pi-times-circle"></i> Out of Stock
-      </span>
+      <p-tag
+        *ngIf="product.inStock"
+        severity="success"
+        [rounded]="true"
+        icon="pi pi-check-circle"
+        value="In Stock">
+      </p-tag>
+      <p-tag
+        *ngIf="!product.inStock"
+        severity="danger"
+        [rounded]="true"
+        icon="pi pi-times-circle"
+        value="Out of Stock">
+      </p-tag>
     </div>
   </div>
 
   <div class="card-body">
     <div class="sku-row">
       <span class="sku-tag">{{ product.brand || product.category }}</span>
-      <span class="case-tag">{{ product.packUnit }}</span>
+      <p-tag severity="secondary" [rounded]="true" [value]="product.packUnit" styleClass="case-ptag"></p-tag>
     </div>
 
     <a [routerLink]="['/shop/product', product.id]" class="product-title-link">
@@ -69,6 +83,7 @@
             [min]="0"
             [step]="1"
             [compact]="true"
+            [itemName]="product.nameEn"
             (valueChange)="onStepperChange($event)">
           </app-ks-quantity-stepper>
         </div>

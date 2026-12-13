@@ -8,17 +8,36 @@ export interface User {
   email?: string;
   role: UserRole;
   accountType: AccountType;
+  merchantId?: string;
+  address?: string;
   city?: string;
+  state?: string;
+  country?: string;
+  pincode?: string;
   language: 'en' | 'ta';
   whatsappAlerts: boolean;
   createdAt?: string;
+}
+
+export interface MerchantSummary {
+  id: string;
+  businessName: string;
+  ownerName: string;
+  creditLimit: number;
+  outstandingDebt: number;
+  availableCredit: number;
+  status: 'active' | 'suspended';
 }
 
 export interface SignupRequest {
   name: string;
   phone: string;
   email?: string;
+  address?: string;
   city?: string;
+  state?: string;
+  country?: string;
+  pincode?: string;
   otp: string;
 }
 
@@ -30,4 +49,33 @@ export interface LoginRequest {
 export interface LoginResponse {
   user: User;
   token: string;
+  merchant?: MerchantSummary;
+}
+
+export interface UserAddress {
+  id: string;
+  userId: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  addressLine: string;
+  city: string;
+  state?: string;
+  country?: string;
+  pincode: string;
+  isDefault: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UserAddressInput {
+  label?: string;
+  recipientName?: string;
+  phone?: string;
+  addressLine: string;
+  city: string;
+  state?: string;
+  country?: string;
+  pincode: string;
+  isDefault?: boolean;
 }

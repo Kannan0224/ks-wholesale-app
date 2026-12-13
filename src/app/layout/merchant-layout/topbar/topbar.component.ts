@@ -1,19 +1,17 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
-import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthModalService } from '../../../core/auth/auth-modal.service';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss',
 })
 export class TopbarComponent {
-  searchQuery = '';
   showUserMenu = false;
   currentLang: 'en' | 'ta' = 'en';
 
@@ -22,8 +20,7 @@ export class TopbarComponent {
 
   constructor(
     public authService: AuthService,
-    private authModal: AuthModalService,
-    private router: Router
+    private authModal: AuthModalService
   ) {}
 
   openLoginModal(): void {
@@ -32,12 +29,6 @@ export class TopbarComponent {
 
   toggleLang(): void {
     this.currentLang = this.currentLang === 'en' ? 'ta' : 'en';
-  }
-
-  onSearch(): void {
-    this.router.navigate(['/shop'], {
-      queryParams: this.searchQuery.trim() ? { q: this.searchQuery.trim() } : {},
-    });
   }
 
   onLogout(): void {

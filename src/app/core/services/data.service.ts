@@ -4,19 +4,25 @@ import {
   AdminOverview,
   AdminProductInput,
   CreateMerchantInput,
+  CreateOfferInput,
   MerchantAccount,
   MerchantFilter,
   MerchantLedgerEntry,
+  MerchantProfileResponse,
+  OfferFilter,
   RecordLedgerInput,
+  SpecialOffer,
+  UpdateOfferInput,
 } from '../models/admin.model';
 import { Cart, CartItem } from '../models/cart.model';
 import { DeliveryAddress, Order, OrderFilter, OrderPage, OrderStatus } from '../models/order.model';
 import { Category, Product, ProductFilter, ProductPage } from '../models/product.model';
-import { LoginResponse, SignupRequest, User } from '../models/user.model';
+import { LoginResponse, SignupRequest, User, UserAddress, UserAddressInput } from '../models/user.model';
 
 export interface PlaceOrderOptions {
+  addressId?: string;
   deliveryAddress: DeliveryAddress;
-  paymentMode: 'upi' | 'cod';
+  paymentMode: 'upi' | 'cod' | 'debt';
   dispatchSlot: string;
 }
 
@@ -27,6 +33,13 @@ export abstract class DataService {
   abstract loginWithOtp(phone: string, otp: string): Observable<LoginResponse>;
   abstract getCurrentUser(): Observable<User>;
   abstract updateProfile(patch: Partial<Pick<User, 'name' | 'city' | 'language' | 'whatsappAlerts'>>): Observable<User>;
+
+  // Saved Delivery Addresses (JWT protected)
+  abstract getAddresses(): Observable<UserAddress[]>;
+  abstract createAddress(input: UserAddressInput): Observable<UserAddress>;
+  abstract updateAddress(id: string, patch: Partial<UserAddressInput>): Observable<UserAddress>;
+  abstract setDefaultAddress(id: string): Observable<UserAddress>;
+  abstract deleteAddress(id: string): Observable<void>;
 
   // Public Catalog
   abstract getCategories(): Observable<Category[]>;
@@ -72,4 +85,12 @@ export abstract class DataService {
     merchantId: string,
     entry: RecordLedgerInput
   ): Observable<{ merchant: MerchantAccount; entry: MerchantLedgerEntry }>;
+
+  // Merchant Self-Service & Admin Scoped Special Offers
+  abstract getMerchantProfile(): Observable<MerchantProfileResponse>;
+  abstract getAdminUsers(search?: string): Observable<User[]>;
+  abstract getSpecialOffers(filter?: OfferFilter): Observable<{ items: SpecialOffer[]; total: number }>;
+  abstract upsertSpecialOffer(input: CreateOfferInput): Observable<SpecialOffer>;
+  abstract updateSpecialOffer(id: string, patch: UpdateOfferInput): Observable<SpecialOffer>;
+  abstract deleteSpecialOffer(id: string): Observable<void>;
 }

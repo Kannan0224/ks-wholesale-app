@@ -1,75 +1,125 @@
 .stepper-wrap {
   display: inline-flex;
   align-items: center;
-  background: #ffffff;
-  border: 1px solid var(--ks-border);
+  justify-content: space-between;
+  background: var(--ks-primary);
+  color: #ffffff;
+  border: 1px solid var(--ks-primary);
   border-radius: var(--ks-radius-full);
-  box-shadow: 0 1px 2px rgba(15, 76, 129, 0.05);
-  overflow: hidden;
-  height: 38px;
+  box-shadow: 0 2px 6px rgba(26, 109, 244, 0.24);
+  height: 36px;
+  padding: 2px;
+  gap: 2px;
   user-select: none;
+  transition: box-shadow 0.15s ease, background-color 0.15s ease;
+
+  &:has(:focus-visible) {
+    box-shadow: 0 0 0 3px rgba(26, 109, 244, 0.28);
+  }
 
   &.compact {
-    height: 32px;
+    height: 30px;
+    padding: 2px;
+    gap: 0;
+    box-shadow: 0 1px 4px rgba(26, 109, 244, 0.22);
 
     .step-btn {
-      width: 32px;
-      height: 32px;
-      font-size: 11px;
+      width: 26px;
+      height: 26px;
+      min-width: 26px;
+      min-height: 26px;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -7px -5px;
+      }
+
+      i {
+        font-size: 10.5px;
+      }
+    }
+
+    .input-wrap {
+      padding: 0 1px;
     }
 
     .qty-input {
-      width: 36px;
+      width: 26px;
       font-size: 13px;
     }
   }
 }
 
 .step-btn {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
+  min-width: 24px;
+  min-height: 24px;
   background: transparent;
   border: none;
-  color: var(--ks-primary);
+  border-radius: var(--ks-radius-full);
+  color: #ffffff;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px -4px;
+    }
+  }
 
   &:hover:not(:disabled) {
-    background-color: var(--ks-primary-light);
-    color: var(--ks-primary-dark);
+    background-color: rgba(255, 255, 255, 0.18);
+  }
+
+  &:active:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.26);
+    transform: scale(0.94);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -2px;
   }
 
   &:disabled {
-    color: var(--ks-text-muted);
+    color: rgba(255, 255, 255, 0.45);
     cursor: not-allowed;
-    opacity: 0.5;
   }
 
   i {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
+    line-height: 1;
   }
 }
 
 .input-wrap {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  padding: 0 4px;
+  padding: 0 2px;
 }
 
 .qty-input {
-  width: 44px;
+  width: 34px;
   text-align: center;
   border: none;
+  border-radius: var(--ks-radius-full);
   background: transparent;
   font-family: inherit;
   font-size: 14px;
-  font-weight: 700;
-  color: var(--ks-text-primary);
+  font-weight: 800;
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  padding: 2px 0;
   -moz-appearance: textfield;
 
   &::-webkit-outer-spin-button,
@@ -78,13 +128,23 @@
     margin: 0;
   }
 
-  &:focus {
-    outline: none;
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -1px;
+    background-color: rgba(255, 255, 255, 0.14);
   }
 }
 
 .unit-text {
   font-size: 11px;
-  color: var(--ks-text-secondary);
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
   margin-right: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepper-wrap,
+  .step-btn {
+    transition: none;
+  }
 }

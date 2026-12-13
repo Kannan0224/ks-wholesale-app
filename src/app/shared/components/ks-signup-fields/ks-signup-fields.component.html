@@ -1,0 +1,219 @@
+<div class="signup-sections">
+  <fieldset class="form-section">
+    <legend class="section-legend">
+      <span class="step-badge" aria-hidden="true">1</span>
+      <span>Account &amp; Contact</span>
+    </legend>
+
+    <div class="section-fields">
+      <div class="input-group" [class.has-error]="!!fieldErrors.name">
+        <label [for]="idPrefix + '-name'">Full Name <span class="req-mark" aria-hidden="true">*</span></label>
+        <input
+          #fieldControl
+          data-field-key="name"
+          pInputText
+          [id]="idPrefix + '-name'"
+          type="text"
+          [(ngModel)]="fields.name"
+          (ngModelChange)="onFieldInput('name')"
+          (blur)="onFieldBlur('name')"
+          [name]="idPrefix + 'Name'"
+          placeholder="e.g. Kavitha Sundar"
+          autocomplete="name"
+          enterkeyhint="next"
+          minlength="4"
+          class="text-input"
+          [attr.aria-invalid]="fieldErrors.name ? 'true' : null"
+          [attr.aria-describedby]="fieldErrors.name ? idPrefix + '-name-err' : null"
+          required />
+        <p *ngIf="fieldErrors.name" [id]="idPrefix + '-name-err'" class="field-error" role="alert">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ fieldErrors.name }}</span>
+        </p>
+      </div>
+
+      <div class="input-group" [class.has-error]="!!fieldErrors.phone">
+        <label [for]="idPrefix + '-phone'">Mobile Number <span class="req-mark" aria-hidden="true">*</span></label>
+        <div class="phone-input-box" [class.valid]="isValidPhone" [class.invalid]="!!fieldErrors.phone">
+          <span class="prefix" aria-hidden="true">+91</span>
+          <input
+            #fieldControl
+            data-field-key="phone"
+            [id]="idPrefix + '-phone'"
+            type="tel"
+            inputmode="numeric"
+            maxlength="10"
+            [(ngModel)]="fields.phone"
+            (ngModelChange)="onFieldInput('phone')"
+            (blur)="onFieldBlur('phone')"
+            [name]="idPrefix + 'Phone'"
+            placeholder="10-digit mobile number"
+            class="mobile-input"
+            autocomplete="tel"
+            enterkeyhint="next"
+            [attr.aria-invalid]="fieldErrors.phone ? 'true' : null"
+            [attr.aria-describedby]="fieldErrors.phone ? idPrefix + '-phone-err' : idPrefix + '-phone-help'"
+            required />
+          <i *ngIf="isValidPhone" class="pi pi-check-circle check-icon" aria-hidden="true"></i>
+        </div>
+        <p *ngIf="fieldErrors.phone; else phoneHelp" [id]="idPrefix + '-phone-err'" class="field-error" role="alert">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ fieldErrors.phone }}</span>
+        </p>
+        <ng-template #phoneHelp>
+          <p [id]="idPrefix + '-phone-help'" class="field-hint">
+            We&apos;ll send a 6-digit OTP to verify this number.
+          </p>
+        </ng-template>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="form-section address-section">
+    <legend class="section-legend">
+      <span class="step-badge" aria-hidden="true">2</span>
+      <span>Delivery Address</span>
+    </legend>
+
+    <div class="section-fields">
+      <div class="input-group" [class.has-error]="!!fieldErrors.address">
+        <label [for]="idPrefix + '-address'">Street / Door No. &amp; Landmark <span class="req-mark" aria-hidden="true">*</span></label>
+        <textarea
+          #fieldControl
+          data-field-key="address"
+          pTextarea
+          [autoResize]="true"
+          [id]="idPrefix + '-address'"
+          rows="2"
+          [(ngModel)]="fields.address"
+          (ngModelChange)="onFieldInput('address')"
+          (blur)="onFieldBlur('address')"
+          [name]="idPrefix + 'Address'"
+          placeholder="Door No., Street, Area / Landmark"
+          autocomplete="street-address"
+          enterkeyhint="next"
+          class="text-input textarea-input"
+          [attr.aria-invalid]="fieldErrors.address ? 'true' : null"
+          [attr.aria-describedby]="fieldErrors.address ? idPrefix + '-address-err' : null"
+          required></textarea>
+        <p *ngIf="fieldErrors.address" [id]="idPrefix + '-address-err'" class="field-error" role="alert">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ fieldErrors.address }}</span>
+        </p>
+      </div>
+
+      <div class="location-grid">
+        <div class="input-group" [class.has-error]="!!fieldErrors.pincode">
+          <label [for]="idPrefix + '-pincode'">Pincode <span class="req-mark" aria-hidden="true">*</span></label>
+          <input
+            #fieldControl
+            data-field-key="pincode"
+            pInputText
+            [id]="idPrefix + '-pincode'"
+            type="text"
+            inputmode="numeric"
+            maxlength="10"
+            [(ngModel)]="fields.pincode"
+            (ngModelChange)="onFieldInput('pincode')"
+            (blur)="onFieldBlur('pincode')"
+            [name]="idPrefix + 'Pincode'"
+            placeholder="e.g. 625001"
+            autocomplete="postal-code"
+            enterkeyhint="next"
+            class="text-input"
+            [attr.aria-invalid]="fieldErrors.pincode ? 'true' : null"
+            [attr.aria-describedby]="fieldErrors.pincode ? idPrefix + '-pincode-err' : null"
+            required />
+          <p *ngIf="fieldErrors.pincode" [id]="idPrefix + '-pincode-err'" class="field-error" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>{{ fieldErrors.pincode }}</span>
+          </p>
+        </div>
+
+        <div class="input-group" [class.has-error]="!!fieldErrors.city">
+          <label [for]="idPrefix + '-city'">City / Town <span class="req-mark" aria-hidden="true">*</span></label>
+          <input
+            #fieldControl
+            data-field-key="city"
+            pInputText
+            [id]="idPrefix + '-city'"
+            type="text"
+            [(ngModel)]="fields.city"
+            (ngModelChange)="onFieldInput('city')"
+            (blur)="onFieldBlur('city')"
+            [name]="idPrefix + 'City'"
+            placeholder="e.g. Madurai"
+            autocomplete="address-level2"
+            enterkeyhint="next"
+            class="text-input"
+            [attr.aria-invalid]="fieldErrors.city ? 'true' : null"
+            [attr.aria-describedby]="fieldErrors.city ? idPrefix + '-city-err' : null"
+            required />
+          <p *ngIf="fieldErrors.city" [id]="idPrefix + '-city-err'" class="field-error" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>{{ fieldErrors.city }}</span>
+          </p>
+        </div>
+
+        <div class="input-group" [class.has-error]="!!fieldErrors.state">
+          <label [for]="idPrefix + '-state'">State <span class="req-mark" aria-hidden="true">*</span></label>
+          <input
+            #fieldControl
+            data-field-key="state"
+            pInputText
+            [id]="idPrefix + '-state'"
+            type="text"
+            [(ngModel)]="fields.state"
+            (ngModelChange)="onFieldInput('state')"
+            (blur)="onFieldBlur('state')"
+            [name]="idPrefix + 'State'"
+            placeholder="e.g. Tamil Nadu"
+            autocomplete="address-level1"
+            enterkeyhint="next"
+            class="text-input"
+            [attr.aria-invalid]="fieldErrors.state ? 'true' : null"
+            [attr.aria-describedby]="fieldErrors.state ? idPrefix + '-state-err' : null"
+            required />
+          <p *ngIf="fieldErrors.state" [id]="idPrefix + '-state-err'" class="field-error" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>{{ fieldErrors.state }}</span>
+          </p>
+        </div>
+
+        <div class="input-group" [class.has-error]="!!fieldErrors.country">
+          <label [for]="idPrefix + '-country'">Country <span class="req-mark" aria-hidden="true">*</span></label>
+          <input
+            #fieldControl
+            data-field-key="country"
+            pInputText
+            [id]="idPrefix + '-country'"
+            type="text"
+            [attr.list]="idPrefix + '-country-list'"
+            [(ngModel)]="fields.country"
+            (ngModelChange)="onFieldInput('country')"
+            (blur)="onFieldBlur('country')"
+            [name]="idPrefix + 'Country'"
+            placeholder="India"
+            autocomplete="country-name"
+            enterkeyhint="done"
+            class="text-input"
+            [attr.aria-invalid]="fieldErrors.country ? 'true' : null"
+            [attr.aria-describedby]="fieldErrors.country ? idPrefix + '-country-err' : null"
+            required />
+          <datalist [id]="idPrefix + '-country-list'">
+            <option value="India"></option>
+            <option value="United Arab Emirates"></option>
+            <option value="Singapore"></option>
+            <option value="Malaysia"></option>
+            <option value="United States"></option>
+            <option value="United Kingdom"></option>
+          </datalist>
+          <p *ngIf="fieldErrors.country" [id]="idPrefix + '-country-err'" class="field-error" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>{{ fieldErrors.country }}</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </fieldset>
+</div>

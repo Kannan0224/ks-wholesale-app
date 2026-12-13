@@ -1,31 +1,59 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { TagModule } from 'primeng/tag';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { sanitizeReturnUrl } from '../../../../core/utils/security.util';
+import {
+  buildSignupRequest,
+  cleanIndianPhone,
+  isValidIndianPhone,
+  SignupFormFields,
+} from '../../../../core/utils/auth-form.util';
 import { KsOtpInputComponent } from '../../../../shared/components/ks-otp-input/ks-otp-input.component';
+import { KsSignupFieldsComponent } from '../../../../shared/components/ks-signup-fields/ks-signup-fields.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, KsOtpInputComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    TagModule,
+    KsOtpInputComponent,
+    KsSignupFieldsComponent,
+  ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, OnDestroy {
+  private readonly signupFieldsRef = viewChild<KsSignupFieldsComponent>('signupFormFields');
+
   mode = signal<'login' | 'signup'>('login');
 
-  name = '';
   phone = '';
-  city = '';
-  email = '';
+  signupFields: SignupFormFields = {
+    name: '',
+    phone: '',
+    address: '',
+    country: 'India',
+    state: '',
+    city: '',
+    pincode: '',
+    email: '',
+  };
 
   otpSent = signal<boolean>(false);
   otpValue = signal<string>('');
-  devOtpHint = signal<string | null>(null);
   isLoading = signal<boolean>(false);
   errorMsg = signal<string | null>(null);
-  returnUrl = '/shop';
+  resendCooldown = signal<number>(0);
+  returnUrl = signal<string>('/shop');
+  isAdminSignIn = computed(() => this.returnUrl().startsWith('/admin'));
+
+  private resendTimerId: ReturnType<typeof setInterval> | null = null;
 
   constructor(
     private authService: AuthService,
@@ -40,47 +68,82 @@ export class LoginComponent implements OnInit {
     }
     this.route.queryParams.subscribe((params) => {
       if (params['returnUrl']) {
-        this.returnUrl = params['returnUrl'];
+        this.returnUrl.set(sanitizeReturnUrl(params['returnUrl']));
       }
-      if (params['mode'] === 'signup') {
+      if (params['mode'] === 'signup' && !this.isAdminSignIn()) {
         this.mode.set('signup');
       }
     });
   }
 
+  ngOnDestroy(): void {
+    this.clearResendTimer();
+  }
+
   switchMode(next: 'login' | 'signup'): void {
+    const prevMode = this.mode();
+    if (prevMode === 'login' && next === 'signup' && this.phone.trim()) {
+      this.signupFields.phone = this.phone;
+    } else if (prevMode === 'signup' && next === 'login' && this.signupFields.phone.trim()) {
+      this.phone = this.signupFields.phone;
+    }
     this.mode.set(next);
     this.otpSent.set(false);
     this.otpValue.set('');
-    this.devOtpHint.set(null);
     this.errorMsg.set(null);
+    this.signupFieldsRef()?.resetValidation();
+    this.clearResendTimer();
+  }
+
+  get activePhone(): string {
+    return this.mode() === 'signup' ? this.signupFields.phone : this.phone;
   }
 
   get isValidPhone(): boolean {
-    const cleaned = this.phone.replace(/\D/g, '').slice(-10);
-    return /^[6-9]\d{9}$/.test(cleaned);
+    return isValidIndianPhone(this.activePhone);
+  }
+
+  onSignupFieldsChange(): void {
+    if (this.errorMsg()) {
+      this.errorMsg.set(null);
+    }
+  }
+
+  onLoginPhoneInput(): void {
+    if (this.errorMsg()) {
+      this.errorMsg.set(null);
+    }
+  }
+
+  switchToCustomerLogin(): void {
+    this.returnUrl.set('/shop');
+    this.mode.set('login');
+    this.errorMsg.set(null);
   }
 
   sendOtp(): void {
-    if (!this.isValidPhone) {
+    if (this.mode() === 'signup') {
+      const result = this.signupFieldsRef()?.validateAndFocusFirst();
+      if (result?.firstError) {
+        this.errorMsg.set(result.firstError);
+        return;
+      }
+      this.phone = this.signupFields.phone;
+    } else if (!isValidIndianPhone(this.phone)) {
       this.errorMsg.set('Enter a valid 10-digit Indian mobile number.');
-      return;
-    }
-    if (this.mode() === 'signup' && this.name.trim().length < 2) {
-      this.errorMsg.set('Please enter your full name to create an account.');
       return;
     }
 
     this.errorMsg.set(null);
     this.isLoading.set(true);
-    const cleaned = this.phone.replace(/\D/g, '').slice(-10);
+    const cleaned = cleanIndianPhone(this.activePhone);
 
     this.authService.sendOtp(cleaned).subscribe({
-      next: (res) => {
+      next: () => {
         this.isLoading.set(false);
+        this.otpValue.set('');
         this.otpSent.set(true);
-        this.devOtpHint.set(res.devOtp || null);
-        this.otpValue.set(res.devOtp || '');
+        this.startResendCooldown();
       },
       error: (err) => {
         this.isLoading.set(false);
@@ -89,13 +152,20 @@ export class LoginComponent implements OnInit {
     });
   }
 
+  resendOtp(): void {
+    if (this.resendCooldown() > 0 || this.isLoading()) {
+      return;
+    }
+    this.sendOtp();
+  }
+
   onOtpComplete(otp: string): void {
     this.otpValue.set(otp);
     this.submitAuth();
   }
 
   submitAuth(): void {
-    const cleaned = this.phone.replace(/\D/g, '').slice(-10);
+    const cleaned = cleanIndianPhone(this.phone);
     const otp = this.otpValue();
     if (otp.length !== 6) {
       this.errorMsg.set('Enter the 6-digit verification code.');
@@ -107,13 +177,7 @@ export class LoginComponent implements OnInit {
 
     if (this.mode() === 'signup') {
       this.authService
-        .signup({
-          name: this.name.trim(),
-          phone: cleaned,
-          city: this.city.trim(),
-          email: this.email.trim() || undefined,
-          otp,
-        })
+        .signup(buildSignupRequest(this.signupFields, otp))
         .subscribe({
           next: () => this.onAuthSuccess(),
           error: (err) => {
@@ -135,33 +199,40 @@ export class LoginComponent implements OnInit {
 
   private onAuthSuccess(): void {
     this.isLoading.set(false);
-    if (this.authService.isAdmin() && !this.returnUrl.startsWith('/admin')) {
+    this.clearResendTimer();
+    const target = sanitizeReturnUrl(this.returnUrl(), '/shop');
+    if (this.authService.isAdmin() && !target.startsWith('/admin')) {
       this.router.navigateByUrl('/admin/dashboard');
       return;
     }
-    this.router.navigateByUrl(this.returnUrl || '/home');
-  }
-
-  fillDemoUser(): void {
-    this.switchMode('login');
-    this.phone = '9876543210';
-    this.otpSent.set(true);
-    this.otpValue.set('123456');
-    this.devOtpHint.set('123456');
-  }
-
-  fillDemoAdmin(): void {
-    this.switchMode('login');
-    this.phone = '9999999999';
-    this.otpSent.set(true);
-    this.otpValue.set('999999');
-    this.devOtpHint.set('999999');
+    this.router.navigateByUrl(target);
   }
 
   resetPhone(): void {
     this.otpSent.set(false);
     this.otpValue.set('');
-    this.devOtpHint.set(null);
     this.errorMsg.set(null);
+    this.clearResendTimer();
+  }
+
+  private startResendCooldown(): void {
+    this.clearResendTimer();
+    this.resendCooldown.set(30);
+    this.resendTimerId = setInterval(() => {
+      const next = this.resendCooldown() - 1;
+      if (next <= 0) {
+        this.clearResendTimer();
+      } else {
+        this.resendCooldown.set(next);
+      }
+    }, 1000);
+  }
+
+  private clearResendTimer(): void {
+    if (this.resendTimerId) {
+      clearInterval(this.resendTimerId);
+      this.resendTimerId = null;
+    }
+    this.resendCooldown.set(0);
   }
 }

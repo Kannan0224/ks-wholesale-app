@@ -1,6 +1,6 @@
-import { Product, DiscountType, LabelColor } from './product.model';
+import { Product, DiscountType, LabelColor, OfferScope, OfferPricingMode } from './product.model';
 import { Order, OrderItem, OrderStatus } from './order.model';
-import { AccountType } from './user.model';
+import { AccountType, MerchantSummary } from './user.model';
 
 export type MerchantStatus = 'active' | 'suspended';
 export type LedgerEntryType = 'opening' | 'debt' | 'payment';
@@ -97,4 +97,58 @@ export interface AdminCreateOrderInput {
 export interface MerchantFilter {
   search?: string;
   status?: 'all' | 'active' | 'suspended';
+}
+
+export interface SpecialOffer {
+  id: string;
+  productId: string;
+  productName?: string;
+  scope: OfferScope;
+  targetId?: string;
+  targetLabel?: string;
+  pricingMode: OfferPricingMode;
+  value: number;
+  minQty: number;
+  labelText?: string;
+  labelColor?: LabelColor;
+  active: boolean;
+  startsAt?: string;
+  endsAt?: string;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OfferFilter {
+  scope?: 'all' | OfferScope;
+  productId?: string;
+  targetId?: string;
+  activeOnly?: boolean;
+  search?: string;
+}
+
+export interface CreateOfferInput {
+  productId: string;
+  scope: OfferScope;
+  targetId?: string;
+  pricingMode: OfferPricingMode;
+  value: number;
+  minQty?: number;
+  labelText?: string;
+  labelColor?: LabelColor;
+  active?: boolean;
+}
+
+export interface UpdateOfferInput {
+  pricingMode?: OfferPricingMode;
+  value?: number;
+  minQty?: number;
+  labelText?: string;
+  labelColor?: LabelColor;
+  active?: boolean;
+}
+
+export interface MerchantProfileResponse {
+  merchant: MerchantSummary;
+  ledger: MerchantLedgerEntry[];
 }

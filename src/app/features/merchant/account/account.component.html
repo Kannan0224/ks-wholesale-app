@@ -13,9 +13,11 @@
         <div class="store-header-text">
           <div class="name-row">
             <h2>{{ u.name }}</h2>
-            <span class="verified-badge"><i class="pi pi-check-circle"></i> Active Member</span>
+            <p-tag severity="success" [rounded]="true" icon="pi pi-check-circle" value="Active Member"></p-tag>
           </div>
-          <span class="category">{{ u.role === 'admin' ? 'Store Administrator' : 'Registered Customer' }}</span>
+          <span class="category">
+            {{ u.role === 'admin' ? 'Store Administrator' : (u.accountType === 'merchant' ? 'Wholesale Merchant Account' : 'Registered Customer') }}
+          </span>
         </div>
       </div>
 
@@ -29,7 +31,7 @@
           <strong>+91 {{ u.phone }}</strong>
         </div>
         <div class="detail-item">
-          <span class="label">City</span>
+          <span class="label">Primary City</span>
           <strong>{{ u.city || 'Madurai' }}</strong>
         </div>
         <div class="detail-item">
@@ -42,6 +44,200 @@
     </div>
 
     <div class="info-card">
+      <div class="section-top-row">
+        <div>
+          <h3>Saved Delivery Addresses</h3>
+          <span class="section-sub">Manage your home, shop, and warehouse delivery locations (up to 10)</span>
+        </div>
+        <button
+          type="button"
+          class="btn-add-address"
+          [disabled]="savedAddresses().length >= 10"
+          (click)="openAddAddress()">
+          <i class="pi pi-plus"></i> Add Address
+        </button>
+      </div>
+
+      <div *ngIf="!addressesLoading() && savedAddresses().length === 0" class="empty-addresses">
+        <i class="pi pi-map-marker"></i>
+        <span>No saved addresses yet. Add a delivery address for faster checkout.</span>
+      </div>
+
+      <div class="saved-addresses-grid" *ngIf="savedAddresses().length > 0">
+        <div
+          class="address-card"
+          *ngFor="let addr of savedAddresses()"
+          [class.is-default]="addr.isDefault">
+          <div class="addr-card-head">
+            <div class="addr-badges">
+              <strong class="addr-title">{{ addr.label }}</strong>
+              <p-tag *ngIf="addr.isDefault" severity="info" [rounded]="true" value="Default"></p-tag>
+            </div>
+            <div class="addr-card-actions">
+              <button
+                type="button"
+                class="addr-icon-btn"
+                title="Edit address"
+                aria-label="Edit address"
+                (click)="openEditAddress(addr)">
+                <i class="pi pi-pencil"></i>
+              </button>
+              <button
+                type="button"
+                class="addr-icon-btn danger"
+                title="Delete address"
+                aria-label="Delete address"
+                (click)="removeAddress(addr)">
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="addr-card-body">
+            <span class="addr-contact">{{ addr.recipientName }} • +91 {{ addr.phone }}</span>
+            <p class="addr-street">{{ addr.addressLine }}</p>
+            <span class="addr-geo">
+              {{ addr.city }}<ng-container *ngIf="addr.state">, {{ addr.state }}</ng-container> - {{ addr.pincode }}
+              <ng-container *ngIf="addr.country"> ({{ addr.country }})</ng-container>
+            </span>
+          </div>
+
+          <div class="addr-card-foot" *ngIf="!addr.isDefault">
+            <button type="button" class="btn-set-default" (click)="makeDefaultAddress(addr)">
+              <i class="pi pi-check-circle"></i> Set as Default
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p-dialog
+      [header]="editingAddressId() ? 'Edit Delivery Address' : 'Add New Delivery Address'"
+      [visible]="addressDialogOpen()"
+      (visibleChange)="addressDialogOpen.set($event)"
+      [modal]="true"
+      [draggable]="false"
+      [style]="{ width: 'min(520px, 94vw)' }">
+      <div class="addr-dialog-form">
+        <div class="addr-presets">
+          <button
+            type="button"
+            *ngFor="let preset of labelPresets"
+            class="preset-chip"
+            [class.active]="addressForm.label === preset"
+            (click)="addressForm.label = preset">
+            {{ preset }}
+          </button>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field-col">
+            <label for="addrLabel">Label</label>
+            <input pInputText id="addrLabel" type="text" [(ngModel)]="addressForm.label" placeholder="Home / Shop" />
+          </div>
+          <div class="field-col">
+            <label for="addrPhone">Contact Mobile</label>
+            <input pInputText id="addrPhone" type="tel" maxlength="10" inputmode="numeric" [(ngModel)]="addressForm.phone" placeholder="10-digit mobile" />
+          </div>
+        </div>
+
+        <div class="field-col">
+          <label for="addrRecipient">Recipient Name</label>
+          <input pInputText id="addrRecipient" type="text" [(ngModel)]="addressForm.recipientName" placeholder="Recipient or Shop Name" />
+        </div>
+
+        <div class="field-col">
+          <label for="addrLine">Street / Door No. &amp; Landmark *</label>
+          <textarea
+            pTextarea
+            id="addrLine"
+            rows="2"
+            [autoResize]="true"
+            [(ngModel)]="addressForm.addressLine"
+            placeholder="Door no, street name, landmark"></textarea>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field-col">
+            <label for="addrCity">City *</label>
+            <input pInputText id="addrCity" type="text" [(ngModel)]="addressForm.city" placeholder="City" />
+          </div>
+          <div class="field-col">
+            <label for="addrPincode">Pincode *</label>
+            <input pInputText id="addrPincode" type="text" maxlength="6" inputmode="numeric" [(ngModel)]="addressForm.pincode" placeholder="6-digit pincode" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field-col">
+            <label for="addrState">State</label>
+            <input pInputText id="addrState" type="text" [(ngModel)]="addressForm.state" placeholder="State" />
+          </div>
+          <div class="field-col">
+            <label for="addrCountry">Country</label>
+            <input pInputText id="addrCountry" type="text" [(ngModel)]="addressForm.country" placeholder="Country" />
+          </div>
+        </div>
+
+        <label class="default-chk-row" for="addrDefaultChk">
+          <p-checkbox inputId="addrDefaultChk" [binary]="true" [(ngModel)]="addressForm.isDefault"></p-checkbox>
+          <span>Set as my default delivery address</span>
+        </label>
+
+        <p class="dialog-err" *ngIf="addressError()">{{ addressError() }}</p>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn-cancel" (click)="addressDialogOpen.set(false)">Cancel</button>
+          <button type="button" class="btn-save-addr" [disabled]="savingAddress()" (click)="saveAddress()">
+            {{ savingAddress() ? 'Saving...' : (editingAddressId() ? 'Update Address' : 'Save Address') }}
+          </button>
+        </div>
+      </div>
+    </p-dialog>
+
+    <div class="info-card" *ngIf="merchant() as m">
+      <h3>Merchant Credit &amp; Khata Summary ({{ m.businessName }})</h3>
+      <div class="details-grid">
+        <div class="detail-item">
+          <span class="label">Credit Limit</span>
+          <strong>{{ m.creditLimit | indianCurrency }}</strong>
+        </div>
+        <div class="detail-item">
+          <span class="label">Outstanding Debt</span>
+          <strong [style.color]="m.outstandingDebt > 0 ? '#dc2626' : '#059669'">
+            {{ m.outstandingDebt | indianCurrency }}
+          </strong>
+        </div>
+        <div class="detail-item">
+          <span class="label">Available Credit</span>
+          <strong style="color:#059669;">{{ m.availableCredit | indianCurrency }}</strong>
+        </div>
+        <div class="detail-item">
+          <span class="label">Account Status</span>
+          <strong>{{ m.status | titlecase }}</strong>
+        </div>
+      </div>
+
+      <div *ngIf="merchantLedger().length > 0" style="margin-top:14px;">
+        <strong style="font-size:13px;display:block;margin-bottom:8px;">Recent Ledger Entries</strong>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div
+            *ngFor="let entry of merchantLedger().slice(0, 5)"
+            style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#f8fafc;font-size:12px;">
+            <div>
+              <strong [style.color]="entry.type === 'payment' ? '#059669' : '#dc2626'">
+                {{ entry.type === 'payment' ? 'Payment' : (entry.type === 'opening' ? 'Opening' : 'Debt') }}:
+                {{ entry.amount | indianCurrency }}
+              </strong>
+              <span style="color:#64748b;"> • {{ entry.note || 'Entry' }}</span>
+            </div>
+            <strong>Bal: {{ entry.balanceAfter | indianCurrency }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
       <h3>Preferences &amp; Alerts</h3>
       <div class="preference-list">
         <div class="pref-row">
@@ -49,13 +245,12 @@
             <strong>WhatsApp Order Updates</strong>
             <span>Get live delivery status &amp; OTP notifications on WhatsApp</span>
           </div>
-          <button
-            type="button"
-            class="toggle-switch"
-            [class.on]="whatsappAlerts()"
-            (click)="toggleWhatsapp()">
-            <span class="toggle-handle"></span>
-          </button>
+          <p-toggleswitch
+            inputId="whatsappToggle"
+            [ngModel]="whatsappAlerts()"
+            (ngModelChange)="toggleWhatsapp($event)"
+            ariaLabel="Toggle WhatsApp Order Updates">
+          </p-toggleswitch>
         </div>
 
         <div class="divider"></div>
@@ -65,22 +260,15 @@
             <strong>Portal Language</strong>
             <span>Choose display language</span>
           </div>
-          <div class="lang-selector">
-            <button
-              type="button"
-              class="lang-chip"
-              [class.active]="selectedLang() === 'en'"
-              (click)="setLang('en')">
-              English
-            </button>
-            <button
-              type="button"
-              class="lang-chip"
-              [class.active]="selectedLang() === 'ta'"
-              (click)="setLang('ta')">
-              தமிழ்
-            </button>
-          </div>
+          <p-selectbutton
+            [options]="languageOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="selectedLang()"
+            (ngModelChange)="setLang($event)"
+            [allowEmpty]="false"
+            ariaLabel="Portal Language">
+          </p-selectbutton>
         </div>
       </div>
 

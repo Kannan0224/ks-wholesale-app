@@ -63,9 +63,11 @@
           <strong class="order-no">{{ order.orderNo }}</strong>
           <span class="placed-date">Placed: {{ order.createdAt | date: 'mediumDate' }}</span>
         </div>
-        <span class="status-pill" [ngClass]="getStatusClass(order.status)">
-          {{ getStatusLabel(order.status) }}
-        </span>
+        <p-tag
+          [rounded]="true"
+          [severity]="getStatusSeverity(order.status)"
+          [value]="getStatusLabel(order.status)">
+        </p-tag>
       </div>
 
       <div class="card-items">
@@ -82,7 +84,7 @@
         <div class="total-box">
           <span class="total-label">Total Amount</span>
           <strong class="total-val tabular-nums">{{ order.total | indianCurrency }}</strong>
-          <span class="pay-tag">{{ order.paymentMode | uppercase }}</span>
+          <p-tag severity="secondary" [rounded]="true" [value]="order.paymentMode | uppercase"></p-tag>
         </div>
 
         <div class="action-buttons">
@@ -102,9 +104,11 @@
       <div class="modal-header">
         <div>
           <h3>{{ order.orderNo }}</h3>
-          <span class="status-pill" [ngClass]="getStatusClass(order.status)">
-            {{ getStatusLabel(order.status) }}
-          </span>
+          <p-tag
+            [rounded]="true"
+            [severity]="getStatusSeverity(order.status)"
+            [value]="getStatusLabel(order.status)">
+          </p-tag>
         </div>
         <button type="button" class="close-btn" (click)="closeDetail()">
           <i class="pi pi-times"></i>

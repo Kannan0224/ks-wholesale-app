@@ -10,11 +10,17 @@
   </div>
 
   <div class="pills-row" *ngIf="computedDiscountPct > 0 || savingsAmount > 0">
-    <span *ngIf="computedDiscountPct > 0" class="ks-badge-margin">
-      {{ computedDiscountPct }}% OFF
-    </span>
-    <span *ngIf="savingsAmount > 0" class="ks-badge-gst" style="background:#ecfdf5;color:#047857;border-color:#a7f3d0;">
-      Save {{ savingsAmount | indianCurrency }}
-    </span>
+    <p-tag
+      *ngIf="computedDiscountPct > 0"
+      severity="info"
+      [rounded]="true"
+      [value]="computedDiscountPct + '% OFF'">
+    </p-tag>
+    <p-tag
+      *ngIf="savingsAmount > 0"
+      severity="success"
+      [rounded]="true"
+      [value]="'Save ' + (savingsAmount | indianCurrency)">
+    </p-tag>
   </div>
 </div>

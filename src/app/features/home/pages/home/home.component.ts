@@ -1,8 +1,12 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
+import { InputTextModule } from 'primeng/inputtext';
+import { TagModule } from 'primeng/tag';
 
 import { HomeService } from '../../services/home.service';
 import { DataService } from '../../../../core/services/data.service';
@@ -16,7 +20,17 @@ import { KsProductCardComponent } from '../../../../shared/components/ks-product
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, CategoryTabsComponent, KsProductCardComponent],
+  imports: [
+    CommonModule,
+    RouterModule,
+    FormsModule,
+    IconFieldModule,
+    InputIconModule,
+    InputTextModule,
+    TagModule,
+    CategoryTabsComponent,
+    KsProductCardComponent,
+  ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -25,6 +39,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   featuredProducts = signal<Product[]>([]);
   cartQuantities = signal<{ [productId: string]: number }>({});
   private cartSub?: Subscription;
+  private initialized = false;
 
   constructor(
     public homeService: HomeService,
@@ -32,9 +47,17 @@ export class HomeComponent implements OnInit, OnDestroy {
     private authModal: AuthModalService,
     private dataService: DataService,
     private router: Router
-  ) {}
+  ) {
+    effect(() => {
+      this.authService.currentUser();
+      if (this.initialized) {
+        this.loadFeatured();
+      }
+    });
+  }
 
   ngOnInit(): void {
+    this.initialized = true;
     this.cartSub = this.dataService.cart$.subscribe((cart) => {
       const map: { [id: string]: number } = {};
       for (const item of cart.items) {
@@ -43,6 +66,10 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.cartQuantities.set(map);
     });
 
+    this.loadFeatured();
+  }
+
+  loadFeatured(): void {
     this.homeService.getFeaturedProducts().subscribe({
       next: (products) => this.featuredProducts.set(products),
     });

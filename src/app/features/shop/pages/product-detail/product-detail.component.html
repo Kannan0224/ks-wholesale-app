@@ -19,15 +19,26 @@
     <div class="media-column">
       <div class="main-image-card">
         <div class="media-header-overlay">
-          <span class="stock-badge" *ngIf="p.inStock">
-            <span class="dot"></span> IN STOCK ({{ p.stockQty }})
-          </span>
-          <span class="stock-badge" *ngIf="!p.inStock" style="color:#dc2626;">
-            OUT OF STOCK
-          </span>
-          <span *ngIf="p.labelText" class="hsn-badge" style="background:var(--ks-accent);color:#1e293b;font-weight:800;">
-            {{ p.labelText }}
-          </span>
+          <p-tag
+            *ngIf="p.inStock"
+            severity="success"
+            [rounded]="true"
+            icon="pi pi-check-circle"
+            [value]="'IN STOCK (' + p.stockQty + ')'">
+          </p-tag>
+          <p-tag
+            *ngIf="!p.inStock"
+            severity="danger"
+            [rounded]="true"
+            icon="pi pi-times-circle"
+            value="OUT OF STOCK">
+          </p-tag>
+          <p-tag
+            *ngIf="p.labelText"
+            severity="warn"
+            [rounded]="true"
+            [value]="p.labelText">
+          </p-tag>
         </div>
 
         <img
@@ -71,7 +82,7 @@
       <div class="title-section">
         <div class="meta-tags-line">
           <span class="grade-tag">{{ p.brand }} • <span class="lang-ta" *ngIf="p.nameTa">{{ p.nameTa }}</span></span>
-          <span class="trade-pack-badge">{{ p.packUnit }}</span>
+          <p-tag severity="secondary" [rounded]="true" [value]="p.packUnit"></p-tag>
         </div>
         <h1 class="product-title">{{ p.nameEn }}</h1>
         <p class="product-desc">
@@ -92,9 +103,12 @@
         </div>
 
         <div class="margin-box" *ngIf="p.discountPercent > 0">
-          <div class="margin-pill-large">
-            <i class="pi pi-tag"></i> {{ p.discountPercent }}% OFF
-          </div>
+          <p-tag
+            severity="success"
+            [rounded]="true"
+            icon="pi pi-tag"
+            [value]="p.discountPercent + '% OFF'">
+          </p-tag>
           <span class="saving-text">You save {{ savingsPerUnit | indianCurrency }} per {{ p.packUnit }}</span>
         </div>
       </div>
@@ -107,6 +121,7 @@
               [value]="selectedQty()"
               [min]="1"
               [step]="1"
+              [itemName]="p.nameEn"
               (valueChange)="onQtyChange($event)">
             </app-ks-quantity-stepper>
           </div>

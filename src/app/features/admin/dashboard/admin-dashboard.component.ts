@@ -2,29 +2,60 @@ import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { ChartData, ChartOptions } from 'chart.js';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { TagModule } from 'primeng/tag';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DataService } from '../../../core/services/data.service';
 import {
   AdminOverview,
   AdminProductInput,
   CreateMerchantInput,
+  CreateOfferInput,
   MerchantAccount,
   MerchantLedgerEntry,
   RecordLedgerInput,
+  SpecialOffer,
 } from '../../../core/models/admin.model';
 import { MonthlyOrderSummary, Order, OrderStatus } from '../../../core/models/order.model';
-import { DiscountType, LabelColor, Product } from '../../../core/models/product.model';
+import { DiscountType, LabelColor, OfferPricingMode, OfferScope, Product } from '../../../core/models/product.model';
+import { User } from '../../../core/models/user.model';
 import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
+import { KsAdminChartComponent } from '../components/ks-admin-chart.component';
+
+export interface AdminSelectOption<T = string> {
+  label: string;
+  value: T;
+}
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, IndianCurrencyPipe],
+  imports: [
+    CommonModule,
+    RouterModule,
+    FormsModule,
+    IconFieldModule,
+    InputIconModule,
+    InputTextModule,
+    SelectModule,
+    SelectButtonModule,
+    TagModule,
+    IndianCurrencyPipe,
+    KsAdminChartComponent,
+  ],
   templateUrl: './admin-dashboard.component.html',
   styleUrl: './admin-dashboard.component.scss',
 })
 export class AdminDashboardComponent implements OnInit {
-  activeTab = signal<'overview' | 'orders' | 'products' | 'merchants'>('overview');
+  activeTab = signal<'overview' | 'orders' | 'products' | 'offers' | 'merchants'>('overview');
+  mobileSidebarOpen = signal<boolean>(false);
+  productViewMode = signal<'grid' | 'table'>('grid');
+  selectedOrderForDetail = signal<Order | null>(null);
   toastMessage = signal<string | null>(null);
   errorBanner = signal<string | null>(null);
   isLoading = signal<boolean>(false);
@@ -99,7 +130,148 @@ export class AdminDashboardComponent implements OnInit {
     { id: 'purple', name: 'Purple' },
   ];
 
+  readonly orderStatusFilterOptions: AdminSelectOption[] = [
+    { label: 'All Statuses', value: 'all' },
+    { label: 'Placed', value: 'placed' },
+    { label: 'Confirmed', value: 'confirmed' },
+    { label: 'Packed', value: 'packed' },
+    { label: 'Dispatched', value: 'dispatched' },
+    { label: 'Delivered', value: 'delivered' },
+    { label: 'Cancelled', value: 'cancelled' },
+  ];
+
+  readonly orderRowStatusOptions: AdminSelectOption<OrderStatus>[] = [
+    { label: 'Placed', value: 'placed' },
+    { label: 'Confirmed', value: 'confirmed' },
+    { label: 'Packed', value: 'packed' },
+    { label: 'Dispatched', value: 'dispatched' },
+    { label: 'Delivered', value: 'delivered' },
+    { label: 'Cancelled', value: 'cancelled' },
+  ];
+
+  readonly discountTypeOptions: AdminSelectOption<DiscountType>[] = [
+    { label: 'No Discount', value: 'none' },
+    { label: 'Percentage (% OFF)', value: 'percent' },
+    { label: 'Flat Amount (₹ OFF)', value: 'flat' },
+  ];
+
+  readonly merchantStatusFilterOptions: AdminSelectOption<'all' | 'active' | 'suspended'>[] = [
+    { label: 'All Statuses', value: 'all' },
+    { label: 'Active', value: 'active' },
+    { label: 'Suspended', value: 'suspended' },
+  ];
+
+  readonly ledgerEntryTypeOptions: AdminSelectOption<'payment' | 'debt'>[] = [
+    { label: '- Record Payment Received', value: 'payment' },
+    { label: '+ Add Debt Charge', value: 'debt' },
+  ];
+
+  readonly recordOrderBuyerTypeOptions: AdminSelectOption<'merchant' | 'user'>[] = [
+    { label: 'Merchant', value: 'merchant' },
+    { label: 'Customer User', value: 'user' },
+  ];
+
+  readonly offerScopeOptions: AdminSelectOption<OfferScope>[] = [
+    { label: 'All Merchants (Global Merchant Offer)', value: 'global_merchant' },
+    { label: 'Specific Merchant', value: 'specific_merchant' },
+    { label: 'Specific Customer User', value: 'specific_user' },
+    { label: 'All Global Users (Storefront Override)', value: 'global_user' },
+  ];
+
+  readonly offerPricingModeOptions: AdminSelectOption<OfferPricingMode>[] = [
+    { label: 'Fixed Special Price (₹)', value: 'fixed_price' },
+    { label: 'Percentage Discount (% OFF MRP)', value: 'percent' },
+    { label: 'Flat Discount (₹ OFF MRP)', value: 'flat' },
+  ];
+
+  readonly offerActiveOptions: AdminSelectOption<boolean>[] = [
+    { label: 'Active (Applied Immediately)', value: true },
+    { label: 'Paused', value: false },
+  ];
+
+  readonly buyerTypeFilterOptions: AdminSelectOption<'all' | 'user' | 'merchant'>[] = [
+    { label: 'All', value: 'all' },
+    { label: 'Users', value: 'user' },
+    { label: 'Merchants', value: 'merchant' },
+  ];
+
+  readonly productViewOptions: AdminSelectOption<'grid' | 'table'>[] = [
+    { label: 'Grid', value: 'grid' },
+    { label: 'Table', value: 'table' },
+  ];
+
+  readonly offerScopeFilterOptions: AdminSelectOption<'all' | OfferScope>[] = [
+    { label: 'All', value: 'all' },
+    { label: 'All Merchants', value: 'global_merchant' },
+    { label: 'Specific Merchant', value: 'specific_merchant' },
+    { label: 'Specific User', value: 'specific_user' },
+    { label: 'Global Users', value: 'global_user' },
+  ];
+
   categories = signal<string[]>([]);
+
+  productCategoryFilterOptions = computed<AdminSelectOption[]>(() => [
+    { label: 'All Categories', value: 'All' },
+    ...this.categories().map((c) => ({ label: c, value: c })),
+  ]);
+
+  productCategoryOptions = computed<AdminSelectOption[]>(() =>
+    this.categories().map((c) => ({ label: c, value: c }))
+  );
+
+  merchantSimpleOptions = computed<AdminSelectOption[]>(() =>
+    this.merchants().map((m) => ({ label: m.businessName, value: m.id }))
+  );
+
+  merchantPickerOptions = computed<AdminSelectOption[]>(() =>
+    this.merchants().map((m) => ({
+      label: `${m.businessName} (${m.phone} • ${m.city})`,
+      value: m.id,
+    }))
+  );
+
+  offerMerchantFilterOptions = computed<AdminSelectOption[]>(() => [
+    { label: 'All Merchants', value: '' },
+    ...this.merchants().map((m) => ({ label: m.businessName, value: m.id })),
+  ]);
+
+  adminUserPickerOptions = computed<AdminSelectOption[]>(() =>
+    this.adminUsers().map((u) => ({
+      label: `${u.name} (${u.phone} • ${u.accountType})`,
+      value: u.id,
+    }))
+  );
+
+  orderProductPickerOptions = computed<AdminSelectOption[]>(() =>
+    this.products().map((p) => ({
+      label: `${p.nameEn} (₹${p.sellingPrice.toLocaleString('en-IN')})`,
+      value: p.id,
+    }))
+  );
+
+  offerProductPickerOptions = computed<AdminSelectOption[]>(() =>
+    this.products().map((p) => ({
+      label: `${p.nameEn} — MRP ₹${p.mrp.toLocaleString('en-IN')} (Base ₹${p.sellingPrice.toLocaleString('en-IN')})`,
+      value: p.id,
+    }))
+  );
+
+  recordOrderPaymentOptions = computed<AdminSelectOption<'debt' | 'upi' | 'cod'>[]>(() =>
+    this.orderForm().buyerType === 'merchant'
+      ? [
+          { label: 'Add to Merchant Debt', value: 'debt' },
+          { label: 'UPI', value: 'upi' },
+          { label: 'Cash', value: 'cod' },
+        ]
+      : [
+          { label: 'UPI', value: 'upi' },
+          { label: 'Cash', value: 'cod' },
+        ]
+  );
+
+  merchantOffersCount = computed(
+    () => this.offers().filter((o) => o.scope === 'global_merchant' || o.scope === 'specific_merchant').length
+  );
 
   // Live computed preview price in Add/Edit Product Modal
   previewOfferPrice = computed(() => {
@@ -166,6 +338,76 @@ export class AdminDashboardComponent implements OnInit {
     this.merchants().reduce((sum, m) => sum + (m.outstandingDebt || 0), 0)
   );
 
+  // Scoped Special Offers (Global User, Global Merchant, Specific Merchant, Specific User)
+  offers = signal<SpecialOffer[]>([]);
+  offerScopeFilter = signal<'all' | OfferScope>('all');
+  offerMerchantFilter = signal<string>('');
+  offerSearch = signal<string>('');
+  adminUsers = signal<User[]>([]);
+  userLookupQuery = signal<string>('');
+  showOfferModal = signal<boolean>(false);
+  editingOfferId = signal<string | null>(null);
+  offerForm = signal<CreateOfferInput>({
+    productId: '',
+    scope: 'global_merchant',
+    targetId: '',
+    pricingMode: 'percent',
+    value: 10,
+    minQty: 1,
+    labelText: 'Merchant Rate',
+    labelColor: 'emerald',
+    active: true,
+  });
+
+  selectedOfferProduct = computed(() => {
+    const pid = this.offerForm().productId;
+    return this.products().find((p) => p.id === pid) || null;
+  });
+
+  offerPreviewPrice = computed(() => {
+    const prod = this.selectedOfferProduct();
+    const f = this.offerForm();
+    if (!prod) return 0;
+    const mrp = Math.max(0, prod.mrp || 0);
+    const val = Math.max(0, Number(f.value) || 0);
+    if (f.pricingMode === 'fixed_price') {
+      return Math.min(val, mrp);
+    }
+    if (f.pricingMode === 'percent') {
+      const pct = Math.min(95, val);
+      return Math.round(mrp * (1 - pct / 100) * 100) / 100;
+    }
+    if (f.pricingMode === 'flat') {
+      return Math.max(0, Math.round((mrp - val) * 100) / 100);
+    }
+    return prod.sellingPrice;
+  });
+
+  offerPreviewDiscountPct = computed(() => {
+    const prod = this.selectedOfferProduct();
+    const offerPrice = this.offerPreviewPrice();
+    if (!prod || prod.mrp <= 0 || offerPrice >= prod.mrp) return 0;
+    return Math.round(((prod.mrp - offerPrice) / prod.mrp) * 100);
+  });
+
+  filteredOffers = computed(() => {
+    const scope = this.offerScopeFilter();
+    const merchId = this.offerMerchantFilter();
+    const q = this.offerSearch().trim().toLowerCase();
+    return this.offers().filter((o) => {
+      if (scope !== 'all' && o.scope !== scope) return false;
+      if (merchId && o.targetId !== merchId) return false;
+      if (q) {
+        return (
+          (o.productName || '').toLowerCase().includes(q) ||
+          (o.targetLabel || '').toLowerCase().includes(q) ||
+          (o.labelText || '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  });
+
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
@@ -182,13 +424,19 @@ export class AdminDashboardComponent implements OnInit {
     this.loadProducts();
     this.loadMerchants();
     this.loadMonthlyOrders();
+    this.loadOffers();
   }
 
-  switchTab(tab: 'overview' | 'orders' | 'products' | 'merchants'): void {
+  switchTab(tab: 'overview' | 'orders' | 'products' | 'offers' | 'merchants'): void {
     this.activeTab.set(tab);
+    this.mobileSidebarOpen.set(false);
     if (tab === 'overview') this.loadOverview();
     if (tab === 'orders') this.loadMonthlyOrders();
     if (tab === 'products') this.loadProducts();
+    if (tab === 'offers') {
+      this.loadOffers();
+      this.loadAdminUsers();
+    }
     if (tab === 'merchants') this.loadMerchants();
   }
 
@@ -252,6 +500,14 @@ export class AdminDashboardComponent implements OnInit {
       qty: 1,
     });
     this.showRecordOrderModal.set(true);
+  }
+
+  onRecordOrderBuyerTypeChange(nextType: 'user' | 'merchant'): void {
+    this.orderForm.update((f) => ({
+      ...f,
+      buyerType: nextType,
+      paymentMode: nextType === 'user' && f.paymentMode === 'debt' ? 'cod' : nextType === 'merchant' ? 'debt' : f.paymentMode,
+    }));
   }
 
   submitAdminOrder(): void {
@@ -484,8 +740,458 @@ export class AdminDashboardComponent implements OnInit {
     this.productForm.update((f) => ({ ...f, labelColor: c }));
   }
 
+  // --- Scoped Special Offers ---
+
+  loadOffers(): void {
+    this.dataService.getSpecialOffers().subscribe({
+      next: (res) => this.offers.set(res.items || []),
+    });
+  }
+
+  loadAdminUsers(): void {
+    this.dataService.getAdminUsers(this.userLookupQuery()).subscribe({
+      next: (users) => this.adminUsers.set(users),
+    });
+  }
+
+  openCreateOfferModal(presetProductId?: string, presetScope?: OfferScope, presetTargetId?: string): void {
+    this.editingOfferId.set(null);
+    const defaultPid = presetProductId || this.products()[0]?.id || '';
+    const scope = presetScope || 'global_merchant';
+    if (this.adminUsers().length === 0) {
+      this.loadAdminUsers();
+    }
+    this.offerForm.set({
+      productId: defaultPid,
+      scope,
+      targetId: presetTargetId || (scope === 'specific_merchant' ? this.merchants()[0]?.id || '' : ''),
+      pricingMode: 'percent',
+      value: 15,
+      minQty: 1,
+      labelText: scope === 'global_user' ? 'Special Offer' : 'Merchant Rate',
+      labelColor: scope === 'specific_merchant' ? 'emerald' : 'navy',
+      active: true,
+    });
+    this.showOfferModal.set(true);
+  }
+
+  openEditOfferModal(offer: SpecialOffer): void {
+    this.editingOfferId.set(offer.id);
+    if (this.adminUsers().length === 0) {
+      this.loadAdminUsers();
+    }
+    this.offerForm.set({
+      productId: offer.productId,
+      scope: offer.scope,
+      targetId: offer.targetId || '',
+      pricingMode: offer.pricingMode,
+      value: offer.value,
+      minQty: offer.minQty || 1,
+      labelText: offer.labelText || '',
+      labelColor: offer.labelColor || 'emerald',
+      active: offer.active,
+    });
+    this.showOfferModal.set(true);
+  }
+
+  openOffersForMerchant(m: MerchantAccount): void {
+    this.offerScopeFilter.set('specific_merchant');
+    this.offerMerchantFilter.set(m.id);
+    this.switchTab('offers');
+  }
+
+  onOfferScopeChange(scope: OfferScope): void {
+    let nextTarget = '';
+    if (scope === 'specific_merchant') {
+      nextTarget = this.merchants()[0]?.id || '';
+    } else if (scope === 'specific_user') {
+      if (this.adminUsers().length === 0) this.loadAdminUsers();
+      nextTarget = this.adminUsers()[0]?.id || '';
+    }
+    this.offerForm.update((f) => ({ ...f, scope, targetId: nextTarget }));
+  }
+
+  setOfferPricingMode(mode: OfferPricingMode): void {
+    const prod = this.selectedOfferProduct();
+    const defaultVal = mode === 'fixed_price' ? Math.round((prod?.sellingPrice || prod?.mrp || 100) * 0.9) : 10;
+    this.offerForm.update((f) => ({ ...f, pricingMode: mode, value: defaultVal }));
+  }
+
+  setOfferLabelColor(c: LabelColor): void {
+    this.offerForm.update((f) => ({ ...f, labelColor: c }));
+  }
+
+  saveOffer(): void {
+    const f = this.offerForm();
+    if (!f.productId || Number(f.value) <= 0) {
+      this.showError('Select a product and enter a positive price or discount value.');
+      return;
+    }
+    if ((f.scope === 'specific_merchant' || f.scope === 'specific_user') && !f.targetId) {
+      this.showError('Select a target merchant or user for this specific offer.');
+      return;
+    }
+
+    const editId = this.editingOfferId();
+    const req$ = editId
+      ? this.dataService.updateSpecialOffer(editId, {
+          pricingMode: f.pricingMode,
+          value: Number(f.value),
+          minQty: Number(f.minQty) || 1,
+          labelText: f.labelText,
+          labelColor: f.labelColor,
+          active: f.active,
+        })
+      : this.dataService.upsertSpecialOffer({
+          ...f,
+          value: Number(f.value),
+          minQty: Number(f.minQty) || 1,
+        });
+
+    req$.subscribe({
+      next: () => {
+        this.showOfferModal.set(false);
+        this.showToast(editId ? 'Special offer updated' : 'Special offer saved');
+        this.loadOffers();
+      },
+      error: (err) => this.showError(err?.error?.error || 'Failed to save special offer'),
+    });
+  }
+
+  toggleOfferActive(offer: SpecialOffer): void {
+    this.dataService.updateSpecialOffer(offer.id, { active: !offer.active }).subscribe({
+      next: () => {
+        this.showToast(`Offer ${!offer.active ? 'activated' : 'paused'}`);
+        this.loadOffers();
+      },
+      error: (err) => this.showError(err?.error?.error || 'Could not update offer'),
+    });
+  }
+
+  deleteOffer(offer: SpecialOffer): void {
+    this.dataService.deleteSpecialOffer(offer.id).subscribe({
+      next: () => {
+        this.showToast('Special offer deleted');
+        this.loadOffers();
+      },
+      error: (err) => this.showError(err?.error?.error || 'Failed to delete offer'),
+    });
+  }
+
+  formatOfferScope(scope: OfferScope): string {
+    switch (scope) {
+      case 'global_merchant':
+        return 'All Merchants';
+      case 'specific_merchant':
+        return 'Specific Merchant';
+      case 'specific_user':
+        return 'Specific User';
+      default:
+        return 'Global Users';
+    }
+  }
+
+  computeEffectivePrice(offer: SpecialOffer): number {
+    const prod = this.products().find((p) => p.id === offer.productId);
+    if (!prod) return offer.value;
+    if (offer.pricingMode === 'fixed_price') return Math.min(offer.value, prod.mrp);
+    if (offer.pricingMode === 'percent') return Math.round(prod.mrp * (1 - Math.min(95, offer.value) / 100) * 100) / 100;
+    return Math.max(0, Math.round((prod.mrp - offer.value) * 100) / 100);
+  }
+
   goToStorefront(): void {
     this.router.navigate(['/shop']);
+  }
+
+  formatMonthLabel(ym: string): string {
+    if (!ym || !ym.includes('-')) return ym || 'This Month';
+    const [y, m] = ym.split('-').map(Number);
+    if (!y || !m) return ym;
+    return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-IN', {
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
+
+  openOrdersForType(type: 'all' | 'user' | 'merchant'): void {
+    this.orderBuyerType.set(type);
+    this.switchTab('orders');
+  }
+
+  // --- Summary & Chart.js Datasets ---
+
+  activeOffersCount = computed(() => this.offers().filter((o) => o.active).length);
+  inStockProductsCount = computed(() => this.products().filter((p) => p.stockQty > 0).length);
+  lowStockProductsCount = computed(() => this.products().filter((p) => p.stockQty <= 20).length);
+  avgProductDiscount = computed(() => {
+    const list = this.products();
+    if (list.length === 0) return 0;
+    const sum = list.reduce((acc, p) => acc + (p.discountPercent || 0), 0);
+    return Math.round(sum / list.length);
+  });
+
+  activeTabMeta = computed(() => {
+    switch (this.activeTab()) {
+      case 'orders':
+        return {
+          title: 'Monthly Orders',
+          subtitle: 'Filter customer vs merchant orders, inspect items, and update fulfillment status',
+        };
+      case 'products':
+        return {
+          title: 'Products & Catalog',
+          subtitle: 'Manage inventory, MRP, standard discounts, and product badges',
+        };
+      case 'offers':
+        return {
+          title: 'Special Offers',
+          subtitle: 'Set custom prices or discounts for all merchants, specific merchants, or global users',
+        };
+      case 'merchants':
+        return {
+          title: 'Merchants & Debt Ledger',
+          subtitle: 'Manage wholesale merchant logins, credit limits, and Khata balances',
+        };
+      default:
+        return {
+          title: 'Business Overview',
+          subtitle: 'Live revenue trends, customer vs merchant splits, stock health, and recent orders',
+        };
+    }
+  });
+
+  // 1. Overview Revenue Trend (Bar chart grouped by date)
+  revenueTrendChartData = computed<ChartData<'bar'>>(() => {
+    const src = this.overview()?.recentOrders || this.orders();
+    const byDate = new Map<string, { label: string; user: number; merchant: number }>();
+
+    const sorted = [...src].sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+    for (const o of sorted) {
+      const d = new Date(o.createdAt);
+      const key = isNaN(d.getTime()) ? 'Recent' : d.toISOString().slice(0, 10);
+      const label = isNaN(d.getTime())
+        ? 'Recent'
+        : d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+      const bucket = byDate.get(key) || { label, user: 0, merchant: 0 };
+      if (o.buyerType === 'merchant') {
+        bucket.merchant += o.total || 0;
+      } else {
+        bucket.user += o.total || 0;
+      }
+      byDate.set(key, bucket);
+    }
+
+    const entries = Array.from(byDate.values());
+    return {
+      labels: entries.map((e) => e.label),
+      datasets: [
+        {
+          label: 'Customer Revenue (₹)',
+          data: entries.map((e) => Math.round(e.user)),
+          backgroundColor: '#1a6df4',
+          borderRadius: 6,
+          maxBarThickness: 32,
+        },
+        {
+          label: 'Merchant Revenue (₹)',
+          data: entries.map((e) => Math.round(e.merchant)),
+          backgroundColor: '#10b981',
+          borderRadius: 6,
+          maxBarThickness: 32,
+        },
+      ],
+    };
+  });
+
+  // 2. Overview Buyer Revenue Split (Doughnut)
+  buyerSplitChartData = computed<ChartData<'doughnut'>>(() => {
+    const ov = this.overview();
+    const userRev = Math.round(ov?.userRevenue || 0);
+    const merchRev = Math.round(ov?.merchantRevenue || 0);
+    return {
+      labels: ['Customer Orders', 'Merchant Orders'],
+      datasets: [
+        {
+          data: userRev === 0 && merchRev === 0 ? [1, 0] : [userRev, merchRev],
+          backgroundColor: ['#1a6df4', '#10b981'],
+          borderWidth: 0,
+          hoverOffset: 6,
+        },
+      ],
+    };
+  });
+
+  // 3. Products & Overview Stock by Category (Horizontal Bar)
+  categoryStockChartData = computed<ChartData<'bar'>>(() => {
+    const byCat = new Map<string, number>();
+    for (const p of this.products()) {
+      const cat = p.category || 'Other';
+      byCat.set(cat, (byCat.get(cat) || 0) + (p.stockQty || 0));
+    }
+    const labels = Array.from(byCat.keys());
+    const values = Array.from(byCat.values());
+    return {
+      labels,
+      datasets: [
+        {
+          label: 'Units in Stock',
+          data: values,
+          backgroundColor: ['#1a6df4', '#6366f1', '#10b981', '#f59e0b', '#0ea5e9', '#8b5cf6'],
+          borderRadius: 6,
+          maxBarThickness: 22,
+        },
+      ],
+    };
+  });
+
+  // 4. Monthly Orders Payment Mix (Doughnut)
+  monthlyPaymentChartData = computed<ChartData<'doughnut'>>(() => {
+    let cod = 0;
+    let upi = 0;
+    let debt = 0;
+    for (const o of this.orders()) {
+      if (o.paymentMode === 'debt') debt += o.total || 0;
+      else if (o.paymentMode === 'upi') upi += o.total || 0;
+      else cod += o.total || 0;
+    }
+    return {
+      labels: ['Cash on Delivery', 'UPI', 'Merchant Credit (Debt)'],
+      datasets: [
+        {
+          data: cod + upi + debt === 0 ? [1, 0, 0] : [Math.round(cod), Math.round(upi), Math.round(debt)],
+          backgroundColor: ['#1a6df4', '#10b981', '#f59e0b'],
+          borderWidth: 0,
+          hoverOffset: 6,
+        },
+      ],
+    };
+  });
+
+  // 5. Merchants Credit Utilization vs Debt (Stacked Horizontal Bar)
+  merchantCreditChartData = computed<ChartData<'bar'>>(() => {
+    const top = this.merchants().slice(0, 8);
+    return {
+      labels: top.map((m) => m.businessName),
+      datasets: [
+        {
+          label: 'Outstanding Debt (₹)',
+          data: top.map((m) => Math.round(m.outstandingDebt || 0)),
+          backgroundColor: '#ef4444',
+          borderRadius: 4,
+          maxBarThickness: 20,
+        },
+        {
+          label: 'Available Credit (₹)',
+          data: top.map((m) => Math.max(0, Math.round((m.creditLimit || 0) - (m.outstandingDebt || 0)))),
+          backgroundColor: '#10b981',
+          borderRadius: 4,
+          maxBarThickness: 20,
+        },
+      ],
+    };
+  });
+
+  readonly barChartOptions: ChartOptions<'bar'> = {
+    plugins: {
+      legend: { position: 'top', align: 'end' },
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 11, weight: 700 } } },
+      y: {
+        beginAtZero: true,
+        grid: { color: '#f1f5f9' },
+        ticks: {
+          color: '#64748b',
+          font: { size: 11 },
+          callback: (val) => `₹${Number(val).toLocaleString('en-IN')}`,
+        },
+      },
+    },
+  };
+
+  readonly doughnutChartOptions: ChartOptions<'doughnut'> = {
+    cutout: '66%',
+    plugins: {
+      legend: { position: 'bottom' },
+    },
+  };
+
+  readonly horizontalStockOptions: ChartOptions<'bar'> = {
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { color: '#64748b', font: { size: 11 } } },
+      y: { grid: { display: false }, ticks: { color: '#1e293b', font: { size: 11, weight: 700 } } },
+    },
+  };
+
+  readonly stackedCreditOptions: ChartOptions<'bar'> = {
+    indexAxis: 'y',
+    plugins: { legend: { position: 'top', align: 'end' } },
+    scales: {
+      x: {
+        stacked: true,
+        beginAtZero: true,
+        grid: { color: '#f1f5f9' },
+        ticks: {
+          color: '#64748b',
+          font: { size: 11 },
+          callback: (val) => `₹${Number(val).toLocaleString('en-IN')}`,
+        },
+      },
+      y: {
+        stacked: true,
+        grid: { display: false },
+        ticks: { color: '#1e293b', font: { size: 11, weight: 700 } },
+      },
+    },
+  };
+
+  formatOrderItemsSummary(o: Order): string {
+    if (!o.items || o.items.length === 0) {
+      return `${o.itemCount} ${o.itemCount === 1 ? 'item' : 'items'}`;
+    }
+    const first = o.items[0].nameEn;
+    if (o.items.length === 1) {
+      return `${first} × ${o.items[0].qty}`;
+    }
+    return `${first} + ${o.items.length - 1} more`;
+  }
+
+  merchantCreditPct(m: MerchantAccount): number {
+    if (!m.creditLimit || m.creditLimit <= 0) return 0;
+    return Math.min(100, Math.round(((m.outstandingDebt || 0) / m.creditLimit) * 100));
+  }
+
+  orderStatusSeverity(status: string): 'info' | 'warn' | 'success' | 'danger' | 'secondary' {
+    switch (status) {
+      case 'delivered':
+        return 'success';
+      case 'cancelled':
+        return 'danger';
+      case 'packed':
+      case 'dispatched':
+        return 'warn';
+      case 'placed':
+      case 'confirmed':
+        return 'info';
+      default:
+        return 'secondary';
+    }
+  }
+
+  onOfferScopeFilterChange(nextScope: 'all' | OfferScope): void {
+    this.offerScopeFilter.set(nextScope);
+    if (nextScope !== 'specific_merchant') {
+      this.offerMerchantFilter.set('');
+    }
+  }
+
+  openOrderDetail(o: Order): void {
+    this.selectedOrderForDetail.set(o);
   }
 
   logout(): void {

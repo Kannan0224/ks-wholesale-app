@@ -27,48 +27,56 @@
   width: 100%;
   display: flex;
   align-items: center;
+  gap: 8px;
   background: #ffffff;
   border: 1.5px solid var(--ks-border-input);
   border-radius: var(--ks-radius-md);
-  padding: 0 16px;
+  padding: 0 12px 0 4px;
   height: 48px;
   box-shadow: 0 1px 3px rgba(15, 76, 129, 0.04);
   transition: all 0.2s ease;
 
   &:focus-within {
     border-color: var(--ks-primary);
-    box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.1);
+    box-shadow: 0 0 0 3px rgba(26, 109, 244, 0.14);
   }
+}
 
-  .search-icon {
-    font-size: 15px;
-    color: var(--ks-text-muted);
-    margin-right: 10px;
-    flex-shrink: 0;
-  }
-
-  input {
+:host ::ng-deep {
+  .shop-search-iconfield {
     flex: 1;
     min-width: 0;
-    border: none;
-    background: transparent;
-    font-family: inherit;
-    font-size: 13.5px;
-    color: var(--ks-text-primary);
-
-    &:focus { outline: none; }
   }
 
-  .b2b-rates-tag {
+  .shop-search-input.p-inputtext {
+    width: 100%;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 13.5px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .b2b-rates-ptag.p-tag {
     font-size: 10px;
-    font-weight: 700;
-    color: var(--ks-text-secondary);
-    background: #f1f5f9;
-    padding: 2px 8px;
-    border-radius: 4px;
     letter-spacing: 0.04em;
     white-space: nowrap;
     flex-shrink: 0;
+  }
+
+  .shop-sort-select.p-select {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    min-width: 155px;
+
+    .p-select-label {
+      padding: 6px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
   }
 }
 
@@ -82,7 +90,7 @@
     .sort-dropdown-wrap {
       flex: 1;
       min-width: 0;
-      select {
+      :host ::ng-deep .shop-sort-select.p-select {
         width: 100%;
         min-width: 0;
       }
@@ -139,18 +147,7 @@
   .sort-label {
     font-size: 12px;
     color: var(--ks-text-muted);
-  }
-
-  select {
-    border: none;
-    background: transparent;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ks-text-primary);
-    cursor: pointer;
-
-    &:focus { outline: none; }
+    white-space: nowrap;
   }
 }
 

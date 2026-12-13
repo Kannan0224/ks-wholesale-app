@@ -6,20 +6,21 @@
         <strong>Fresh Deals Active</strong> — Free delivery on orders above ₹999 • Browse freely, sign in only at checkout
       </span>
     </div>
-    <div class="zone-pill">
-      <span class="green-dot"></span>
-      <span>Direct Store Prices</span>
-    </div>
+    <p-tag value="Direct Store Prices" severity="success" [rounded]="true" icon="pi pi-check-circle"></p-tag>
   </div>
 
   <div class="home-search-bar">
-    <i class="pi pi-search search-icon"></i>
-    <input
-      type="text"
-      [(ngModel)]="searchQuery"
-      (keyup.enter)="onSearch()"
-      placeholder="Search ponni rice, sunflower oil, toor dal, spices..."
-      aria-label="Search products" />
+    <p-iconfield iconPosition="left" styleClass="home-search-iconfield">
+      <p-inputicon styleClass="pi pi-search"></p-inputicon>
+      <input
+        pInputText
+        type="text"
+        [(ngModel)]="searchQuery"
+        (keyup.enter)="onSearch()"
+        placeholder="Search ponni rice, sunflower oil, toor dal, spices..."
+        aria-label="Search products"
+        class="home-search-input" />
+    </p-iconfield>
     <button type="button" class="scan-btn" (click)="onSearch()" aria-label="Search">
       <i class="pi pi-arrow-right"></i>
     </button>

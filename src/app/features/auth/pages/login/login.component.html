@@ -1,173 +1,237 @@
-<div class="login-split-page">
-  <section class="left-hero">
-    <div class="hero-brand">
-      <div class="brand-logo-wrap">
-        <div class="ks-badge-logo">KS</div>
-        <div class="brand-names">
-          <strong class="brand-title">KS Direct Store</strong>
-          <span class="brand-tamil">கே.எஸ். நேரடி அங்காடி</span>
+<div class="spotlight-auth-page" [class.admin-signin-mode]="isAdminSignIn()">
+  <div class="ambient-glow glow-top-left" aria-hidden="true"></div>
+  <div class="ambient-glow glow-bottom-right" aria-hidden="true"></div>
+
+  <header class="top-nav-bar">
+    <a routerLink="/shop" class="top-brand-link">
+      <div class="ks-badge-logo">KS</div>
+      <div class="brand-names">
+        <strong class="brand-title">{{ isAdminSignIn() ? 'KS Operations Console' : 'KS Direct Store' }}</strong>
+        <span class="brand-sub">
+          {{ isAdminSignIn() ? 'ADMIN PORTAL • AUTHORIZED ACCESS' : 'கே.எஸ். நேரடி அங்காடி • Direct Grocery' }}
+        </span>
+      </div>
+    </a>
+
+    <a routerLink="/shop" class="back-store-btn">
+      <i class="pi pi-arrow-left"></i>
+      <span>Back to Store</span>
+    </a>
+  </header>
+
+  <main class="spotlight-stage">
+    <section class="spotlight-card" [class.signup-expanded]="mode() === 'signup' && !otpSent()">
+      <!-- Mobile-only compact animated savings bar so the form stays above the fold -->
+      <div class="mobile-savings-strip" aria-hidden="false">
+        <div class="mobile-savings-top">
+          <div class="mobile-savings-left">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>{{ isAdminSignIn() ? 'Admin Operations Portal' : "Today's Savings • Wholesale Offers" }}</span>
+          </div>
+          <p-tag
+            [rounded]="true"
+            [severity]="isAdminSignIn() ? 'info' : 'info'"
+            [value]="isAdminSignIn() ? 'JWT + OTP' : '14% OFF MRP'">
+          </p-tag>
+        </div>
+        <div class="mobile-savings-bar" aria-hidden="true">
+          <div class="mobile-bar-fill" [class.admin-fill]="isAdminSignIn()"></div>
         </div>
       </div>
 
-      <div class="hub-pill">
-        <span class="green-dot"></span>
-        <span>OPEN FOR EVERYONE • FAST LOCAL DELIVERY</span>
-      </div>
-    </div>
-
-    <div class="hero-center">
-      <h1 class="hero-headline">
-        Fresh groceries &amp; staples at honest discounted prices.
-      </h1>
-
-      <div class="values-list">
-        <div class="value-item">
-          <div class="icon-circle gold">
-            <i class="pi pi-tag"></i>
+      <!-- Left Information & Animated Savings Panel (Desktop/Tablet > 900px) -->
+      <aside class="spotlight-aside">
+        <div class="aside-top">
+          <div class="status-pill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>{{ isAdminSignIn() ? 'ROLE-VERIFIED ACCESS' : 'OPEN FOR EVERYONE • FAST DELIVERY' }}</span>
           </div>
-          <div class="value-text">
-            <strong>Transparent Offer Pricing</strong>
-            <p>See exact MRP savings, instant % discounts, and curated deals.</p>
-          </div>
+
+          <ng-container *ngIf="!isAdminSignIn(); else adminAsideContent">
+            <h1 class="aside-headline">Fresh groceries &amp; staples at honest prices.</h1>
+
+            <!-- Lightweight GPU-composited Savings Progress Widget -->
+            <div class="savings-widget">
+              <div class="savings-header">
+                <span class="savings-label">TODAY&apos;S SAVINGS</span>
+                <p-tag severity="info" [rounded]="true" value="14% OFF MRP"></p-tag>
+              </div>
+              <div class="savings-bar-track" aria-hidden="true">
+                <div class="savings-bar-fill"></div>
+              </div>
+              <p class="savings-caption">Wholesale rates unlocked on rice, pulses, cooking oils &amp; spices.</p>
+            </div>
+
+            <div class="aside-perks">
+              <div class="perk-row">
+                <span class="perk-icon"><i class="pi pi-truck"></i></span>
+                <div class="perk-copy">
+                  <strong>Free Local Delivery</strong>
+                  <span>Complimentary doorstep delivery above &#8377;999</span>
+                </div>
+              </div>
+
+              <div class="perk-row">
+                <span class="perk-icon"><i class="pi pi-clock"></i></span>
+                <div class="perk-copy">
+                  <strong>Morning 6–9 AM &amp; Afternoon Slots</strong>
+                  <span>Pay safely via Cash on Delivery or Merchant Credit</span>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #adminAsideContent>
+            <h1 class="aside-headline">Manage catalog, offers &amp; merchant ledgers.</h1>
+
+            <div class="savings-widget admin-widget">
+              <div class="savings-header">
+                <span class="savings-label">SYSTEM SECURITY</span>
+                <p-tag severity="info" [rounded]="true" value="JWT + OTP"></p-tag>
+              </div>
+              <div class="savings-bar-track" aria-hidden="true">
+                <div class="savings-bar-fill admin-fill"></div>
+              </div>
+              <p class="savings-caption">Restricted admin route with role validation and audit logs.</p>
+            </div>
+
+            <div class="aside-perks">
+              <div class="perk-row">
+                <span class="perk-icon"><i class="pi pi-percentage"></i></span>
+                <div class="perk-copy">
+                  <strong>Scoped Special Offers</strong>
+                  <span>Configure custom pricing for merchants and store shoppers</span>
+                </div>
+              </div>
+
+              <div class="perk-row">
+                <span class="perk-icon"><i class="pi pi-wallet"></i></span>
+                <div class="perk-copy">
+                  <strong>Merchant Khata &amp; Orders</strong>
+                  <span>Track dispatch status, opening balances, and settlements</span>
+                </div>
+              </div>
+            </div>
+          </ng-template>
         </div>
 
-        <div class="value-item">
-          <div class="icon-circle teal">
-            <i class="pi pi-user-plus"></i>
+        <div class="aside-footer-card">
+          <div class="bag-badge" aria-hidden="true">
+            <i class="pi pi-shopping-bag"></i>
           </div>
-          <div class="value-text">
-            <strong>Quick 1-Step Account</strong>
-            <p>Browse freely anytime — sign up in seconds only when checking out.</p>
-          </div>
+          <span>{{ isAdminSignIn() ? 'Operations & Inventory Suite' : 'Direct Store Savings • Madurai Hub' }}</span>
         </div>
+      </aside>
 
-        <div class="value-item">
-          <div class="icon-circle blue">
-            <i class="pi pi-truck"></i>
+      <!-- Right Auth Form Panel -->
+      <div class="spotlight-form-pane">
+        <div class="pane-header">
+          <div class="admin-role-pill" *ngIf="isAdminSignIn()">
+            <i class="pi pi-shield"></i>
+            <span>Admin Operations Sign In</span>
           </div>
-          <div class="value-text">
-            <strong>Same-Day &amp; Next-Morning Slots</strong>
-            <p>Pay securely with UPI or Cash on Delivery.</p>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <div class="hero-footer">
-      <p>Already added items to your cart? Sign in to complete your order.</p>
-    </div>
-  </section>
-
-  <section class="right-panel">
-    <div class="top-utility-bar">
-      <div class="mobile-brand-pill">
-        <span class="mini-ks">KS</span>
-        <span>KS Store</span>
-      </div>
-      <a routerLink="/shop" class="lang-toggle-btn">
-        <i class="pi pi-arrow-left"></i>
-        <span>Browse Store</span>
-      </a>
-    </div>
-
-    <div class="form-wrapper">
-      <div class="ks-card login-card">
-        <div class="card-header">
-          <div class="auth-tabs-row">
+          <div class="auth-tabs-row" *ngIf="!isAdminSignIn()" role="tablist" aria-label="Authentication mode">
             <button
               type="button"
+              role="tab"
+              [attr.aria-selected]="mode() === 'login'"
               [class.active]="mode() === 'login'"
               (click)="switchMode('login')">
               Sign In
             </button>
             <button
               type="button"
+              role="tab"
+              [attr.aria-selected]="mode() === 'signup'"
               [class.active]="mode() === 'signup'"
               (click)="switchMode('signup')">
               Create Account
             </button>
           </div>
 
-          <h2 class="welcome-title">{{ mode() === 'login' ? 'Welcome back' : 'Create your account' }}</h2>
+          <h2 class="welcome-title">
+            <ng-container *ngIf="otpSent(); else defaultHeading">Verify mobile number</ng-container>
+            <ng-template #defaultHeading>
+              {{ isAdminSignIn() ? 'Administrator Login' : (mode() === 'login' ? 'Welcome back' : 'Create your account') }}
+            </ng-template>
+          </h2>
           <p class="welcome-sub">
-            {{ mode() === 'login'
-              ? 'Sign in with your mobile number to checkout and track orders.'
-              : 'Sign up in 1 step — no business license or approval needed.' }}
+            {{ isAdminSignIn()
+              ? 'Enter your authorized admin mobile number to receive a 6-digit OTP.'
+              : (mode() === 'login'
+                ? 'Sign in with your mobile number to checkout and track orders.'
+                : 'Enter your contact and delivery address once — no approval wait required.') }}
           </p>
         </div>
 
-        <div class="error-banner ks-animate-fade-in" *ngIf="errorMsg()">
+        <div class="error-banner step-fade-in" *ngIf="errorMsg() as err" role="alert" aria-live="polite">
           <i class="pi pi-exclamation-circle"></i>
-          <span>{{ errorMsg() }}</span>
+          <span>{{ err }}</span>
         </div>
 
-        <form (ngSubmit)="otpSent() ? submitAuth() : sendOtp()" class="login-form">
-          <div *ngIf="mode() === 'signup' && !otpSent()" style="display:flex;flex-direction:column;gap:12px;margin-bottom:4px;">
-            <div class="input-group">
-              <label for="signupName" class="input-label">Full Name *</label>
-              <input
-                id="signupName"
-                type="text"
-                [(ngModel)]="name"
-                name="name"
-                placeholder="e.g. Kavitha Sundar"
-                class="text-input"
-                required />
-            </div>
-
-            <div class="input-group">
-              <label for="signupCity" class="input-label">City</label>
-              <input
-                id="signupCity"
-                type="text"
-                [(ngModel)]="city"
-                name="city"
-                placeholder="e.g. Madurai"
-                class="text-input" />
-            </div>
-          </div>
-
-          <div class="input-group" *ngIf="!otpSent()">
-            <label for="mobileInput" class="input-label">Mobile Number *</label>
-            <div class="phone-input-box" [class.invalid]="phone.length > 0 && !isValidPhone">
-              <span class="prefix">+91</span>
-              <input
-                id="mobileInput"
-                type="tel"
-                maxlength="10"
-                [(ngModel)]="phone"
-                name="phone"
-                placeholder="Enter 10-digit mobile number"
-                class="mobile-input"
-                autocomplete="tel" />
-              <i *ngIf="isValidPhone" class="pi pi-check-circle check-icon"></i>
+        <form (ngSubmit)="otpSent() ? submitAuth() : sendOtp()" class="login-form" novalidate>
+          <!-- Create Account Identity + Address Sections -->
+          <ng-container *ngIf="mode() === 'signup' && !otpSent()">
+            <div class="step-fade-in">
+              <app-ks-signup-fields
+                #signupFormFields
+                [fields]="signupFields"
+                (fieldsChange)="onSignupFieldsChange()"
+                idPrefix="page">
+              </app-ks-signup-fields>
             </div>
 
             <button
               type="submit"
-              class="btn-ks-accent submit-btn"
-              [disabled]="!isValidPhone || isLoading()">
-              <i *ngIf="isLoading()" class="pi pi-spin pi-spinner"></i>
-              <span>{{ isLoading() ? 'Sending OTP...' : 'Send Verification OTP' }}</span>
-              <i *ngIf="!isLoading()" class="pi pi-arrow-right"></i>
+              class="primary-submit-btn"
+              [disabled]="isLoading()">
+              <i *ngIf="isLoading()" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+              <span>{{ isLoading() ? 'Sending OTP...' : 'Create Account & Get OTP' }}</span>
+              <i *ngIf="!isLoading()" class="pi pi-arrow-right" aria-hidden="true"></i>
+            </button>
+          </ng-container>
+
+          <!-- Step 1 (Sign In): Mobile Input & Send OTP -->
+          <div class="input-group step-fade-in" *ngIf="mode() === 'login' && !otpSent()">
+            <label for="mobileInput" class="input-label">Mobile Number <span aria-hidden="true">*</span></label>
+            <div class="phone-input-box" [class.invalid]="phone.length > 0 && !isValidPhone">
+              <span class="prefix" aria-hidden="true">+91</span>
+              <input
+                id="mobileInput"
+                type="tel"
+                inputmode="numeric"
+                maxlength="10"
+                [(ngModel)]="phone"
+                (ngModelChange)="onLoginPhoneInput()"
+                name="phone"
+                placeholder="Enter 10-digit mobile number"
+                class="mobile-input"
+                autocomplete="tel"
+                enterkeyhint="done"
+                required />
+              <i *ngIf="isValidPhone" class="pi pi-check-circle check-icon" aria-hidden="true"></i>
+            </div>
+
+            <button
+              type="submit"
+              class="primary-submit-btn"
+              [disabled]="isLoading()">
+              <i *ngIf="isLoading()" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+              <span>{{ isLoading() ? 'Sending OTP...' : 'Get Sign-In OTP' }}</span>
+              <i *ngIf="!isLoading()" class="pi pi-arrow-right" aria-hidden="true"></i>
             </button>
           </div>
 
-          <div class="otp-step ks-animate-fade-in" *ngIf="otpSent()">
+          <!-- Step 2: 6-Digit OTP Verification -->
+          <div class="otp-step step-fade-in" *ngIf="otpSent()">
             <div class="sent-to-row">
               <span>Enter 6-digit OTP sent to <strong>+91 {{ phone }}</strong></span>
               <button type="button" class="edit-btn" (click)="resetPhone()">Edit</button>
             </div>
 
-            <div
-              *ngIf="devOtpHint() as hint"
-              style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;margin-bottom:10px;text-align:center;">
-              Verification Code (Dev): <strong>{{ hint }}</strong>
-            </div>
-
             <div class="otp-box-wrap">
               <app-ks-otp-input
-                [prefillValue]="otpValue()"
                 (otpChange)="otpValue.set($event)"
                 (otpComplete)="onOtpComplete($event)">
               </app-ks-otp-input>
@@ -175,26 +239,42 @@
 
             <button
               type="submit"
-              class="btn-ks-primary submit-btn"
+              class="primary-submit-btn"
               [disabled]="otpValue().length !== 6 || isLoading()">
               <i *ngIf="isLoading()" class="pi pi-spin pi-spinner"></i>
               <span>{{ mode() === 'signup' ? 'Verify & Create Account' : 'Verify & Sign In' }}</span>
             </button>
+
+            <div class="resend-row">
+              <span>Didn&apos;t receive the code?</span>
+              <button
+                type="button"
+                class="resend-btn"
+                [disabled]="resendCooldown() > 0 || isLoading()"
+                (click)="resendOtp()">
+                {{ resendCooldown() > 0 ? 'Resend in ' + resendCooldown() + 's' : 'Resend OTP' }}
+              </button>
+            </div>
           </div>
         </form>
 
-        <div class="demo-access-section">
-          <div class="demo-title">Quick Demo Access</div>
-          <div class="demo-pills-row">
-            <button type="button" class="demo-pill" (click)="fillDemoUser()">
-              <i class="pi pi-user"></i> Demo Customer
-            </button>
-            <button type="button" class="demo-pill" (click)="fillDemoAdmin()">
-              <i class="pi pi-shield"></i> Demo Admin
-            </button>
+        <div class="trust-footer" *ngIf="!isAdminSignIn(); else adminFooter">
+          <span>Browse anytime &bull; Sign in only to checkout</span>
+          <div class="mobile-trust-chips">
+            <span class="trust-chip"><i class="pi pi-truck" aria-hidden="true"></i> Free Delivery &#8377;999+</span>
+            <span class="trust-chip"><i class="pi pi-clock" aria-hidden="true"></i> Morning &amp; Afternoon Slots</span>
           </div>
         </div>
+
+        <ng-template #adminFooter>
+          <div class="admin-switch-footer">
+            <span>Shopping as a customer or merchant?</span>
+            <button type="button" class="edit-btn" (click)="switchToCustomerLogin()">
+              Customer / Merchant Sign In
+            </button>
+          </div>
+        </ng-template>
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
 </div>

@@ -7,15 +7,22 @@ import {
   AdminOverview,
   AdminProductInput,
   CreateMerchantInput,
+  CreateOfferInput,
   MerchantAccount,
   MerchantFilter,
   MerchantLedgerEntry,
+  MerchantProfileResponse,
+  OfferFilter,
   RecordLedgerInput,
+  SpecialOffer,
+  UpdateOfferInput,
 } from '../models/admin.model';
 import { Cart, CartItem } from '../models/cart.model';
 import { Order, OrderFilter, OrderPage, OrderStatus } from '../models/order.model';
 import { Category, Product, ProductFilter, ProductPage } from '../models/product.model';
-import { LoginResponse, SignupRequest, User } from '../models/user.model';
+import { LoginResponse, MerchantSummary, SignupRequest, User, UserAddress, UserAddressInput } from '../models/user.model';
+import { environment } from '../../../environments/environment';
+import { sanitizeImageUrl } from '../utils/security.util';
 import { AuthService } from '../auth/auth.service';
 import { DataService, PlaceOrderOptions } from './data.service';
 
@@ -44,11 +51,16 @@ export class ApiDataService extends DataService {
   private favourites = new Set<string>();
 
   private get apiRoot(): string {
-    return isPlatformBrowser(this.platformId) ? '/api/v1' : 'http://127.0.0.1:8080/api/v1';
+    return isPlatformBrowser(this.platformId) ? environment.apiBaseUrl : environment.serverApiBaseUrl;
   }
+
+  private resolveImageUrl = (url?: string): string => {
+    return sanitizeImageUrl(url, environment.apiOrigin);
+  };
 
   private normalizeProduct = (p: Product): Product => ({
     ...p,
+    imageUrl: this.resolveImageUrl(p.imageUrl),
     wholesaleRate: p.sellingPrice ?? p.wholesaleRate,
     isFavourite: this.favourites.has(p.id),
   });
@@ -68,11 +80,61 @@ export class ApiDataService extends DataService {
   }
 
   getCurrentUser(): Observable<User> {
-    return this.http.get<{ user: User }>(`${this.apiRoot}/auth/me`).pipe(map((r) => r.user));
+    return this.http.get<{ user: User; merchant?: MerchantSummary }>(`${this.apiRoot}/auth/me`).pipe(
+      tap((r) => {
+        if (r.merchant) {
+          this.auth.setMerchantSummary(r.merchant);
+        }
+      }),
+      map((r) => r.user)
+    );
   }
 
   updateProfile(patch: Partial<Pick<User, 'name' | 'city' | 'language' | 'whatsappAlerts'>>): Observable<User> {
     return this.auth.updateProfile(patch).pipe(map((r) => r.user));
+  }
+
+  // --- Saved Delivery Addresses ---
+
+  getAddresses(): Observable<UserAddress[]> {
+    return this.http.get<{ items: UserAddress[] }>(`${this.apiRoot}/addresses`).pipe(
+      map((res) => res.items || [])
+    );
+  }
+
+  createAddress(input: UserAddressInput): Observable<UserAddress> {
+    return this.http.post<{ address: UserAddress }>(`${this.apiRoot}/addresses`, input).pipe(
+      map((res) => res.address),
+      tap((addr) => {
+        if (addr.isDefault) {
+          this.auth.syncPrimaryAddress(addr);
+        }
+      })
+    );
+  }
+
+  updateAddress(id: string, patch: Partial<UserAddressInput>): Observable<UserAddress> {
+    return this.http.patch<{ address: UserAddress }>(`${this.apiRoot}/addresses/${id}`, patch).pipe(
+      map((res) => res.address),
+      tap((addr) => {
+        if (addr.isDefault) {
+          this.auth.syncPrimaryAddress(addr);
+        }
+      })
+    );
+  }
+
+  setDefaultAddress(id: string): Observable<UserAddress> {
+    return this.http.patch<{ address: UserAddress }>(`${this.apiRoot}/addresses/${id}/default`, {}).pipe(
+      map((res) => res.address),
+      tap((addr) => this.auth.syncPrimaryAddress(addr))
+    );
+  }
+
+  deleteAddress(id: string): Observable<void> {
+    return this.http.delete<{ deleted: boolean }>(`${this.apiRoot}/addresses/${id}`).pipe(
+      map(() => void 0)
+    );
   }
 
   // --- Catalog ---
@@ -206,6 +268,7 @@ export class ApiDataService extends DataService {
         items,
         paymentMode: options.paymentMode,
         dispatchSlot: options.dispatchSlot,
+        ...(options.addressId ? { addressId: options.addressId } : {}),
         deliveryAddress: options.deliveryAddress,
       })
       .pipe(
@@ -279,7 +342,9 @@ export class ApiDataService extends DataService {
   uploadProductImage(file: File): Observable<{ imageUrl: string }> {
     const form = new FormData();
     form.append('image', file);
-    return this.http.post<{ imageUrl: string }>(`${this.apiRoot}/admin/uploads`, form);
+    return this.http.post<{ imageUrl: string }>(`${this.apiRoot}/admin/uploads`, form).pipe(
+      map((res) => ({ imageUrl: this.resolveImageUrl(res.imageUrl) }))
+    );
   }
 
   createAdminProduct(input: AdminProductInput): Observable<Product> {
@@ -332,5 +397,47 @@ export class ApiDataService extends DataService {
       `${this.apiRoot}/admin/merchants/${merchantId}/ledger`,
       entry
     );
+  }
+
+  // --- Merchant Self-Service & Admin Scoped Special Offers ---
+
+  getMerchantProfile(): Observable<MerchantProfileResponse> {
+    return this.http.get<MerchantProfileResponse>(`${this.apiRoot}/merchant/profile`).pipe(
+      tap((res) => this.auth.setMerchantSummary(res.merchant))
+    );
+  }
+
+  getAdminUsers(search?: string): Observable<User[]> {
+    let params = new HttpParams();
+    if (search) params = params.set('q', search);
+    return this.http.get<{ items: User[] }>(`${this.apiRoot}/admin/users`, { params }).pipe(
+      map((r) => r.items || [])
+    );
+  }
+
+  getSpecialOffers(filter?: OfferFilter): Observable<{ items: SpecialOffer[]; total: number }> {
+    let params = new HttpParams();
+    if (filter?.scope) params = params.set('scope', filter.scope);
+    if (filter?.productId) params = params.set('productId', filter.productId);
+    if (filter?.targetId) params = params.set('targetId', filter.targetId);
+    if (filter?.activeOnly) params = params.set('active', 'true');
+    if (filter?.search) params = params.set('q', filter.search);
+    return this.http.get<{ items: SpecialOffer[]; total: number }>(`${this.apiRoot}/admin/offers`, { params });
+  }
+
+  upsertSpecialOffer(input: CreateOfferInput): Observable<SpecialOffer> {
+    return this.http
+      .post<{ offer: SpecialOffer }>(`${this.apiRoot}/admin/offers`, input)
+      .pipe(map((r) => r.offer));
+  }
+
+  updateSpecialOffer(id: string, patch: UpdateOfferInput): Observable<SpecialOffer> {
+    return this.http
+      .patch<{ offer: SpecialOffer }>(`${this.apiRoot}/admin/offers/${id}`, patch)
+      .pipe(map((r) => r.offer));
+  }
+
+  deleteSpecialOffer(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiRoot}/admin/offers/${id}`);
   }
 }

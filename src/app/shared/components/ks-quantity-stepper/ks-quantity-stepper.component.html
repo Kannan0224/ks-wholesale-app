@@ -1,29 +1,37 @@
 <div class="stepper-wrap" [class.compact]="compact">
-  <button 
-    type="button" 
-    class="step-btn minus" 
-    [disabled]="value <= min" 
+  <button
+    type="button"
+    class="step-btn minus"
+    [class.is-trash]="showTrashOnDecrement"
+    [disabled]="value <= min"
     (click)="decrement()"
-    aria-label="Decrease quantity">
-    <i class="pi pi-minus"></i>
+    [title]="showTrashOnDecrement ? 'Remove item' : 'Decrease quantity'"
+    [attr.aria-label]="decrementAriaLabel">
+    <i [class]="showTrashOnDecrement ? 'pi pi-trash' : 'pi pi-minus'" aria-hidden="true"></i>
   </button>
+
   <div class="input-wrap">
-    <input 
-      type="number" 
-      class="qty-input" 
-      [ngModel]="value" 
+    <input
+      #qtyInput
+      type="number"
+      inputmode="numeric"
+      class="qty-input"
+      [ngModel]="value"
       (ngModelChange)="onInputChange($event)"
-      [min]="min" 
+      (blur)="onInputBlur(qtyInput)"
+      [min]="min === 0 ? 1 : min"
       [max]="max"
-      aria-label="Quantity" />
+      [attr.aria-label]="inputAriaLabel" />
     <span *ngIf="unit && !compact" class="unit-text">{{ unit }}</span>
   </div>
-  <button 
-    type="button" 
-    class="step-btn plus" 
-    [disabled]="value >= max" 
+
+  <button
+    type="button"
+    class="step-btn plus"
+    [disabled]="value >= max"
     (click)="increment()"
-    aria-label="Increase quantity">
-    <i class="pi pi-plus"></i>
+    title="Increase quantity"
+    [attr.aria-label]="incrementAriaLabel">
+    <i class="pi pi-plus" aria-hidden="true"></i>
   </button>
 </div>

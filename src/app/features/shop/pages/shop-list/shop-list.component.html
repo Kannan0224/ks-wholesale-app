@@ -1,14 +1,18 @@
 <div class="shop-list-page">
   <div class="shop-controls-bar">
     <div class="search-input-group">
-      <i class="pi pi-search search-icon"></i>
-      <input
-        type="text"
-        [(ngModel)]="searchQuery"
-        (keyup.enter)="onSearch()"
-        placeholder="Search rice, oil, dal, spice or brand..."
-        aria-label="Search products" />
-      <span class="b2b-rates-tag">OFFER PRICES</span>
+      <p-iconfield iconPosition="left" styleClass="shop-search-iconfield">
+        <p-inputicon styleClass="pi pi-search"></p-inputicon>
+        <input
+          pInputText
+          type="text"
+          [(ngModel)]="searchQuery"
+          (keyup.enter)="onSearch()"
+          placeholder="Search rice, oil, dal, spice or brand..."
+          aria-label="Search products"
+          class="shop-search-input" />
+      </p-iconfield>
+      <p-tag value="OFFER PRICES" severity="info" styleClass="b2b-rates-ptag"></p-tag>
     </div>
 
     <div class="controls-actions">
@@ -22,12 +26,17 @@
 
       <div class="sort-dropdown-wrap">
         <label for="sortBySelect" class="sort-label">Sort:</label>
-        <select id="sortBySelect" [(ngModel)]="sortBy" (change)="onSortChange()">
-          <option value="popular">Featured &amp; Latest</option>
-          <option value="price-asc">Price: Low to High</option>
-          <option value="price-desc">Price: High to Low</option>
-          <option value="discount">Highest Discount %</option>
-        </select>
+        <p-select
+          inputId="sortBySelect"
+          [options]="sortOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="sortBy"
+          (ngModelChange)="onSortChange()"
+          [appendTo]="'body'"
+          [checkmark]="true"
+          styleClass="shop-sort-select">
+        </p-select>
       </div>
     </div>
   </div>

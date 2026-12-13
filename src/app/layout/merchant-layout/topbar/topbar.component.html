@@ -21,21 +21,13 @@
     <div class="store-pill" *ngIf="authService.currentUser() as user">
       <i class="pi pi-map-marker store-icon"></i>
       <div class="store-details">
-        <span class="store-title">{{ user.name }}</span>
-        <span class="store-sub">{{ user.city || 'Madurai' }} • Signed In</span>
+        <span class="store-title">
+          {{ authService.merchantSummary()?.businessName || user.name }}
+        </span>
+        <span class="store-sub">
+          {{ user.city || 'Madurai' }} • {{ authService.isMerchant() ? 'Merchant Pricing Active' : 'Signed In' }}
+        </span>
       </div>
-    </div>
-  </div>
-
-  <div class="topbar-center">
-    <div class="search-box">
-      <i class="pi pi-search search-icon"></i>
-      <input
-        type="text"
-        [(ngModel)]="searchQuery"
-        (keyup.enter)="onSearch()"
-        placeholder="Search rice, oils, dals, spices, beverages..."
-        aria-label="Search products" />
     </div>
   </div>
 
@@ -57,8 +49,8 @@
 
       <div class="user-dropdown" *ngIf="showUserMenu">
         <div class="dropdown-header">
-          <strong>{{ user.name }}</strong>
-          <span>{{ user.phone }}</span>
+          <strong>{{ authService.merchantSummary()?.businessName || user.name }}</strong>
+          <span>{{ user.phone }}{{ authService.isMerchant() ? ' • Merchant' : '' }}</span>
         </div>
         <div class="divider"></div>
         <a routerLink="/orders" (click)="showUserMenu = false" class="dropdown-item">

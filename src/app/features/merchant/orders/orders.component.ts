@@ -1,6 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
+import { TagModule } from 'primeng/tag';
 import { DataService } from '../../../core/services/data.service';
 import { Order, OrderStatus } from '../../../core/models/order.model';
 import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
@@ -8,7 +9,7 @@ import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [CommonModule, RouterModule, IndianCurrencyPipe],
+  imports: [CommonModule, RouterModule, TagModule, IndianCurrencyPipe],
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss',
 })
@@ -73,6 +74,23 @@ export class OrdersComponent implements OnInit {
         return 'status-cancelled';
       default:
         return '';
+    }
+  }
+
+  getStatusSeverity(status: OrderStatus): 'info' | 'warn' | 'success' | 'danger' | 'secondary' {
+    switch (status) {
+      case 'placed':
+      case 'confirmed':
+        return 'info';
+      case 'packed':
+      case 'dispatched':
+        return 'warn';
+      case 'delivered':
+        return 'success';
+      case 'cancelled':
+        return 'danger';
+      default:
+        return 'secondary';
     }
   }
 

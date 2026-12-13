@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { TagModule } from 'primeng/tag';
 import { Product } from '../../../core/models/product.model';
 import { KsPriceDisplayComponent } from '../ks-price-display/ks-price-display.component';
 import { KsQuantityStepperComponent } from '../ks-quantity-stepper/ks-quantity-stepper.component';
@@ -8,7 +9,7 @@ import { KsQuantityStepperComponent } from '../ks-quantity-stepper/ks-quantity-s
 @Component({
   selector: 'app-ks-product-card',
   standalone: true,
-  imports: [CommonModule, RouterModule, KsPriceDisplayComponent, KsQuantityStepperComponent],
+  imports: [CommonModule, RouterModule, TagModule, KsPriceDisplayComponent, KsQuantityStepperComponent],
   templateUrl: './ks-product-card.component.html',
   styleUrl: './ks-product-card.component.scss',
 })

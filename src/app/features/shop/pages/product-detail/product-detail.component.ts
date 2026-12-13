@@ -1,7 +1,8 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { TagModule } from 'primeng/tag';
 
 import { ShopService } from '../../services/shop.service';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -13,7 +14,7 @@ import { KsQuantityStepperComponent } from '../../../../shared/components/ks-qua
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, IndianCurrencyPipe, KsQuantityStepperComponent],
+  imports: [CommonModule, RouterModule, FormsModule, TagModule, IndianCurrencyPipe, KsQuantityStepperComponent],
   templateUrl: './product-detail.component.html',
   styleUrl: './product-detail.component.scss',
 })
@@ -29,18 +30,28 @@ export class ProductDetailComponent implements OnInit {
     this.imageFailed.set(true);
   }
 
+  private activeProductId = '';
+
   constructor(
     public shopService: ShopService,
     private authService: AuthService,
     private authModal: AuthModalService,
     private route: ActivatedRoute,
     private router: Router
-  ) {}
+  ) {
+    effect(() => {
+      this.authService.currentUser();
+      if (this.activeProductId) {
+        this.loadProduct(this.activeProductId);
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.route.params.subscribe((params) => {
       const id = params['id'];
       if (id) {
+        this.activeProductId = id;
         this.loadProduct(id);
       }
     });

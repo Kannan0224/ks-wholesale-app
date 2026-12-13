@@ -1,11 +1,12 @@
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TagModule } from 'primeng/tag';
 import { IndianCurrencyPipe } from '../../pipes/indian-currency.pipe';
 
 @Component({
   selector: 'app-ks-price-display',
   standalone: true,
-  imports: [CommonModule, IndianCurrencyPipe],
+  imports: [CommonModule, TagModule, IndianCurrencyPipe],
   templateUrl: './ks-price-display.component.html',
   styleUrl: './ks-price-display.component.scss',
 })

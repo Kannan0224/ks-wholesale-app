@@ -1,112 +1,203 @@
-<div class="auth-modal-backdrop" *ngIf="authModal.isOpen()" (click)="authModal.close()">
-  <div class="auth-modal-card" role="dialog" aria-modal="true" aria-label="Sign in or Sign up" (click)="$event.stopPropagation()">
-    <div class="modal-top">
-      <div class="brand-row">
-        <span class="mini-ks">KS</span>
-        <div>
-          <strong>{{ mode() === 'login' ? 'Sign In to Buy' : 'Create Account' }}</strong>
-          <p class="sub-hint">{{ authModal.contextMessage() }}</p>
+<dialog
+  #authDialog
+  class="auth-dialog"
+  aria-labelledby="auth-modal-heading"
+  (close)="onNativeClose()"
+  (pointerdown)="onDialogPointerDown($event)"
+  (pointerup)="onDialogPointerUp($event)">
+  <div #modalCard class="auth-modal-card">
+    <aside class="brand-aside" aria-hidden="true">
+      <div class="aside-top">
+        <div class="aside-brand-row">
+          <div class="aside-brand-pill">
+            <span class="ks-mark">KS</span>
+            <div>
+              <strong>KS Direct Store</strong>
+              <small>Direct Grocery</small>
+            </div>
+          </div>
+          <span class="live-status-pill">
+            <span class="pulse-dot"></span>
+            FAST CHECKOUT
+          </span>
+        </div>
+
+        <h2 class="aside-headline">Fresh staples at honest offer prices.</h2>
+
+        <div class="aside-savings-widget">
+          <div class="savings-top">
+            <span class="savings-kicker">TODAY&apos;S SAVINGS</span>
+            <p-tag severity="info" [rounded]="true" value="14% OFF MRP"></p-tag>
+          </div>
+          <div class="savings-track">
+            <div class="savings-fill"></div>
+          </div>
+          <p class="savings-copy">Direct wholesale &amp; offer pricing unlocked automatically.</p>
         </div>
       </div>
-      <button type="button" class="close-btn" (click)="authModal.close()" aria-label="Close">
-        <i class="pi pi-times"></i>
-      </button>
-    </div>
 
-    <div class="modal-body">
-      <div class="auth-tabs-row">
-        <button type="button" [class.active]="mode() === 'login'" (click)="switchMode('login')">
+      <ul class="aside-perks">
+        <li>
+          <span class="perk-icon"><i class="pi pi-tag"></i></span>
+          <span>Extra savings off MRP on every pack</span>
+        </li>
+        <li>
+          <span class="perk-icon"><i class="pi pi-shield"></i></span>
+          <span>Instant 6-digit OTP verification</span>
+        </li>
+        <li>
+          <span class="perk-icon"><i class="pi pi-truck"></i></span>
+          <span>Same-day slots &bull; Cash or Credit</span>
+        </li>
+      </ul>
+    </aside>
+
+    <div class="auth-panel">
+      <div class="mobile-sheet-grabber" aria-hidden="true"></div>
+      <div class="mobile-savings-strip" aria-hidden="true">
+        <div class="mobile-savings-left">
+          <span class="pulse-dot"></span>
+          <span>Today&apos;s Savings &bull; Direct Offer Prices</span>
+        </div>
+        <p-tag severity="info" [rounded]="true" value="14% OFF MRP"></p-tag>
+      </div>
+
+      <header class="panel-header">
+        <div class="mobile-brand-chip">
+          <span class="mini-ks">KS</span>
+          <span>KS Store</span>
+        </div>
+
+        <p-tag
+          severity="info"
+          [rounded]="true"
+          [value]="otpSent() ? 'Step 2 of 2 • Verify' : 'Step 1 of 2 • Mobile'">
+        </p-tag>
+
+        <button
+          type="button"
+          class="close-btn"
+          (click)="closeModal()"
+          aria-label="Close sign in dialog">
+          <i class="pi pi-times"></i>
+        </button>
+      </header>
+
+      <div class="panel-title-block">
+        <h1 id="auth-modal-heading" class="dialog-title">
+          <ng-container *ngIf="otpSent(); else formTitle">Enter verification code</ng-container>
+          <ng-template #formTitle>
+            {{ mode() === 'login' ? 'Sign in to continue' : 'Create your account' }}
+          </ng-template>
+        </h1>
+        <p class="dialog-subtitle">{{ authModal.contextMessage() }}</p>
+      </div>
+
+      <div class="auth-tabs-row" *ngIf="!otpSent()" role="tablist" aria-label="Authentication mode">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="mode() === 'login'"
+          [class.active]="mode() === 'login'"
+          (click)="switchMode('login')">
           Sign In
         </button>
-        <button type="button" [class.active]="mode() === 'signup'" (click)="switchMode('signup')">
-          Sign Up
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="mode() === 'signup'"
+          [class.active]="mode() === 'signup'"
+          (click)="switchMode('signup')">
+          Create Account
         </button>
       </div>
 
-      <div class="error-banner" *ngIf="errorMsg() as err">
+      <div class="error-banner" *ngIf="errorMsg() as err" role="alert" aria-live="polite">
         <i class="pi pi-exclamation-circle"></i>
         <span>{{ err }}</span>
       </div>
 
-      <form (ngSubmit)="otpSent() ? submitAuth() : sendOtp()" class="auth-form">
-        <div *ngIf="mode() === 'signup' && !otpSent()" class="signup-fields">
-          <div class="input-group">
-            <label for="modalSignupName">Full Name *</label>
-            <input
-              id="modalSignupName"
-              type="text"
-              [(ngModel)]="name"
-              name="modalName"
-              placeholder="e.g. Kavitha Sundar"
-              class="text-input"
-              required />
-          </div>
-          <div class="input-group">
-            <label for="modalSignupCity">City</label>
-            <input
-              id="modalSignupCity"
-              type="text"
-              [(ngModel)]="city"
-              name="modalCity"
-              placeholder="e.g. Madurai"
-              class="text-input" />
-          </div>
-        </div>
+      <form (ngSubmit)="otpSent() ? submitAuth() : sendOtp()" class="auth-form" novalidate>
+        <ng-container *ngIf="mode() === 'signup' && !otpSent()">
+          <app-ks-signup-fields
+            #signupFormFields
+            [fields]="signupFields"
+            (fieldsChange)="onSignupFieldsChange()"
+            idPrefix="modal">
+          </app-ks-signup-fields>
 
-        <div class="input-group" *ngIf="!otpSent()">
-          <label for="modalMobile">Mobile Number *</label>
-          <div class="phone-input-box" [class.invalid]="phone.length > 0 && !isValidPhone">
-            <span class="prefix">+91</span>
+          <button type="submit" class="submit-btn" [disabled]="isLoading()">
+            <i *ngIf="isLoading()" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+            <span>{{ isLoading() ? 'Sending OTP...' : 'Create Account & Get OTP' }}</span>
+            <i *ngIf="!isLoading()" class="pi pi-arrow-right" aria-hidden="true"></i>
+          </button>
+        </ng-container>
+
+        <div class="input-group" *ngIf="mode() === 'login' && !otpSent()">
+          <label for="modalMobile">Mobile Number <span class="req-mark" aria-hidden="true">*</span></label>
+          <div class="phone-input-box" [class.valid]="isValidPhone">
+            <span class="prefix" aria-hidden="true">+91</span>
             <input
               id="modalMobile"
               type="tel"
+              inputmode="numeric"
               maxlength="10"
               [(ngModel)]="phone"
+              (ngModelChange)="onLoginPhoneInput()"
               name="modalPhone"
-              placeholder="Enter 10-digit mobile number"
+              placeholder="10-digit mobile number"
               class="mobile-input"
-              autocomplete="tel" />
-            <i *ngIf="isValidPhone" class="pi pi-check-circle check-icon"></i>
+              autocomplete="tel"
+              enterkeyhint="done" />
+            <i *ngIf="isValidPhone" class="pi pi-check-circle check-icon" aria-hidden="true"></i>
           </div>
 
-          <button type="submit" class="submit-btn" [disabled]="!isValidPhone || isLoading()">
-            <i *ngIf="isLoading()" class="pi pi-spin pi-spinner"></i>
-            <span>{{ isLoading() ? 'Sending OTP...' : 'Send Verification OTP' }}</span>
-            <i *ngIf="!isLoading()" class="pi pi-arrow-right"></i>
+          <button type="submit" class="submit-btn" [disabled]="isLoading()">
+            <i *ngIf="isLoading()" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+            <span>{{ isLoading() ? 'Sending OTP...' : 'Get Sign-In OTP' }}</span>
+            <i *ngIf="!isLoading()" class="pi pi-arrow-right" aria-hidden="true"></i>
           </button>
         </div>
 
         <div class="otp-step" *ngIf="otpSent()">
-          <div class="sent-to-row">
-            <span>Enter 6-digit OTP sent to <strong>+91 {{ phone }}</strong></span>
-            <button type="button" class="edit-btn" (click)="resetPhone()">Edit</button>
-          </div>
-
-          <div *ngIf="devOtpHint() as hint" class="dev-otp-pill">
-            Verification Code (Dev): <strong>{{ hint }}</strong>
+          <div class="sent-to-card">
+            <div class="sent-meta">
+              <span class="sent-label">6-digit code sent to</span>
+              <strong>+91 {{ phone }}</strong>
+            </div>
+            <button type="button" class="edit-btn" (click)="resetPhone()">
+              <i class="pi pi-pencil"></i> Change
+            </button>
           </div>
 
           <div class="otp-box-wrap">
             <app-ks-otp-input
-              [prefillValue]="otpValue()"
               (otpChange)="otpValue.set($event)"
               (otpComplete)="onOtpComplete($event)">
             </app-ks-otp-input>
           </div>
 
           <button type="submit" class="submit-btn" [disabled]="otpValue().length !== 6 || isLoading()">
-            <i *ngIf="isLoading()" class="pi pi-spin pi-spinner"></i>
-            <span>{{ mode() === 'signup' ? 'Verify & Sign Up' : 'Verify & Continue' }}</span>
+            <i *ngIf="isLoading()" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+            <span>{{ mode() === 'signup' ? 'Verify & Create Account' : 'Verify & Continue' }}</span>
           </button>
+
+          <div class="resend-row">
+            <span>Didn&apos;t receive the code?</span>
+            <button
+              type="button"
+              class="resend-btn"
+              [disabled]="resendCooldown() > 0 || isLoading()"
+              (click)="resendOtp()">
+              {{ resendCooldown() > 0 ? 'Resend in ' + resendCooldown() + 's' : 'Resend OTP' }}
+            </button>
+          </div>
         </div>
       </form>
 
-      <div class="demo-row">
-        <span>Quick test:</span>
-        <button type="button" class="demo-chip" (click)="fillDemoCustomer()">
-          <i class="pi pi-user"></i> Demo Customer
-        </button>
-      </div>
+      <p class="legal-footnote" *ngIf="!otpSent()">
+        Fast checkout with mobile OTP verification. No password needed.
+      </p>
     </div>
   </div>
-</div>
+</dialog>
