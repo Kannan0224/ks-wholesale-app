@@ -310,7 +310,7 @@ export class ApiDataService extends DataService {
           sku: i.sku,
           nameEn: i.nameEn,
           nameTa: '',
-          brand: 'KS Selected',
+          brand: 'Jivena Selected',
           imageUrl: i.imageUrl,
           packUnit: i.packUnit,
           qty: i.qty,

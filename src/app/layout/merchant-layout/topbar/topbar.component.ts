@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthModalService } from '../../../core/auth/auth-modal.service';
+import { JivenaMarkComponent } from '../../../shared/components/jivena-mark/jivena-mark.component';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, JivenaMarkComponent],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss',
 })

@@ -26,6 +26,7 @@ import { DiscountType, LabelColor, OfferPricingMode, OfferScope, Product } from 
 import { User } from '../../../core/models/user.model';
 import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
 import { KsAdminChartComponent } from '../components/ks-admin-chart.component';
+import { JivenaMarkComponent } from '../../../shared/components/jivena-mark/jivena-mark.component';
 
 export interface AdminSelectOption<T = string> {
   label: string;
@@ -47,6 +48,7 @@ export interface AdminSelectOption<T = string> {
     TagModule,
     IndianCurrencyPipe,
     KsAdminChartComponent,
+    JivenaMarkComponent,
   ],
   templateUrl: './admin-dashboard.component.html',
   styleUrl: './admin-dashboard.component.scss',

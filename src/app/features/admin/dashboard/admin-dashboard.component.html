@@ -20,9 +20,9 @@
   <aside class="admin-sidebar" [class.mobile-open]="mobileSidebarOpen()" aria-label="Admin Navigation">
     <div class="sidebar-brand">
       <div class="brand-left">
-        <div class="ks-badge">KS</div>
+        <app-jivena-mark [size]="36"></app-jivena-mark>
         <div class="brand-text">
-          <strong>KS Admin</strong>
+          <strong>Jivena Admin</strong>
           <span>Operations Console</span>
         </div>
       </div>
@@ -111,7 +111,7 @@
       <div class="admin-identity-card" *ngIf="authService.currentUser() as admin">
         <div class="identity-avatar"><i class="pi pi-shield"></i></div>
         <div class="identity-info">
-          <strong>{{ admin.name || 'KS Admin' }}</strong>
+          <strong>{{ admin.name || 'Jivena Admin' }}</strong>
           <span>+91 {{ admin.phone }} • Admin</span>
         </div>
       </div>
@@ -1120,7 +1120,7 @@
 
           <div class="field">
             <label>Brand</label>
-            <input pInputText type="text" [(ngModel)]="productForm().brand" placeholder="e.g. KS Selected" />
+            <input pInputText type="text" [(ngModel)]="productForm().brand" placeholder="e.g. Jivena Selected" />
           </div>
 
           <div class="field">

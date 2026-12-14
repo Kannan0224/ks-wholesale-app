@@ -4,11 +4,11 @@
 
   <header class="top-nav-bar">
     <a routerLink="/shop" class="top-brand-link">
-      <div class="ks-badge-logo">KS</div>
+      <app-jivena-mark [size]="42"></app-jivena-mark>
       <div class="brand-names">
-        <strong class="brand-title">{{ isAdminSignIn() ? 'KS Operations Console' : 'KS Direct Store' }}</strong>
+        <strong class="brand-title">{{ isAdminSignIn() ? 'Jivena Operations Console' : 'Jivena Direct Store' }}</strong>
         <span class="brand-sub">
-          {{ isAdminSignIn() ? 'ADMIN PORTAL • AUTHORIZED ACCESS' : 'கே.எஸ். நேரடி அங்காடி • Direct Grocery' }}
+          {{ isAdminSignIn() ? 'ADMIN PORTAL • AUTHORIZED ACCESS' : 'ஜிவேனா நேரடி அங்காடி • Direct Grocery' }}
         </span>
       </div>
     </a>

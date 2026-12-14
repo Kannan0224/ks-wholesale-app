@@ -25,13 +25,13 @@ export const routes: Routes = [
       {
         path: 'login',
         component: LoginComponent,
-        title: 'Sign In | KS Store',
+        title: 'Sign In | Jivena',
       },
       {
         path: 'register',
         component: LoginComponent,
         data: { mode: 'signup' },
-        title: 'Create Account | KS Store',
+        title: 'Create Account | Jivena',
       },
       {
         path: '',
@@ -47,40 +47,40 @@ export const routes: Routes = [
       {
         path: 'home',
         component: HomeComponent,
-        title: 'Home | KS Store',
+        title: 'Home | Jivena',
       },
       {
         path: 'shop',
         component: ShopListComponent,
-        title: 'Shop Catalog | KS Store',
+        title: 'Shop Catalog | Jivena',
       },
       {
         path: 'shop/product/:id',
         component: ProductDetailComponent,
-        title: 'Product Details | KS Store',
+        title: 'Product Details | Jivena',
       },
       {
         path: 'cart',
         component: CartComponent,
-        title: 'Shopping Cart | KS Store',
+        title: 'Shopping Cart | Jivena',
       },
       {
         path: 'orders',
         component: OrdersComponent,
         canActivate: [authGuard],
-        title: 'My Orders | KS Store',
+        title: 'My Orders | Jivena',
       },
       {
         path: 'orders/:id',
         component: OrdersComponent,
         canActivate: [authGuard],
-        title: 'Order Details | KS Store',
+        title: 'Order Details | Jivena',
       },
       {
         path: 'account',
         component: AccountComponent,
         canActivate: [authGuard],
-        title: 'My Account | KS Store',
+        title: 'My Account | Jivena',
       },
     ],
   },
@@ -91,7 +91,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         component: AdminDashboardComponent,
-        title: 'Admin Dashboard | KS Store',
+        title: 'Admin Dashboard | Jivena',
       },
       {
         path: '',

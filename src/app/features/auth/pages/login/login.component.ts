@@ -15,6 +15,7 @@ import {
 } from '../../../../core/utils/auth-form.util';
 import { KsOtpInputComponent } from '../../../../shared/components/ks-otp-input/ks-otp-input.component';
 import { KsSignupFieldsComponent } from '../../../../shared/components/ks-signup-fields/ks-signup-fields.component';
+import { JivenaMarkComponent } from '../../../../shared/components/jivena-mark/jivena-mark.component';
 
 @Component({
   selector: 'app-login',
@@ -28,6 +29,7 @@ import { KsSignupFieldsComponent } from '../../../../shared/components/ks-signup
     TagModule,
     KsOtpInputComponent,
     KsSignupFieldsComponent,
+    JivenaMarkComponent,
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
