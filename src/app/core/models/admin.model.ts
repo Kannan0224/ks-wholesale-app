@@ -46,6 +46,18 @@ export interface AdminOverview {
   recentOrders: Order[];
 }
 
+export interface AdminProductVariantInput {
+  id?: string;
+  packUnit: string;
+  unitSize?: string;
+  sku?: string;
+  mrp: number;
+  discountType: DiscountType;
+  discountValue: number;
+  stockQty: number;
+  isDefault?: boolean;
+}
+
 export interface AdminProductInput {
   nameEn: string;
   nameTa?: string;
@@ -66,13 +78,20 @@ export interface AdminProductInput {
   description?: string;
   gstSlab?: number;
   hsn?: string;
+  variants?: AdminProductVariantInput[];
 }
 
 export interface CreateMerchantInput {
   businessName: string;
   ownerName: string;
   phone: string;
+  email?: string;
+  password?: string;
+  address?: string;
   city: string;
+  state?: string;
+  country?: string;
+  pincode?: string;
   creditLimit: number;
   openingDebt: number;
   notes?: string;

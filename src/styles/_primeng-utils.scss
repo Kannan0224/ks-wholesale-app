@@ -254,3 +254,51 @@
   font-family: inherit;
   font-weight: 600;
 }
+
+/* Field-level validation error states across all forms */
+.has-error {
+  > label,
+  .label-row > label,
+  .modal-label-row > label {
+    color: #b91c1c !important;
+  }
+
+  .p-inputtext,
+  .p-textarea,
+  input.p-inputtext,
+  textarea.p-textarea,
+  .p-select,
+  .p-password .p-password-input,
+  .phone-input-box {
+    border-color: #dc2626 !important;
+    background-color: #fef2f2 !important;
+
+    &:hover:not(:disabled) {
+      border-color: #b91c1c !important;
+    }
+
+    &:focus,
+    &.p-focus,
+    &:focus-within {
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14) !important;
+    }
+  }
+}
+
+.ks-field-error {
+  margin: 5px 0 0;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b91c1c;
+  line-height: 1.35;
+
+  i {
+    font-size: 12px;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+}

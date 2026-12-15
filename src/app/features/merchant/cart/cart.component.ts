@@ -11,7 +11,9 @@ import { TextareaModule } from 'primeng/textarea';
 import { DataService } from '../../../core/services/data.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthModalService } from '../../../core/auth/auth-modal.service';
-import { Cart, CartItem } from '../../../core/models/cart.model';
+import { isValidIndianPhone } from '../../../core/utils/auth-form.util';
+import { clearFieldError, FieldErrorMap, focusAndScrollToField } from '../../../core/utils/form-error.util';
+import { buildCartItemFromProduct, Cart, CartItem } from '../../../core/models/cart.model';
 import { Product } from '../../../core/models/product.model';
 import { UserAddress } from '../../../core/models/user.model';
 import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
@@ -58,6 +60,7 @@ export class CartComponent implements OnInit, OnDestroy {
   savedAddresses = signal<UserAddress[]>([]);
   addressesLoading = signal<boolean>(false);
   selectedAddressId = signal<string>('new');
+  addressFieldErrors = signal<FieldErrorMap>({});
   saveNewAddress = true;
   newAddressLabel = 'Home';
   deliveryRecipient = '';
@@ -188,13 +191,18 @@ export class CartComponent implements OnInit, OnDestroy {
           const byId = new Map(res.items.map((p) => [p.id, p]));
           for (const item of currentCart.items) {
             const p = byId.get(item.productId);
-            if (p && p.sellingPrice !== item.rate) {
-              this.dataService.removeFromCart(item.productId).subscribe(() => {
+            if (!p) continue;
+            const matchedVariant = item.variantId
+              ? p.variants?.find((v) => v.id === item.variantId)
+              : p.variants?.find((v) => v.isDefault);
+            const livePrice = matchedVariant ? matchedVariant.sellingPrice : p.sellingPrice;
+            if (livePrice !== item.rate) {
+              this.dataService.removeFromCart(item.productId, item.variantId).subscribe(() => {
                 this.dataService
                   .addToCart({
                     ...item,
-                    rate: p.sellingPrice,
-                    lineTotal: Math.round(item.qty * p.sellingPrice * 100) / 100,
+                    rate: livePrice,
+                    lineTotal: Math.round(item.qty * livePrice * 100) / 100,
                     tierLabel: p.labelText || (p.isSpecialOffer ? 'Merchant Rate' : item.tierLabel),
                   })
                   .subscribe();
@@ -218,14 +226,14 @@ export class CartComponent implements OnInit, OnDestroy {
 
   setQty(item: CartItem, qty: number): void {
     if (qty <= 0) {
-      this.removeItem(item.productId);
+      this.removeItem(item.productId, item.variantId);
     } else if (qty !== item.qty) {
-      this.dataService.updateCartItem(item.productId, qty).subscribe();
+      this.dataService.updateCartItem(item.productId, qty, item.variantId).subscribe();
     }
   }
 
-  removeItem(productId: string): void {
-    this.dataService.removeFromCart(productId).subscribe(() => {
+  removeItem(productId: string, variantId?: string): void {
+    this.dataService.removeFromCart(productId, variantId).subscribe(() => {
       this.showToast('Item removed from cart');
     });
   }
@@ -237,28 +245,28 @@ export class CartComponent implements OnInit, OnDestroy {
   }
 
   addQuickStaple(p: Product): void {
-    const rate = p.sellingPrice ?? p.wholesaleRate;
     this.dataService
-      .addToCart({
-        productId: p.id,
-        sku: p.sku,
-        nameEn: p.nameEn,
-        nameTa: p.nameTa || '',
-        brand: p.brand,
-        imageUrl: p.imageUrl,
-        packUnit: p.packUnit,
-        qty: 1,
-        rate,
-        mrp: p.mrp,
-        gstSlab: p.gstSlab || 0,
-        gstAmount: 0,
-        lineTotal: rate,
-        tierLabel: p.labelText || 'Offer Price',
-        hsn: p.hsn || '',
-      })
+      .addToCart(buildCartItemFromProduct(p, 1))
       .subscribe(() => {
         this.showToast(`Added ${p.nameEn} to cart!`);
       });
+  }
+
+  clearCartFieldError(key: string): void {
+    clearFieldError(this.addressFieldErrors, key);
+    if (this.errorMessage()) {
+      this.errorMessage.set(null);
+    }
+  }
+
+  onAddressOptionChange(nextId: string): void {
+    this.selectedAddressId.set(nextId);
+    if (nextId !== 'new') {
+      this.addressFieldErrors.set({});
+    }
+    if (this.errorMessage()) {
+      this.errorMessage.set(null);
+    }
   }
 
   checkout(): void {
@@ -300,14 +308,36 @@ export class CartComponent implements OnInit, OnDestroy {
     const chosenSaved = selectedId !== 'new' ? this.savedAddresses().find((a) => a.id === selectedId) : undefined;
 
     if (!chosenSaved) {
-      const line = this.deliveryAddressLine.trim();
-      const city = this.deliveryCity.trim();
+      const errors: FieldErrorMap = {};
+      let firstKey: string | null = null;
+      const addErr = (key: string, msg: string) => {
+        errors[key] = msg;
+        if (!firstKey) firstKey = key;
+      };
+
+      const rawPhone = this.deliveryPhone.trim();
+      if (this.savedAddresses().length > 0 && rawPhone && !isValidIndianPhone(rawPhone)) {
+        addErr('cart-phone', 'Enter a valid 10-digit mobile number.');
+      }
+      if (this.deliveryAddressLine.trim().length < 5) {
+        addErr('cart-addressLine', 'Enter street / door no. and landmark.');
+      }
+      if (this.deliveryCity.trim().length < 2) {
+        addErr('cart-city', 'Enter city or town.');
+      }
+      const country = (this.deliveryCountry || 'India').trim().toLowerCase();
       const pin = this.deliveryPincode.trim();
-      if (!line || !city || pin.length < 4) {
-        this.errorMessage.set('Please enter a complete delivery street address, city, and valid pincode.');
+      if (country === 'india' ? !/^\d{6}$/.test(pin) : !/^[A-Za-z0-9 -]{4,10}$/.test(pin)) {
+        addErr('cart-pincode', country === 'india' ? 'Enter a valid 6-digit pincode.' : 'Enter a valid postal code.');
+      }
+
+      if (firstKey) {
+        this.addressFieldErrors.set(errors);
+        focusAndScrollToField(firstKey);
         return;
       }
     }
+    this.addressFieldErrors.set({});
 
     this.errorMessage.set(null);
     this.isPlacingOrder.set(true);
@@ -371,7 +401,12 @@ export class CartComponent implements OnInit, OnDestroy {
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => {
       this.toastMessage.set(null);
-    }, 2500);
+    }, 3000);
+  }
+
+  dismissToast(): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastMessage.set(null);
   }
 
   dismissError(): void {

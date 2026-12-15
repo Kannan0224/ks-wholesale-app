@@ -1,12 +1,45 @@
 <div class="admin-shell">
-  <div class="floating-toast" *ngIf="toastMessage() as msg">
-    <i class="pi pi-check-circle"></i>
-    <span>{{ msg }}</span>
-  </div>
+  <div class="toast-stack" aria-live="polite">
+    <div
+      class="floating-toast error-toast"
+      role="alert"
+      aria-live="assertive"
+      *ngIf="errorBanner() as err"
+    >
+      <div class="toast-icon-badge" aria-hidden="true">
+        <i class="pi pi-exclamation-triangle"></i>
+      </div>
+      <div class="toast-copy">
+        <span class="toast-title">Unable to continue</span>
+        <span class="toast-message">{{ err }}</span>
+      </div>
+      <button
+        type="button"
+        class="toast-close"
+        (click)="dismissError()"
+        aria-label="Dismiss error notification"
+      >
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
 
-  <div class="floating-toast error-toast" *ngIf="errorBanner() as err">
-    <i class="pi pi-exclamation-triangle"></i>
-    <span>{{ err }}</span>
+    <div class="floating-toast" role="status" *ngIf="toastMessage() as msg">
+      <div class="toast-icon-badge" aria-hidden="true">
+        <i class="pi pi-check"></i>
+      </div>
+      <div class="toast-copy">
+        <span class="toast-title">Success</span>
+        <span class="toast-message">{{ msg }}</span>
+      </div>
+      <button
+        type="button"
+        class="toast-close"
+        (click)="dismissToast()"
+        aria-label="Dismiss notification"
+      >
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
   </div>
 
   <div
@@ -642,7 +675,12 @@
                 </p-tag>
               </div>
               <h3>{{ p.nameEn }}</h3>
-              <p class="muted">{{ p.packUnit }} • {{ p.brand }}</p>
+              <p class="muted">{{ p.packUnit }} &bull; {{ p.brand }}</p>
+              <div class="prod-variant-pills" *ngIf="p.variants && p.variants.length > 1">
+                <span class="variant-mini-pill" *ngFor="let v of p.variants" [class.default]="v.isDefault">
+                  {{ v.packUnit }}
+                </span>
+              </div>
 
               <div class="prod-price-row">
                 <strong class="tabular-num">{{ p.sellingPrice | indianCurrency }}</strong>
@@ -650,7 +688,7 @@
                 <p-tag *ngIf="p.discountPercent > 0" severity="success" [rounded]="true" [value]="p.discountPercent + '% OFF'"></p-tag>
               </div>
 
-              <div class="prod-card-actions">
+              <div class="prod-card-actions with-delete">
                 <button
                   type="button"
                   class="prod-action-btn prod-action-edit"
@@ -666,6 +704,14 @@
                   [attr.aria-label]="'Add special offer for ' + p.nameEn">
                   <i class="pi pi-percentage" aria-hidden="true"></i>
                   <span>Add Offer</span>
+                </button>
+                <button
+                  type="button"
+                  class="prod-action-btn prod-action-delete"
+                  (click)="confirmDeleteProduct(p)"
+                  title="Delete product"
+                  [attr.aria-label]="'Delete ' + p.nameEn">
+                  <i class="pi pi-trash" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
@@ -694,7 +740,12 @@
                     <div class="sub-cell">{{ p.brand }} • {{ p.sku }}</div>
                   </td>
                   <td data-label="Category">{{ p.category }}</td>
-                  <td data-label="Pack">{{ p.packUnit }}</td>
+                  <td data-label="Pack">
+                    <span>{{ p.packUnit }}</span>
+                    <div class="sub-cell" *ngIf="p.variants && p.variants.length > 1">
+                      {{ p.variants.length }} sizes
+                    </div>
+                  </td>
                   <td data-label="MRP" class="num-col tabular-num">{{ p.mrp | indianCurrency }}</td>
                   <td data-label="Selling Price" class="num-col">
                     <strong class="tabular-num">{{ p.sellingPrice | indianCurrency }}</strong>
@@ -717,6 +768,14 @@
                     <div class="actions-cell">
                       <button type="button" class="chip-btn" (click)="openEditProductModal(p)">Edit</button>
                       <button type="button" class="chip-btn active" (click)="openCreateOfferModal(p.id)">Special Offer</button>
+                      <button
+                        type="button"
+                        class="chip-btn danger"
+                        (click)="confirmDeleteProduct(p)"
+                        [attr.aria-label]="'Delete ' + p.nameEn">
+                        <i class="pi pi-trash" aria-hidden="true"></i>
+                        Delete
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -1103,9 +1162,9 @@
 
   <!-- ADD / EDIT PRODUCT MODAL -->
   <div class="modal-backdrop" *ngIf="showProductModal()" (click)="showProductModal.set(false)">
-    <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-card wide" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>{{ editingProductId() ? 'Edit Product & Offer' : 'Add New Product' }}</h3>
+        <h3>{{ editingProductId() ? 'Edit Product & Package Sizes' : 'Add New Product' }}</h3>
         <button type="button" class="close-btn" (click)="showProductModal.set(false)">
           <i class="pi pi-times"></i>
         </button>
@@ -1113,9 +1172,21 @@
 
       <div class="modal-body">
         <div class="form-grid">
-          <div class="field full">
-            <label>Product Name *</label>
-            <input pInputText type="text" [(ngModel)]="productForm().nameEn" placeholder="e.g. Aged Ponni Boiled Rice" />
+          <div class="field full" [class.has-error]="!!productFieldErrors()['prod-nameEn']">
+            <label for="prod-name-en">Product Name *</label>
+            <input
+              id="prod-name-en"
+              data-field-key="prod-nameEn"
+              pInputText
+              type="text"
+              [(ngModel)]="productForm().nameEn"
+              (ngModelChange)="clearModalFieldError('product', 'prod-nameEn')"
+              [attr.aria-invalid]="productFieldErrors()['prod-nameEn'] ? 'true' : null"
+              placeholder="e.g. Aged Ponni Boiled Rice" />
+            <p class="ks-field-error" role="alert" *ngIf="productFieldErrors()['prod-nameEn'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
           <div class="field">
@@ -1123,52 +1194,137 @@
             <input pInputText type="text" [(ngModel)]="productForm().brand" placeholder="e.g. Jivena Selected" />
           </div>
 
-          <div class="field">
+          <div class="field" [class.has-error]="!!productFieldErrors()['prod-category']">
             <label>Category *</label>
             <p-select
+              data-field-key="prod-category"
               [options]="productCategoryOptions()"
               optionLabel="label"
               optionValue="value"
               [(ngModel)]="productForm().category"
+              (ngModelChange)="clearModalFieldError('product', 'prod-category')"
               placeholder="Select category"
               [appendTo]="'body'"
               [checkmark]="true"
               styleClass="ks-admin-select modal-select">
             </p-select>
+            <p class="ks-field-error" role="alert" *ngIf="productFieldErrors()['prod-category'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
-          <div class="field">
-            <label>Pack Unit *</label>
-            <input pInputText type="text" [(ngModel)]="productForm().packUnit" placeholder="e.g. 10kg Bag" />
-          </div>
+          <div class="field full">
+            <div class="variants-section-header">
+              <div>
+                <label style="margin:0;">Package Size Options &amp; Pricing *</label>
+                <small class="field-hint">
+                  Add multiple pack sizes (like 100g, 200g, 25kg Bag, 1 Ton) with separate MRP, discount, and stock.
+                </small>
+              </div>
+              <button type="button" class="btn-secondary-admin btn-sm" (click)="addPackVariant()">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Add Size
+              </button>
+            </div>
 
-          <div class="field">
-            <label>Stock Qty</label>
-            <input pInputText type="number" min="0" [(ngModel)]="productForm().stockQty" />
-          </div>
+            <div class="chips-row" style="margin-bottom:10px;">
+              <button
+                type="button"
+                class="mini-chip"
+                *ngFor="let preset of packSizePresets"
+                (click)="addPackVariant(preset)">
+                + {{ preset }}
+              </button>
+            </div>
 
-          <div class="field">
-            <label>MRP (₹) *</label>
-            <input pInputText type="number" min="1" [(ngModel)]="productForm().mrp" />
-          </div>
+            <div class="variant-rows">
+              <div class="variant-row-card" *ngFor="let v of productVariants(); let i = index" [class.is-default]="v.isDefault">
+                <div class="variant-row-top">
+                  <button
+                    type="button"
+                    class="variant-default-btn"
+                    [class.active]="v.isDefault"
+                    (click)="setDefaultPackVariant(i)">
+                    <i [class]="v.isDefault ? 'pi pi-check-circle' : 'pi pi-circle'" aria-hidden="true"></i>
+                    <span>{{ v.isDefault ? 'Default Pack' : 'Set Default' }}</span>
+                  </button>
 
-          <div class="field">
-            <label>Discount Type</label>
-            <p-select
-              [options]="discountTypeOptions"
-              optionLabel="label"
-              optionValue="value"
-              [ngModel]="productForm().discountType"
-              (ngModelChange)="setDiscountType($event)"
-              [appendTo]="'body'"
-              [checkmark]="true"
-              styleClass="ks-admin-select modal-select">
-            </p-select>
-          </div>
+                  <div class="variant-row-summary">
+                    <span class="variant-live-price tabular-num">
+                      Offer: <strong>{{ computeVariantPrice(v) | indianCurrency }}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      class="variant-remove-btn"
+                      [disabled]="productVariants().length <= 1"
+                      (click)="removePackVariant(i)"
+                      title="Remove size"
+                      aria-label="Remove package size">
+                      <i class="pi pi-times" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </div>
 
-          <div class="field" *ngIf="productForm().discountType !== 'none'">
-            <label>{{ productForm().discountType === 'percent' ? 'Discount %' : 'Flat Discount (₹)' }}</label>
-            <input pInputText type="number" min="0" [(ngModel)]="productForm().discountValue" />
+                <div class="variant-inputs-grid">
+                  <div class="v-field" [class.has-error]="!!productFieldErrors()['prod-variant-' + i + '-packUnit']">
+                    <label>Size / Pack *</label>
+                    <input
+                      pInputText
+                      [attr.data-field-key]="'prod-variant-' + i + '-packUnit'"
+                      type="text"
+                      [(ngModel)]="v.packUnit"
+                      (ngModelChange)="clearModalFieldError('product', 'prod-variant-' + i + '-packUnit')"
+                      [attr.aria-invalid]="productFieldErrors()['prod-variant-' + i + '-packUnit'] ? 'true' : null"
+                      placeholder="e.g. 100g, 1 Ton" />
+                    <p class="ks-field-error" role="alert" *ngIf="productFieldErrors()['prod-variant-' + i + '-packUnit'] as err">
+                      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                      <span>{{ err }}</span>
+                    </p>
+                  </div>
+                  <div class="v-field" [class.has-error]="!!productFieldErrors()['prod-variant-' + i + '-mrp']">
+                    <label>MRP (₹) *</label>
+                    <input
+                      pInputText
+                      [attr.data-field-key]="'prod-variant-' + i + '-mrp'"
+                      type="number"
+                      min="1"
+                      [(ngModel)]="v.mrp"
+                      (ngModelChange)="clearModalFieldError('product', 'prod-variant-' + i + '-mrp')"
+                      [attr.aria-invalid]="productFieldErrors()['prod-variant-' + i + '-mrp'] ? 'true' : null" />
+                    <p class="ks-field-error" role="alert" *ngIf="productFieldErrors()['prod-variant-' + i + '-mrp'] as err">
+                      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                      <span>{{ err }}</span>
+                    </p>
+                  </div>
+                  <div class="v-field">
+                    <label>Discount</label>
+                    <p-select
+                      [options]="variantDiscountOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      [ngModel]="v.discountType"
+                      (ngModelChange)="setVariantDiscountType(i, $event)"
+                      [appendTo]="'body'"
+                      styleClass="ks-admin-select modal-select">
+                    </p-select>
+                  </div>
+                  <div class="v-field">
+                    <label>{{ v.discountType === 'flat' ? '₹ OFF' : v.discountType === 'percent' ? '% OFF' : 'Value' }}</label>
+                    <input
+                      pInputText
+                      type="number"
+                      min="0"
+                      [disabled]="v.discountType === 'none'"
+                      [(ngModel)]="v.discountValue" />
+                  </div>
+                  <div class="v-field">
+                    <label>Stock Qty</label>
+                    <input pInputText type="number" min="0" [(ngModel)]="v.stockQty" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="field">
@@ -1199,18 +1355,26 @@
             </div>
           </div>
 
-          <div class="field full">
-            <label>Product Image (Upload file OR paste URL)</label>
+          <div class="field full" [class.has-error]="!!productFieldErrors()['prod-imageUrl']">
+            <label for="prod-image-url">Product Image (Upload file OR paste URL) *</label>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <input type="file" accept="image/*" (change)="onProductImageFileSelected($event)" />
               <span *ngIf="isUploadingImage()" class="muted">Uploading...</span>
             </div>
             <input
+              id="prod-image-url"
+              data-field-key="prod-imageUrl"
               pInputText
               type="text"
               [(ngModel)]="productForm().imageUrl"
+              (ngModelChange)="clearModalFieldError('product', 'prod-imageUrl')"
+              [attr.aria-invalid]="productFieldErrors()['prod-imageUrl'] ? 'true' : null"
               placeholder="https://... or /uploads/..."
               style="margin-top:8px;" />
+            <p class="ks-field-error" role="alert" *ngIf="productFieldErrors()['prod-imageUrl'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
         </div>
 
@@ -1223,13 +1387,25 @@
               [ngClass]="'label-' + (productForm().labelColor || 'saffron')">
               {{ productForm().labelText }}
             </span>
-            <h4 style="margin:6px 0 4px;">{{ productForm().nameEn || 'Product Title Preview' }}</h4>
+            <h4 style="margin:6px 0 4px;">
+              {{ productForm().nameEn || 'Product Title Preview' }}
+              <span class="muted" style="font-size:12px;font-weight:600;" *ngIf="defaultPreviewVariant()?.packUnit">
+                ({{ defaultPreviewVariant()?.packUnit }})
+              </span>
+            </h4>
             <div class="prod-price-row">
               <strong>{{ previewOfferPrice() | indianCurrency }}</strong>
-              <span class="mrp-strike" *ngIf="productForm().mrp > previewOfferPrice()">
-                {{ productForm().mrp | indianCurrency }}
+              <span class="mrp-strike" *ngIf="(defaultPreviewVariant()?.mrp || 0) > previewOfferPrice()">
+                {{ defaultPreviewVariant()?.mrp | indianCurrency }}
               </span>
               <p-tag *ngIf="previewDiscountPct() > 0" severity="success" [rounded]="true" [value]="previewDiscountPct() + '% OFF'"></p-tag>
+            </div>
+            <div class="prod-variant-pills" style="margin-top:6px;" *ngIf="productVariants().length > 1">
+              <ng-container *ngFor="let v of productVariants()">
+                <span class="variant-mini-pill" *ngIf="v.packUnit.trim()" [class.default]="v.isDefault">
+                  {{ v.packUnit }}
+                </span>
+              </ng-container>
             </div>
           </div>
         </div>
@@ -1244,52 +1420,387 @@
     </div>
   </div>
 
-  <!-- ADD MERCHANT WITH DEBT MODAL -->
-  <div class="modal-backdrop" *ngIf="showAddMerchantModal()" (click)="showAddMerchantModal.set(false)">
+  <!-- DELETE PRODUCT CONFIRMATION MODAL -->
+  <div class="modal-backdrop" *ngIf="productToDelete() as dp" (click)="!deletingProduct() && productToDelete.set(null)">
     <div class="modal-card small" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>Add Merchant with Opening Debt</h3>
-        <button type="button" class="close-btn" (click)="showAddMerchantModal.set(false)">
+        <h3>Delete Product</h3>
+        <button type="button" class="close-btn" [disabled]="deletingProduct()" (click)="productToDelete.set(null)">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0 0 8px;color:#0f172a;font-size:14px;line-height:1.5;">
+          Are you sure you want to delete <strong>{{ dp.nameEn }}</strong> ({{ dp.packUnit }})?
+        </p>
+        <p class="muted" style="margin:0;font-size:12.5px;line-height:1.45;">
+          This removes the product and any linked special offers from the storefront. Existing order history stays intact.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary-admin" [disabled]="deletingProduct()" (click)="productToDelete.set(null)">
+          Cancel
+        </button>
+        <button type="button" class="btn-danger-admin" [disabled]="deletingProduct()" (click)="deleteConfirmedProduct()">
+          <i [class]="deletingProduct() ? 'pi pi-spin pi-spinner' : 'pi pi-trash'" aria-hidden="true"></i>
+          <span>{{ deletingProduct() ? 'Deleting...' : 'Delete Product' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD MERCHANT & USER ACCOUNT MODAL (2-STEP FLOW) -->
+  <div class="modal-backdrop" *ngIf="showAddMerchantModal()" (click)="closeAddMerchantModal()">
+    <div class="modal-card medium" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Add Merchant &amp; User Account</h3>
+          <small class="muted">
+            Step {{ merchantModalStep() }} of 2 &bull;
+            {{ merchantModalStep() === 1 ? 'Business & Credit Setup' : 'User Login & Delivery Address' }}
+          </small>
+        </div>
+        <button type="button" class="close-btn" [disabled]="savingMerchant()" (click)="closeAddMerchantModal()">
           <i class="pi pi-times"></i>
         </button>
       </div>
 
       <div class="modal-body">
-        <div class="form-grid">
-          <div class="field full">
-            <label>Business / Store Name *</label>
-            <input pInputText type="text" [(ngModel)]="merchantForm().businessName" placeholder="e.g. Annamalai Traders" />
-          </div>
-          <div class="field">
-            <label>Owner Name *</label>
-            <input pInputText type="text" [(ngModel)]="merchantForm().ownerName" placeholder="e.g. Annamalai" />
-          </div>
-          <div class="field">
-            <label>10-Digit Phone *</label>
-            <input pInputText type="tel" maxlength="10" [(ngModel)]="merchantForm().phone" placeholder="9876543210" />
-          </div>
-          <div class="field">
-            <label>City *</label>
-            <input pInputText type="text" [(ngModel)]="merchantForm().city" placeholder="Madurai" />
-          </div>
-          <div class="field">
-            <label>Credit Limit (₹)</label>
-            <input pInputText type="number" min="0" [(ngModel)]="merchantForm().creditLimit" />
-          </div>
-          <div class="field full">
-            <label>Opening Debt Balance (₹)</label>
-            <input pInputText type="number" min="0" [(ngModel)]="merchantForm().openingDebt" />
-          </div>
-          <div class="field full">
-            <label>Notes</label>
-            <input pInputText type="text" [(ngModel)]="merchantForm().notes" placeholder="Optional credit notes" />
-          </div>
+        <nav class="admin-wizard-stepper" aria-label="Add merchant steps">
+          <button
+            type="button"
+            class="wizard-step"
+            [class.active]="merchantModalStep() === 1"
+            [class.done]="merchantModalStep() === 2"
+            [disabled]="savingMerchant()"
+            (click)="goToMerchantStep(1)">
+            <span class="step-dot" aria-hidden="true">
+              <i *ngIf="merchantModalStep() === 2" class="pi pi-check"></i>
+              <ng-container *ngIf="merchantModalStep() === 1">1</ng-container>
+            </span>
+            <span>Business &amp; Credit</span>
+          </button>
+
+          <div class="wizard-line" [class.filled]="merchantModalStep() === 2" aria-hidden="true"></div>
+
+          <span class="wizard-step" [class.active]="merchantModalStep() === 2">
+            <span class="step-dot" aria-hidden="true">2</span>
+            <span>User &amp; Delivery Address</span>
+          </span>
+        </nav>
+
+        <div *ngIf="merchantModalError() as err" class="modal-error-banner" role="alert">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ err }}</span>
         </div>
+
+        <!-- Step 1: Business & Credit Setup -->
+        <fieldset class="modal-fieldset" *ngIf="merchantModalStep() === 1" [disabled]="savingMerchant()">
+          <div class="form-grid">
+            <div class="field full" [class.has-error]="!!merchantFieldErrors()['merch-businessName']">
+              <label for="merch-biz-name">Business / Store Name *</label>
+              <input
+                id="merch-biz-name"
+                data-field-key="merch-businessName"
+                pInputText
+                type="text"
+                [(ngModel)]="merchantForm().businessName"
+                (ngModelChange)="clearModalFieldError('merchant', 'merch-businessName')"
+                [attr.aria-invalid]="merchantFieldErrors()['merch-businessName'] ? 'true' : null"
+                placeholder="e.g. Annamalai Traders" />
+              <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-businessName'] as err">
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                <span>{{ err }}</span>
+              </p>
+            </div>
+            <div class="field" [class.has-error]="!!merchantFieldErrors()['merch-ownerName']">
+              <label for="merch-owner-name">Owner Name *</label>
+              <input
+                id="merch-owner-name"
+                data-field-key="merch-ownerName"
+                pInputText
+                type="text"
+                [(ngModel)]="merchantForm().ownerName"
+                (ngModelChange)="clearModalFieldError('merchant', 'merch-ownerName')"
+                [attr.aria-invalid]="merchantFieldErrors()['merch-ownerName'] ? 'true' : null"
+                placeholder="e.g. Annamalai" />
+              <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-ownerName'] as err">
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                <span>{{ err }}</span>
+              </p>
+            </div>
+            <div class="field" [class.has-error]="!!merchantFieldErrors()['merch-phone']">
+              <label for="merch-phone">10-Digit Mobile *</label>
+              <input
+                id="merch-phone"
+                data-field-key="merch-phone"
+                pInputText
+                type="tel"
+                inputmode="numeric"
+                maxlength="10"
+                [(ngModel)]="merchantForm().phone"
+                (ngModelChange)="clearModalFieldError('merchant', 'merch-phone')"
+                [attr.aria-invalid]="merchantFieldErrors()['merch-phone'] ? 'true' : null"
+                placeholder="9876543210" />
+              <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-phone'] as err; else merchPhoneHint">
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                <span>{{ err }}</span>
+              </p>
+              <ng-template #merchPhoneHint>
+                <small class="field-hint">Used as the merchant&apos;s login ID &amp; delivery contact.</small>
+              </ng-template>
+            </div>
+            <div class="field" [class.has-error]="!!merchantFieldErrors()['merch-creditLimit']">
+              <label for="merch-credit-limit">Credit Limit (₹)</label>
+              <input
+                id="merch-credit-limit"
+                data-field-key="merch-creditLimit"
+                pInputText
+                type="number"
+                min="0"
+                [(ngModel)]="merchantForm().creditLimit"
+                (ngModelChange)="clearModalFieldError('merchant', 'merch-creditLimit')"
+                [attr.aria-invalid]="merchantFieldErrors()['merch-creditLimit'] ? 'true' : null" />
+              <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-creditLimit'] as err">
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                <span>{{ err }}</span>
+              </p>
+            </div>
+            <div class="field" [class.has-error]="!!merchantFieldErrors()['merch-openingDebt']">
+              <label for="merch-opening-debt">Opening Debt Balance (₹)</label>
+              <input
+                id="merch-opening-debt"
+                data-field-key="merch-openingDebt"
+                pInputText
+                type="number"
+                min="0"
+                [(ngModel)]="merchantForm().openingDebt"
+                (ngModelChange)="clearModalFieldError('merchant', 'merch-openingDebt')"
+                [attr.aria-invalid]="merchantFieldErrors()['merch-openingDebt'] ? 'true' : null" />
+              <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-openingDebt'] as err">
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                <span>{{ err }}</span>
+              </p>
+            </div>
+            <div class="field full">
+              <label for="merch-notes">Notes</label>
+              <input
+                id="merch-notes"
+                pInputText
+                type="text"
+                [(ngModel)]="merchantForm().notes"
+                placeholder="Optional credit terms or dispatch notes" />
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Step 2: User Creation (Email + Password) & Delivery Address -->
+        <fieldset class="modal-fieldset" *ngIf="merchantModalStep() === 2" [disabled]="savingMerchant()">
+          <button
+            type="button"
+            class="wizard-back-pill"
+            [disabled]="savingMerchant()"
+            (click)="goToMerchantStep(1)">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>
+            <span>Edit business &amp; credit details</span>
+          </button>
+
+          <div class="modal-section-block">
+            <div class="modal-section-heading">
+              <i class="pi pi-user-plus" aria-hidden="true"></i>
+              <div>
+                <strong>User Login Account</strong>
+                <small>Merchant can sign in with email/mobile + password or Gmail OTP</small>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field full" [class.has-error]="!!merchantFieldErrors()['merch-email']">
+                <label for="merch-email">Gmail / Email Address *</label>
+                <input
+                  id="merch-email"
+                  data-field-key="merch-email"
+                  pInputText
+                  type="email"
+                  autocomplete="off"
+                  [(ngModel)]="merchantForm().email"
+                  (ngModelChange)="clearModalFieldError('merchant', 'merch-email')"
+                  [attr.aria-invalid]="merchantFieldErrors()['merch-email'] ? 'true' : null"
+                  placeholder="e.g. storename@gmail.com" />
+                <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-email'] as err">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>{{ err }}</span>
+                </p>
+              </div>
+              <div class="field" [class.has-error]="!!merchantFieldErrors()['merch-password']">
+                <label for="merch-password">Initial Password *</label>
+                <p-password
+                  data-field-key="merch-password"
+                  inputId="merch-password"
+                  [(ngModel)]="merchantForm().password"
+                  (ngModelChange)="clearModalFieldError('merchant', 'merch-password'); clearModalFieldError('merchant', 'merch-confirmPassword')"
+                  placeholder="Min. 8 characters"
+                  [toggleMask]="true"
+                  [feedback]="false"
+                  [disabled]="savingMerchant()"
+                  autocomplete="new-password"
+                  styleClass="modal-pw-wrap"
+                  inputStyleClass="modal-pw-input">
+                </p-password>
+                <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-password'] as err">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>{{ err }}</span>
+                </p>
+              </div>
+              <div class="field" [class.has-error]="!!merchantFieldErrors()['merch-confirmPassword']">
+                <label for="merch-confirm-password">Confirm Password *</label>
+                <p-password
+                  data-field-key="merch-confirmPassword"
+                  inputId="merch-confirm-password"
+                  [ngModel]="merchantConfirmPassword()"
+                  (ngModelChange)="merchantConfirmPassword.set($event); clearModalFieldError('merchant', 'merch-confirmPassword')"
+                  placeholder="Re-enter password"
+                  [toggleMask]="true"
+                  [feedback]="false"
+                  [disabled]="savingMerchant()"
+                  autocomplete="new-password"
+                  styleClass="modal-pw-wrap"
+                  inputStyleClass="modal-pw-input">
+                </p-password>
+                <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-confirmPassword'] as err">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>{{ err }}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-section-block">
+            <div class="modal-section-heading">
+              <i class="pi pi-map-marker" aria-hidden="true"></i>
+              <div>
+                <strong>Store Delivery Address</strong>
+                <small>Saved as the merchant&apos;s default checkout address</small>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field full" [class.has-error]="!!merchantFieldErrors()['merch-address']">
+                <label for="merch-address">Street / Door No. &amp; Landmark *</label>
+                <textarea
+                  id="merch-address"
+                  data-field-key="merch-address"
+                  pTextarea
+                  [autoResize]="true"
+                  rows="2"
+                  [(ngModel)]="merchantForm().address"
+                  (ngModelChange)="clearModalFieldError('merchant', 'merch-address')"
+                  [attr.aria-invalid]="merchantFieldErrors()['merch-address'] ? 'true' : null"
+                  placeholder="Door No., Street, Area / Landmark"
+                  class="modal-textarea"></textarea>
+                <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-address'] as err">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>{{ err }}</span>
+                </p>
+              </div>
+              <div class="field" [class.has-error]="!!merchantFieldErrors()['merch-pincode']">
+                <label for="merch-pincode">Pincode *</label>
+                <input
+                  id="merch-pincode"
+                  data-field-key="merch-pincode"
+                  pInputText
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="10"
+                  [(ngModel)]="merchantForm().pincode"
+                  (ngModelChange)="clearModalFieldError('merchant', 'merch-pincode')"
+                  [attr.aria-invalid]="merchantFieldErrors()['merch-pincode'] ? 'true' : null"
+                  placeholder="e.g. 625001" />
+                <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-pincode'] as err">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>{{ err }}</span>
+                </p>
+              </div>
+              <div class="field" [class.has-error]="!!merchantFieldErrors()['merch-city']">
+                <label for="merch-city">City / Town *</label>
+                <input
+                  id="merch-city"
+                  data-field-key="merch-city"
+                  pInputText
+                  type="text"
+                  [(ngModel)]="merchantForm().city"
+                  (ngModelChange)="clearModalFieldError('merchant', 'merch-city')"
+                  [attr.aria-invalid]="merchantFieldErrors()['merch-city'] ? 'true' : null"
+                  placeholder="e.g. Madurai" />
+                <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-city'] as err">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>{{ err }}</span>
+                </p>
+              </div>
+              <div class="field" [class.has-error]="!!merchantFieldErrors()['merch-state']">
+                <label for="merch-state">State *</label>
+                <input
+                  id="merch-state"
+                  data-field-key="merch-state"
+                  pInputText
+                  type="text"
+                  [(ngModel)]="merchantForm().state"
+                  (ngModelChange)="clearModalFieldError('merchant', 'merch-state')"
+                  [attr.aria-invalid]="merchantFieldErrors()['merch-state'] ? 'true' : null"
+                  placeholder="e.g. Tamil Nadu" />
+                <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-state'] as err">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>{{ err }}</span>
+                </p>
+              </div>
+              <div class="field" [class.has-error]="!!merchantFieldErrors()['merch-country']">
+                <label for="merch-country">Country *</label>
+                <input
+                  id="merch-country"
+                  data-field-key="merch-country"
+                  pInputText
+                  type="text"
+                  list="merch-country-list"
+                  [(ngModel)]="merchantForm().country"
+                  (ngModelChange)="clearModalFieldError('merchant', 'merch-country')"
+                  [attr.aria-invalid]="merchantFieldErrors()['merch-country'] ? 'true' : null"
+                  placeholder="India" />
+                <datalist id="merch-country-list">
+                  <option value="India"></option>
+                  <option value="United Arab Emirates"></option>
+                  <option value="Singapore"></option>
+                  <option value="Malaysia"></option>
+                </datalist>
+                <p class="ks-field-error" role="alert" *ngIf="merchantFieldErrors()['merch-country'] as err">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>{{ err }}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </fieldset>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn-secondary-admin" (click)="showAddMerchantModal.set(false)">Cancel</button>
-        <button type="button" class="btn-primary-admin" (click)="saveMerchant()">Save Merchant</button>
+        <ng-container *ngIf="merchantModalStep() === 1; else merchantStep2Footer">
+          <button type="button" class="btn-secondary-admin" [disabled]="savingMerchant()" (click)="closeAddMerchantModal()">
+            Cancel
+          </button>
+          <button type="button" class="btn-primary-admin" (click)="goToMerchantStep(2)">
+            Continue to User &amp; Address
+            <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          </button>
+        </ng-container>
+        <ng-template #merchantStep2Footer>
+          <button type="button" class="btn-secondary-admin" [disabled]="savingMerchant()" (click)="goToMerchantStep(1)">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>
+            Back
+          </button>
+          <button type="button" class="btn-primary-admin" [disabled]="savingMerchant()" (click)="saveMerchant()">
+            <i *ngIf="savingMerchant()" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+            <span>{{ savingMerchant() ? 'Creating...' : 'Create Merchant & User' }}</span>
+          </button>
+        </ng-template>
       </div>
     </div>
   </div>
@@ -1312,17 +1823,35 @@
 
       <div class="modal-body">
         <div class="ledger-entry-form">
-          <p-select
-            [options]="ledgerEntryTypeOptions"
-            optionLabel="label"
-            optionValue="value"
-            [(ngModel)]="ledgerForm().type"
-            [appendTo]="'body'"
-            [checkmark]="true"
-            styleClass="ks-admin-select modal-select">
-          </p-select>
-          <input pInputText type="number" min="1" [(ngModel)]="ledgerForm().amount" placeholder="Amount ₹" />
-          <input pInputText type="text" [(ngModel)]="ledgerForm().note" placeholder="Note (e.g. UPI / Invoice #)" />
+          <div class="ledger-field">
+            <p-select
+              [options]="ledgerEntryTypeOptions"
+              optionLabel="label"
+              optionValue="value"
+              [(ngModel)]="ledgerForm().type"
+              [appendTo]="'body'"
+              [checkmark]="true"
+              styleClass="ks-admin-select modal-select">
+            </p-select>
+          </div>
+          <div class="ledger-field" [class.has-error]="!!ledgerFieldErrors()['ledger-amount']">
+            <input
+              pInputText
+              data-field-key="ledger-amount"
+              type="number"
+              min="1"
+              [(ngModel)]="ledgerForm().amount"
+              (ngModelChange)="clearModalFieldError('ledger', 'ledger-amount')"
+              [attr.aria-invalid]="ledgerFieldErrors()['ledger-amount'] ? 'true' : null"
+              placeholder="Amount ₹" />
+            <p class="ks-field-error" role="alert" *ngIf="ledgerFieldErrors()['ledger-amount'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
+          </div>
+          <div class="ledger-field">
+            <input pInputText type="text" [(ngModel)]="ledgerForm().note" placeholder="Note (e.g. UPI / Invoice #)" />
+          </div>
           <button type="button" class="btn-primary-admin" (click)="submitLedgerEntry()">Apply</button>
         </div>
 
@@ -1371,51 +1900,101 @@
             </p-select>
           </div>
 
-          <div class="field" *ngIf="orderForm().buyerType === 'merchant'">
+          <div class="field" *ngIf="orderForm().buyerType === 'merchant'" [class.has-error]="!!orderModalFieldErrors()['order-merchantId']">
             <label>Select Merchant *</label>
             <p-select
+              data-field-key="order-merchantId"
               [options]="merchantSimpleOptions()"
               optionLabel="label"
               optionValue="value"
               [filter]="true"
               filterPlaceholder="Search merchant..."
               [(ngModel)]="orderForm().merchantId"
+              (ngModelChange)="clearModalFieldError('order', 'order-merchantId')"
               placeholder="Choose merchant"
               [appendTo]="'body'"
               [checkmark]="true"
               styleClass="ks-admin-select modal-select">
             </p-select>
+            <p class="ks-field-error" role="alert" *ngIf="orderModalFieldErrors()['order-merchantId'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
-          <div class="field" *ngIf="orderForm().buyerType === 'user'">
-            <label>Customer Name *</label>
-            <input pInputText type="text" [(ngModel)]="orderForm().buyerName" placeholder="Customer Name" />
+          <div class="field" *ngIf="orderForm().buyerType === 'user'" [class.has-error]="!!orderModalFieldErrors()['order-buyerName']">
+            <label for="order-buyer-name">Customer Name *</label>
+            <input
+              id="order-buyer-name"
+              data-field-key="order-buyerName"
+              pInputText
+              type="text"
+              [(ngModel)]="orderForm().buyerName"
+              (ngModelChange)="clearModalFieldError('order', 'order-buyerName')"
+              [attr.aria-invalid]="orderModalFieldErrors()['order-buyerName'] ? 'true' : null"
+              placeholder="Customer Name" />
+            <p class="ks-field-error" role="alert" *ngIf="orderModalFieldErrors()['order-buyerName'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
-          <div class="field" *ngIf="orderForm().buyerType === 'user'">
-            <label>Phone</label>
-            <input pInputText type="tel" [(ngModel)]="orderForm().buyerPhone" placeholder="9876543210" />
+          <div class="field" *ngIf="orderForm().buyerType === 'user'" [class.has-error]="!!orderModalFieldErrors()['order-buyerPhone']">
+            <label for="order-buyer-phone">Phone</label>
+            <input
+              id="order-buyer-phone"
+              data-field-key="order-buyerPhone"
+              pInputText
+              type="tel"
+              maxlength="10"
+              inputmode="numeric"
+              [(ngModel)]="orderForm().buyerPhone"
+              (ngModelChange)="clearModalFieldError('order', 'order-buyerPhone')"
+              [attr.aria-invalid]="orderModalFieldErrors()['order-buyerPhone'] ? 'true' : null"
+              placeholder="9876543210" />
+            <p class="ks-field-error" role="alert" *ngIf="orderModalFieldErrors()['order-buyerPhone'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
-          <div class="field full">
+          <div class="field full" [class.has-error]="!!orderModalFieldErrors()['order-productId']">
             <label>Product *</label>
             <p-select
+              data-field-key="order-productId"
               [options]="orderProductPickerOptions()"
               optionLabel="label"
               optionValue="value"
               [filter]="true"
               filterPlaceholder="Search products..."
               [(ngModel)]="orderForm().productId"
+              (ngModelChange)="clearModalFieldError('order', 'order-productId')"
               placeholder="Choose product"
               [appendTo]="'body'"
               [checkmark]="true"
               styleClass="ks-admin-select modal-select">
             </p-select>
+            <p class="ks-field-error" role="alert" *ngIf="orderModalFieldErrors()['order-productId'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
-          <div class="field">
-            <label>Quantity</label>
-            <input pInputText type="number" min="1" [(ngModel)]="orderForm().qty" />
+          <div class="field" [class.has-error]="!!orderModalFieldErrors()['order-qty']">
+            <label for="order-qty">Quantity</label>
+            <input
+              id="order-qty"
+              data-field-key="order-qty"
+              pInputText
+              type="number"
+              min="1"
+              [(ngModel)]="orderForm().qty"
+              (ngModelChange)="clearModalFieldError('order', 'order-qty')"
+              [attr.aria-invalid]="orderModalFieldErrors()['order-qty'] ? 'true' : null" />
+            <p class="ks-field-error" role="alert" *ngIf="orderModalFieldErrors()['order-qty'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
           <div class="field">
@@ -1467,24 +2046,30 @@
             </p-select>
           </div>
 
-          <div class="field full" *ngIf="offerForm().scope === 'specific_merchant'">
+          <div class="field full" *ngIf="offerForm().scope === 'specific_merchant'" [class.has-error]="!!offerFieldErrors()['offer-targetId']">
             <label>Select Merchant *</label>
             <p-select
+              data-field-key="offer-targetId"
               [options]="merchantPickerOptions()"
               optionLabel="label"
               optionValue="value"
               [filter]="true"
               filterPlaceholder="Search merchant..."
               [(ngModel)]="offerForm().targetId"
+              (ngModelChange)="clearModalFieldError('offer', 'offer-targetId')"
               [disabled]="!!editingOfferId()"
               placeholder="Choose merchant"
               [appendTo]="'body'"
               [checkmark]="true"
               styleClass="ks-admin-select modal-select">
             </p-select>
+            <p class="ks-field-error" role="alert" *ngIf="offerFieldErrors()['offer-targetId'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
-          <div class="field full" *ngIf="offerForm().scope === 'specific_user'">
+          <div class="field full" *ngIf="offerForm().scope === 'specific_user'" [class.has-error]="!!offerFieldErrors()['offer-targetId']">
             <label>Search &amp; Select Customer User *</label>
             <div style="display:flex;gap:8px;margin-bottom:6px;">
               <input
@@ -1497,35 +2082,47 @@
               <button type="button" class="chip-btn" (click)="loadAdminUsers()">Search</button>
             </div>
             <p-select
+              data-field-key="offer-targetId"
               [options]="adminUserPickerOptions()"
               optionLabel="label"
               optionValue="value"
               [filter]="true"
               filterPlaceholder="Search customer..."
               [(ngModel)]="offerForm().targetId"
+              (ngModelChange)="clearModalFieldError('offer', 'offer-targetId')"
               [disabled]="!!editingOfferId()"
               placeholder="Select customer"
               [appendTo]="'body'"
               [checkmark]="true"
               styleClass="ks-admin-select modal-select">
             </p-select>
+            <p class="ks-field-error" role="alert" *ngIf="offerFieldErrors()['offer-targetId'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
-          <div class="field full">
+          <div class="field full" [class.has-error]="!!offerFieldErrors()['offer-productId']">
             <label>Product *</label>
             <p-select
+              data-field-key="offer-productId"
               [options]="offerProductPickerOptions()"
               optionLabel="label"
               optionValue="value"
               [filter]="true"
               filterPlaceholder="Search product..."
               [(ngModel)]="offerForm().productId"
+              (ngModelChange)="clearModalFieldError('offer', 'offer-productId')"
               [disabled]="!!editingOfferId()"
               placeholder="Select product"
               [appendTo]="'body'"
               [checkmark]="true"
               styleClass="ks-admin-select modal-select">
             </p-select>
+            <p class="ks-field-error" role="alert" *ngIf="offerFieldErrors()['offer-productId'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
           <div class="field">
@@ -1542,15 +2139,27 @@
             </p-select>
           </div>
 
-          <div class="field">
-            <label>
+          <div class="field" [class.has-error]="!!offerFieldErrors()['offer-value']">
+            <label for="offer-val">
               {{
                 offerForm().pricingMode === 'fixed_price'
                   ? 'Special Price (₹) *'
                   : (offerForm().pricingMode === 'percent' ? 'Discount % (1–95) *' : 'Flat Discount (₹) *')
               }}
             </label>
-            <input pInputText type="number" min="1" [(ngModel)]="offerForm().value" />
+            <input
+              id="offer-val"
+              data-field-key="offer-value"
+              pInputText
+              type="number"
+              min="1"
+              [(ngModel)]="offerForm().value"
+              (ngModelChange)="clearModalFieldError('offer', 'offer-value')"
+              [attr.aria-invalid]="offerFieldErrors()['offer-value'] ? 'true' : null" />
+            <p class="ks-field-error" role="alert" *ngIf="offerFieldErrors()['offer-value'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
           <div class="field">
@@ -1572,9 +2181,21 @@
             </div>
           </div>
 
-          <div class="field">
-            <label>Minimum Qty</label>
-            <input pInputText type="number" min="1" [(ngModel)]="offerForm().minQty" />
+          <div class="field" [class.has-error]="!!offerFieldErrors()['offer-minQty']">
+            <label for="offer-min-qty">Minimum Qty</label>
+            <input
+              id="offer-min-qty"
+              data-field-key="offer-minQty"
+              pInputText
+              type="number"
+              min="1"
+              [(ngModel)]="offerForm().minQty"
+              (ngModelChange)="clearModalFieldError('offer', 'offer-minQty')"
+              [attr.aria-invalid]="offerFieldErrors()['offer-minQty'] ? 'true' : null" />
+            <p class="ks-field-error" role="alert" *ngIf="offerFieldErrors()['offer-minQty'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
 
           <div class="field">

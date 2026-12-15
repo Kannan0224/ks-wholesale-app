@@ -31,6 +31,23 @@ export interface ProductCategory {
   icon: string;
 }
 
+export interface ProductVariant {
+  id: string;
+  packUnit: string;
+  unitSize?: string;
+  sku: string;
+  mrp: number;
+  sellingPrice: number;
+  wholesaleRate: number;
+  discountType: DiscountType;
+  discountValue: number;
+  discountPercent: number;
+  stockQty: number;
+  inStock: boolean;
+  isDefault: boolean;
+  baseSellingPrice?: number;
+}
+
 export interface Product {
   id: string;
   sku: string;
@@ -56,6 +73,7 @@ export interface Product {
   description?: string;
   gstSlab: number;
   hsn?: string;
+  variants?: ProductVariant[];
   baseSellingPrice?: number;
   appliedOfferScope?: OfferScope;
   isSpecialOffer?: boolean;

@@ -58,8 +58,8 @@ export abstract class DataService {
   abstract cart$: Observable<Cart>;
   abstract getCart(): Observable<Cart>;
   abstract addToCart(item: CartItem): Observable<Cart>;
-  abstract updateCartItem(productId: string, qty: number): Observable<Cart>;
-  abstract removeFromCart(productId: string): Observable<Cart>;
+  abstract updateCartItem(productId: string, qty: number, variantId?: string): Observable<Cart>;
+  abstract removeFromCart(productId: string, variantId?: string): Observable<Cart>;
   abstract clearCart(): Observable<Cart>;
 
   // User Orders (JWT protected)
@@ -78,6 +78,7 @@ export abstract class DataService {
   abstract uploadProductImage(file: File): Observable<{ imageUrl: string }>;
   abstract createAdminProduct(input: AdminProductInput): Observable<Product>;
   abstract updateAdminProduct(id: string, input: AdminProductInput): Observable<Product>;
+  abstract deleteAdminProduct(id: string): Observable<void>;
 
   // Admin-Only Merchants & Debt Ledger
   abstract getMerchants(filter?: MerchantFilter): Observable<{ items: MerchantAccount[]; total: number }>;

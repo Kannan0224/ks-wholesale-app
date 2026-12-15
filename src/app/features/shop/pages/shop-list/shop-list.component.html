@@ -62,6 +62,7 @@
         <app-ks-product-card
           [product]="product"
           [cartQty]="cartQuantities()[product.id] || 0"
+          [cartQuantities]="cartQuantities()"
           (addToCart)="onAddToCart($event)"
           (updateQty)="onUpdateQty($event)"
           (buyNow)="onBuyNow($event)">

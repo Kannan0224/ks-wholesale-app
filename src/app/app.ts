@@ -1,8 +1,9 @@
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { OfflineBannerComponent } from './shared/components/offline-banner/offline-banner.component';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, OfflineBannerComponent],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

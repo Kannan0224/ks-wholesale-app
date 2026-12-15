@@ -1,10 +1,32 @@
 <div class="signup-sections" [class.is-disabled]="disabled">
-  <fieldset class="form-section" [disabled]="disabled">
-    <legend class="section-legend">
-      <span class="step-badge" aria-hidden="true">1</span>
-      <span>Account &amp; Contact</span>
-    </legend>
+  <!-- Option 1: Compact 2-Step Wizard Progress Bar -->
+  <nav class="wizard-stepper" aria-label="Create account steps">
+    <button
+      type="button"
+      class="wizard-step"
+      [class.active]="step === 1"
+      [class.done]="step === 2"
+      [disabled]="disabled"
+      (click)="goToStep(1)">
+      <span class="step-dot" aria-hidden="true">
+        <i *ngIf="step === 2" class="pi pi-check"></i>
+        <ng-container *ngIf="step === 1">1</ng-container>
+      </span>
+      <span>Account</span>
+    </button>
 
+    <div class="wizard-line" [class.filled]="step === 2" aria-hidden="true"></div>
+
+    <span
+      class="wizard-step"
+      [class.active]="step === 2">
+      <span class="step-dot" aria-hidden="true">2</span>
+      <span>Address</span>
+    </span>
+  </nav>
+
+  <!-- Step 1: Account & Security -->
+  <fieldset class="form-section" *ngIf="step === 1" [disabled]="disabled">
     <div class="section-fields">
       <div class="input-group" [class.has-error]="!!fieldErrors.name">
         <label [for]="idPrefix + '-name'">Full Name <span class="req-mark" aria-hidden="true">*</span></label>
@@ -108,7 +130,7 @@
             (ngModelChange)="onFieldInput('password')"
             (onBlur)="onFieldBlur('password')"
             [name]="idPrefix + 'Password'"
-            placeholder="Min. 8 characters"
+            placeholder="Min. 8 chars"
             [toggleMask]="true"
             [feedback]="true"
             [disabled]="disabled"
@@ -132,7 +154,7 @@
             (ngModelChange)="onFieldInput('confirmPassword')"
             (onBlur)="onFieldBlur('confirmPassword')"
             [name]="idPrefix + 'ConfirmPassword'"
-            placeholder="Re-enter password"
+            placeholder="Re-enter"
             [toggleMask]="true"
             [feedback]="false"
             [disabled]="disabled"
@@ -149,11 +171,16 @@
     </div>
   </fieldset>
 
-  <fieldset class="form-section address-section" [disabled]="disabled">
-    <legend class="section-legend">
-      <span class="step-badge" aria-hidden="true">2</span>
-      <span>Delivery Address</span>
-    </legend>
+  <!-- Step 2: Delivery Address -->
+  <fieldset class="form-section" *ngIf="step === 2" [disabled]="disabled">
+    <button
+      type="button"
+      class="wizard-back-pill"
+      [disabled]="disabled"
+      (click)="goToStep(1)">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      <span>Edit account details</span>
+    </button>
 
     <div class="section-fields">
       <div class="input-group" [class.has-error]="!!fieldErrors.address">

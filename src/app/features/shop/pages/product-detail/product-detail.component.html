@@ -12,7 +12,7 @@
   </div>
 
   <div class="added-notification ks-animate-fade-in" *ngIf="addedToCartNotification()">
-    <i class="pi pi-check-circle"></i> Added {{ selectedQty() }} x {{ p.packUnit }} to your Cart!
+    <i class="pi pi-check-circle"></i> Added {{ selectedQty() }} x {{ activePackUnit }} to your Cart!
   </div>
 
   <div class="detail-grid">
@@ -20,14 +20,14 @@
       <div class="main-image-card">
         <div class="media-header-overlay">
           <p-tag
-            *ngIf="p.inStock"
+            *ngIf="activeInStock"
             severity="success"
             [rounded]="true"
             icon="pi pi-check-circle"
-            [value]="'IN STOCK (' + p.stockQty + ')'">
+            [value]="'IN STOCK (' + activeStockQty + ')'">
           </p-tag>
           <p-tag
-            *ngIf="!p.inStock"
+            *ngIf="!activeInStock"
             severity="danger"
             [rounded]="true"
             icon="pi pi-times-circle"
@@ -82,12 +82,34 @@
       <div class="title-section">
         <div class="meta-tags-line">
           <span class="grade-tag">{{ p.brand }} • <span class="lang-ta" *ngIf="p.nameTa">{{ p.nameTa }}</span></span>
-          <p-tag severity="secondary" [rounded]="true" [value]="p.packUnit"></p-tag>
+          <p-tag severity="secondary" [rounded]="true" [value]="activePackUnit"></p-tag>
         </div>
         <h1 class="product-title">{{ p.nameEn }}</h1>
         <p class="product-desc">
-          {{ p.description || (p.packUnit + ' fresh quality pack from Jivena Direct Store') }}
+          {{ p.description || (activePackUnit + ' fresh quality pack from Jivena Direct Store') }}
         </p>
+      </div>
+
+      <!-- Amazon/Flipkart-style Package Size Selector -->
+      <div class="pack-variants-section" *ngIf="p.variants && p.variants.length > 0">
+        <div class="variants-label-row">
+          <span>Select Package Size:</span>
+          <strong>{{ activePackUnit }}</strong>
+        </div>
+        <div class="variants-chip-grid">
+          <button
+            type="button"
+            class="variant-choice-card"
+            *ngFor="let v of p.variants"
+            [class.active]="selectedVariant()?.id === v.id"
+            [class.oos]="!v.inStock"
+            (click)="selectVariant(v)">
+            <span class="vc-size">{{ v.packUnit }}</span>
+            <span class="vc-price tabular-num">{{ v.sellingPrice | indianCurrency }}</span>
+            <span class="vc-sub" *ngIf="v.discountPercent > 0">{{ v.discountPercent }}% OFF</span>
+            <span class="vc-sub oos-text" *ngIf="!v.inStock">Out of Stock</span>
+          </button>
+        </div>
       </div>
 
       <div class="landing-cost-card">
@@ -95,21 +117,21 @@
           <span class="cost-lbl">SPECIAL OFFER PRICE</span>
           <div class="price-row">
             <strong class="price-amount tabular-nums">{{ offerPrice | indianCurrency }}</strong>
-            <span class="mrp-sub tabular-nums" *ngIf="p.mrp > offerPrice" style="text-decoration:line-through;">
-              MRP {{ p.mrp | indianCurrency }}
+            <span class="mrp-sub tabular-nums" *ngIf="activeMrp > offerPrice" style="text-decoration:line-through;">
+              MRP {{ activeMrp | indianCurrency }}
             </span>
           </div>
-          <span class="per-unit-sub">Pack Size: {{ p.unitSize || p.packUnit }}</span>
+          <span class="per-unit-sub">Pack Size: {{ activePackUnit }}</span>
         </div>
 
-        <div class="margin-box" *ngIf="p.discountPercent > 0">
+        <div class="margin-box" *ngIf="activeDiscountPercent > 0">
           <p-tag
             severity="success"
             [rounded]="true"
             icon="pi pi-tag"
-            [value]="p.discountPercent + '% OFF'">
+            [value]="activeDiscountPercent + '% OFF'">
           </p-tag>
-          <span class="saving-text">You save {{ savingsPerUnit | indianCurrency }} per {{ p.packUnit }}</span>
+          <span class="saving-text">You save {{ savingsPerUnit | indianCurrency }} per {{ activePackUnit }}</span>
         </div>
       </div>
 
@@ -135,10 +157,10 @@
         </div>
 
         <div class="buttons-row">
-          <button type="button" class="add-to-cart-cta" [disabled]="!p.inStock" (click)="addToCart()">
+          <button type="button" class="add-to-cart-cta" [disabled]="!activeInStock" (click)="addToCart()">
             <i class="pi pi-shopping-bag"></i> Add to Cart • {{ subtotal | indianCurrency }}
           </button>
-          <button type="button" class="khata-po-btn" [disabled]="!p.inStock" (click)="buyNow()">
+          <button type="button" class="khata-po-btn" [disabled]="!activeInStock" (click)="buyNow()">
             <i class="pi pi-bolt"></i> Buy Now
           </button>
         </div>

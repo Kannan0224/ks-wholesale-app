@@ -215,9 +215,17 @@ export class ApiDataService extends DataService {
     return of(this.cartSubject.value);
   }
 
+  private matchesCartLine(item: CartItem, productId: string, variantId?: string): boolean {
+    if (item.productId !== productId) return false;
+    if (variantId !== undefined) {
+      return (item.variantId || '') === (variantId || '');
+    }
+    return (item.variantId || '') === '' || !this.cartSubject.value.items.some((x) => x.productId === productId && (x.variantId || '') === '');
+  }
+
   addToCart(item: CartItem): Observable<Cart> {
     const items = [...this.cartSubject.value.items];
-    const idx = items.findIndex((x) => x.productId === item.productId);
+    const idx = items.findIndex((x) => x.productId === item.productId && (x.variantId || '') === (item.variantId || ''));
     if (idx > -1) {
       const qty = items[idx].qty + item.qty;
       items[idx] = {
@@ -234,20 +242,20 @@ export class ApiDataService extends DataService {
     return of(this.recalculateCart(items));
   }
 
-  updateCartItem(productId: string, qty: number): Observable<Cart> {
+  updateCartItem(productId: string, qty: number, variantId?: string): Observable<Cart> {
     if (qty <= 0) {
-      return this.removeFromCart(productId);
+      return this.removeFromCart(productId, variantId);
     }
     const items = this.cartSubject.value.items.map((x) =>
-      x.productId === productId
+      this.matchesCartLine(x, productId, variantId)
         ? { ...x, qty, lineTotal: Math.round(qty * x.rate * 100) / 100 }
         : x
     );
     return of(this.recalculateCart(items));
   }
 
-  removeFromCart(productId: string): Observable<Cart> {
-    const items = this.cartSubject.value.items.filter((x) => x.productId !== productId);
+  removeFromCart(productId: string, variantId?: string): Observable<Cart> {
+    const items = this.cartSubject.value.items.filter((x) => !this.matchesCartLine(x, productId, variantId));
     return of(this.recalculateCart(items));
   }
 
@@ -276,6 +284,7 @@ export class ApiDataService extends DataService {
   placeOrder(options: PlaceOrderOptions): Observable<Order> {
     const items = this.cartSubject.value.items.map((i) => ({
       productId: i.productId,
+      ...(i.variantId ? { variantId: i.variantId } : {}),
       qty: i.qty,
     }));
     return this.http
@@ -307,6 +316,7 @@ export class ApiDataService extends DataService {
       map((order) => {
         const cartItems: CartItem[] = order.items.map((i) => ({
           productId: i.productId,
+          ...(i.variantId ? { variantId: i.variantId } : {}),
           sku: i.sku,
           nameEn: i.nameEn,
           nameTa: '',
@@ -372,6 +382,10 @@ export class ApiDataService extends DataService {
     return this.http
       .patch<{ product: Product }>(`${this.apiRoot}/admin/products/${id}`, input)
       .pipe(map((r) => this.normalizeProduct(r.product)));
+  }
+
+  deleteAdminProduct(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiRoot}/admin/products/${id}`);
   }
 
   // --- Admin Merchants & Debt Ledger ---

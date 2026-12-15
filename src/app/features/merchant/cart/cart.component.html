@@ -1,7 +1,20 @@
 <div class="cart-page">
-  <div class="floating-toast" *ngIf="toastMessage() as msg">
-    <i class="pi pi-check-circle"></i>
-    <span>{{ msg }}</span>
+  <div class="floating-toast" role="status" aria-live="polite" *ngIf="toastMessage() as msg">
+    <div class="toast-icon-badge" aria-hidden="true">
+      <i class="pi pi-check"></i>
+    </div>
+    <div class="toast-copy">
+      <span class="toast-title">Cart updated</span>
+      <span class="toast-message">{{ msg }}</span>
+    </div>
+    <button
+      type="button"
+      class="toast-close"
+      (click)="dismissToast()"
+      aria-label="Dismiss notification"
+    >
+      <i class="pi pi-times"></i>
+    </button>
   </div>
 
   <div class="cart-alert-error" *ngIf="errorMessage() as err">
@@ -164,7 +177,7 @@
                 <button
                   type="button"
                   class="btn-item-remove mobile-only-remove"
-                  (click)="removeItem(item.productId)"
+                  (click)="removeItem(item.productId, item.variantId)"
                   title="Remove item"
                   [attr.aria-label]="'Remove ' + item.nameEn">
                   <i class="pi pi-times" aria-hidden="true"></i>
@@ -218,7 +231,7 @@
             <button
               type="button"
               class="btn-item-remove desktop-only-remove"
-              (click)="removeItem(item.productId)"
+              (click)="removeItem(item.productId, item.variantId)"
               title="Remove item"
               [attr.aria-label]="'Remove ' + item.nameEn">
               <i class="pi pi-trash" aria-hidden="true"></i>
@@ -259,7 +272,7 @@
                   [inputId]="'cartAddr-' + addr.id"
                   [value]="addr.id"
                   [ngModel]="selectedAddressId()"
-                  (ngModelChange)="selectedAddressId.set($event)">
+                  (ngModelChange)="onAddressOptionChange($event)">
                 </p-radiobutton>
                 <div class="saved-addr-body">
                   <div class="saved-addr-top">
@@ -282,7 +295,7 @@
                   inputId="cartAddrNew"
                   value="new"
                   [ngModel]="selectedAddressId()"
-                  (ngModelChange)="selectedAddressId.set($event)">
+                  (ngModelChange)="onAddressOptionChange($event)">
                 </p-radiobutton>
                 <div class="saved-addr-body">
                   <span class="addr-label-text">+ Deliver to a new address</span>
@@ -292,22 +305,33 @@
 
             <div class="address-fields" *ngIf="selectedAddressId() === 'new' || savedAddresses().length === 0">
               <div class="address-city-row" *ngIf="savedAddresses().length > 0">
-                <input
-                  pInputText
-                  type="text"
-                  [(ngModel)]="newAddressLabel"
-                  placeholder="Label (Home, Shop, Godown)"
-                  aria-label="Address Label"
-                  class="cart-input" />
-                <input
-                  pInputText
-                  type="tel"
-                  inputmode="numeric"
-                  maxlength="10"
-                  [(ngModel)]="deliveryPhone"
-                  placeholder="Contact Mobile"
-                  aria-label="Contact Mobile"
-                  class="cart-input" />
+                <div class="addr-field-wrap">
+                  <input
+                    pInputText
+                    type="text"
+                    [(ngModel)]="newAddressLabel"
+                    placeholder="Label (Home, Shop, Godown)"
+                    aria-label="Address Label"
+                    class="cart-input" />
+                </div>
+                <div class="addr-field-wrap" [class.has-error]="!!addressFieldErrors()['cart-phone']">
+                  <input
+                    pInputText
+                    data-field-key="cart-phone"
+                    type="tel"
+                    inputmode="numeric"
+                    maxlength="10"
+                    [(ngModel)]="deliveryPhone"
+                    (ngModelChange)="clearCartFieldError('cart-phone')"
+                    [attr.aria-invalid]="addressFieldErrors()['cart-phone'] ? 'true' : null"
+                    placeholder="Contact Mobile"
+                    aria-label="Contact Mobile"
+                    class="cart-input" />
+                  <p class="ks-field-error" role="alert" *ngIf="addressFieldErrors()['cart-phone'] as err">
+                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                    <span>{{ err }}</span>
+                  </p>
+                </div>
               </div>
               <input
                 pInputText
@@ -317,34 +341,61 @@
                 placeholder="Recipient Name"
                 aria-label="Recipient Name"
                 class="cart-input" />
-              <textarea
-                pTextarea
-                [autoResize]="true"
-                rows="2"
-                id="cartAddressLine"
-                [(ngModel)]="deliveryAddressLine"
-                placeholder="Street / Door No. & Landmark"
-                autocomplete="street-address"
-                class="cart-input cart-textarea"></textarea>
+              <div class="addr-field-wrap" [class.has-error]="!!addressFieldErrors()['cart-addressLine']">
+                <textarea
+                  pTextarea
+                  [autoResize]="true"
+                  rows="2"
+                  id="cartAddressLine"
+                  data-field-key="cart-addressLine"
+                  [(ngModel)]="deliveryAddressLine"
+                  (ngModelChange)="clearCartFieldError('cart-addressLine')"
+                  [attr.aria-invalid]="addressFieldErrors()['cart-addressLine'] ? 'true' : null"
+                  placeholder="Street / Door No. & Landmark"
+                  autocomplete="street-address"
+                  class="cart-input cart-textarea"></textarea>
+                <p class="ks-field-error" role="alert" *ngIf="addressFieldErrors()['cart-addressLine'] as err">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>{{ err }}</span>
+                </p>
+              </div>
               <div class="address-city-row">
-                <input
-                  pInputText
-                  type="text"
-                  [(ngModel)]="deliveryCity"
-                  placeholder="City"
-                  autocomplete="address-level2"
-                  aria-label="City"
-                  class="cart-input" />
-                <input
-                  pInputText
-                  type="text"
-                  inputmode="numeric"
-                  maxlength="6"
-                  [(ngModel)]="deliveryPincode"
-                  placeholder="Pincode"
-                  autocomplete="postal-code"
-                  aria-label="Pincode"
-                  class="cart-input" />
+                <div class="addr-field-wrap" [class.has-error]="!!addressFieldErrors()['cart-city']">
+                  <input
+                    pInputText
+                    data-field-key="cart-city"
+                    type="text"
+                    [(ngModel)]="deliveryCity"
+                    (ngModelChange)="clearCartFieldError('cart-city')"
+                    [attr.aria-invalid]="addressFieldErrors()['cart-city'] ? 'true' : null"
+                    placeholder="City"
+                    autocomplete="address-level2"
+                    aria-label="City"
+                    class="cart-input" />
+                  <p class="ks-field-error" role="alert" *ngIf="addressFieldErrors()['cart-city'] as err">
+                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                    <span>{{ err }}</span>
+                  </p>
+                </div>
+                <div class="addr-field-wrap" [class.has-error]="!!addressFieldErrors()['cart-pincode']">
+                  <input
+                    pInputText
+                    data-field-key="cart-pincode"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="6"
+                    [(ngModel)]="deliveryPincode"
+                    (ngModelChange)="clearCartFieldError('cart-pincode')"
+                    [attr.aria-invalid]="addressFieldErrors()['cart-pincode'] ? 'true' : null"
+                    placeholder="Pincode"
+                    autocomplete="postal-code"
+                    aria-label="Pincode"
+                    class="cart-input" />
+                  <p class="ks-field-error" role="alert" *ngIf="addressFieldErrors()['cart-pincode'] as err">
+                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                    <span>{{ err }}</span>
+                  </p>
+                </div>
               </div>
               <div class="address-city-row">
                 <input

@@ -29,7 +29,7 @@ export function sanitizeReturnUrl(raw: unknown, fallback = '/shop'): string {
 
 /**
  * Verifies a request targets our configured backend API origin and /api/ path prefix
- * before attaching Bearer credentials.
+ * before attaching HttpOnly credentials and CSRF protection headers.
  */
 export function isTrustedApiRequest(url: string, apiBaseUrl: string): boolean {
   const trimmed = (url || '').trim();

@@ -7,7 +7,7 @@ export class AuthModalService {
   readonly isOpen = signal<boolean>(false);
   readonly initialMode = signal<'login' | 'signup'>('login');
   readonly contextMessage = signal<string>(
-    'Sign in or create an account in 1 step to continue your purchase.'
+    'Wholesale & direct store portal'
   );
 
   private pendingCallback: (() => void) | null = null;
@@ -19,7 +19,7 @@ export class AuthModalService {
   }): void {
     this.initialMode.set(options?.mode ?? 'login');
     this.contextMessage.set(
-      options?.message ?? 'Sign in or create an account in 1 step to continue your purchase.'
+      options?.message ?? 'Wholesale & direct store portal'
     );
     this.pendingCallback = options?.onSuccess ?? null;
     this.isOpen.set(true);

@@ -4,15 +4,21 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
-import { TagModule } from 'primeng/tag';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { sanitizeReturnUrl } from '../../../../core/utils/security.util';
 import {
   buildSignupRequest,
   cleanIndianPhone,
   isValidIndianPhone,
+  mapAuthServerErrorToField,
   SignupFormFields,
+  validatePasswordLoginFields,
 } from '../../../../core/utils/auth-form.util';
+import {
+  clearFieldError,
+  FieldErrorMap,
+  focusAndScrollToField,
+} from '../../../../core/utils/form-error.util';
 import { KsOtpInputComponent } from '../../../../shared/components/ks-otp-input/ks-otp-input.component';
 import { KsSignupFieldsComponent } from '../../../../shared/components/ks-signup-fields/ks-signup-fields.component';
 import { JivenaMarkComponent } from '../../../../shared/components/jivena-mark/jivena-mark.component';
@@ -26,7 +32,6 @@ import { JivenaMarkComponent } from '../../../../shared/components/jivena-mark/j
     RouterModule,
     InputTextModule,
     PasswordModule,
-    TagModule,
     KsOtpInputComponent,
     KsSignupFieldsComponent,
     JivenaMarkComponent,
@@ -38,6 +43,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   private readonly signupFieldsRef = viewChild<KsSignupFieldsComponent>('signupFormFields');
 
   mode = signal<'login' | 'signup'>('login');
+  signupStep = signal<1 | 2>(1);
   loginMethod = signal<'password' | 'otp'>('password');
   forgotMode = signal<boolean>(false);
 
@@ -64,6 +70,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   otpValue = signal<string>('');
   isLoading = signal<boolean>(false);
   errorMsg = signal<string | null>(null);
+  fieldErrors = signal<FieldErrorMap>({});
   resendCooldown = signal<number>(0);
   returnUrl = signal<string>('/shop');
   isAdminSignIn = computed(() => this.returnUrl().startsWith('/admin'));
@@ -103,22 +110,33 @@ export class LoginComponent implements OnInit, OnDestroy {
       this.phone = this.signupFields.phone;
     }
     this.mode.set(next);
+    this.signupStep.set(1);
     this.forgotMode.set(false);
     this.otpSent.set(false);
     this.maskedEmail.set(null);
     this.otpValue.set('');
     this.errorMsg.set(null);
+    this.fieldErrors.set({});
     this.signupFieldsRef()?.resetValidation();
     this.clearResendTimer();
   }
 
   switchLoginMethod(next: 'password' | 'otp'): void {
+    if (next === 'otp' && !this.phone.trim()) {
+      const trimmed = this.identifier.trim();
+      if (trimmed && !trimmed.includes('@') && isValidIndianPhone(trimmed)) {
+        this.phone = cleanIndianPhone(trimmed);
+      }
+    } else if (next === 'password' && !this.identifier.trim() && this.phone.trim()) {
+      this.identifier = this.phone.trim();
+    }
     this.loginMethod.set(next);
     this.forgotMode.set(false);
     this.otpSent.set(false);
     this.maskedEmail.set(null);
     this.otpValue.set('');
     this.errorMsg.set(null);
+    this.fieldErrors.set({});
     this.clearResendTimer();
   }
 
@@ -133,14 +151,17 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.otpValue.set('');
     this.resetNewPassword = '';
     this.errorMsg.set(null);
+    this.fieldErrors.set({});
   }
 
   backToPasswordLogin(): void {
+    this.loginMethod.set('password');
     this.forgotMode.set(false);
     this.otpSent.set(false);
     this.maskedEmail.set(null);
     this.otpValue.set('');
     this.errorMsg.set(null);
+    this.fieldErrors.set({});
     this.clearResendTimer();
   }
 
@@ -158,15 +179,55 @@ export class LoginComponent implements OnInit, OnDestroy {
     }
   }
 
-  onLoginPhoneInput(): void {
+  onSignupStepChange(nextStep: 1 | 2): void {
+    this.signupStep.set(nextStep);
+    this.errorMsg.set(null);
+  }
+
+  onLoginPhoneInput(fieldKey?: string): void {
+    if (fieldKey) {
+      clearFieldError(this.fieldErrors, fieldKey);
+    }
     if (this.errorMsg()) {
       this.errorMsg.set(null);
     }
   }
 
+  onOtpChange(otp: string): void {
+    this.otpValue.set(otp);
+    clearFieldError(this.fieldErrors, 'auth-otp');
+    if (this.errorMsg()) {
+      this.errorMsg.set(null);
+    }
+  }
+
+  private handleAuthApiError(fallback: string, err: { error?: { error?: string } }): void {
+    const msg = err?.error?.error || fallback;
+    const mapped = mapAuthServerErrorToField(
+      { mode: this.mode(), otpSent: this.otpSent(), forgotMode: this.forgotMode() },
+      msg
+    );
+    if (mapped.signupKey) {
+      this.errorMsg.set(null);
+      if (this.otpSent()) {
+        this.otpSent.set(false);
+      }
+      this.signupFieldsRef()?.setServerFieldError(mapped.signupKey, msg);
+      return;
+    }
+    if (mapped.authKey) {
+      this.errorMsg.set(null);
+      this.fieldErrors.update((prev) => ({ ...prev, [mapped.authKey!]: msg }));
+      focusAndScrollToField(mapped.authKey);
+      return;
+    }
+    this.errorMsg.set(msg);
+  }
+
   switchToCustomerLogin(): void {
     this.returnUrl.set('/shop');
     this.mode.set('login');
+    this.signupStep.set(1);
     this.errorMsg.set(null);
   }
 
@@ -175,9 +236,20 @@ export class LoginComponent implements OnInit, OnDestroy {
     let email: string | undefined;
 
     if (this.mode() === 'signup') {
+      if (this.signupStep() === 1) {
+        const step1 = this.signupFieldsRef()?.validateStepAndFocusFirst(1);
+        if (step1?.firstError) {
+          this.errorMsg.set(null);
+          return;
+        }
+        this.errorMsg.set(null);
+        this.signupStep.set(2);
+        return;
+      }
+
       const result = this.signupFieldsRef()?.validateAndFocusFirst();
       if (result?.firstError) {
-        this.errorMsg.set(result.firstError);
+        this.errorMsg.set(null);
         return;
       }
       this.phone = this.signupFields.phone;
@@ -185,7 +257,9 @@ export class LoginComponent implements OnInit, OnDestroy {
       email = this.signupFields.email.trim().toLowerCase();
     } else if (this.forgotMode()) {
       if (!isValidIndianPhone(this.phone)) {
-        this.errorMsg.set('Enter your registered 10-digit mobile number.');
+        this.errorMsg.set(null);
+        this.fieldErrors.set({ 'auth-phone': 'Enter your registered 10-digit mobile number.' });
+        focusAndScrollToField('auth-phone');
         return;
       }
       purpose = 'reset';
@@ -195,13 +269,16 @@ export class LoginComponent implements OnInit, OnDestroy {
         return;
       }
       if (!isValidIndianPhone(this.phone)) {
-        this.errorMsg.set('Enter a valid 10-digit Indian mobile number.');
+        this.errorMsg.set(null);
+        this.fieldErrors.set({ 'auth-phone': 'Enter a valid 10-digit Indian mobile number.' });
+        focusAndScrollToField('auth-phone');
         return;
       }
       purpose = 'login';
     }
 
     this.errorMsg.set(null);
+    this.fieldErrors.set({});
     this.isLoading.set(true);
     const cleaned = cleanIndianPhone(this.activePhone);
 
@@ -215,23 +292,23 @@ export class LoginComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isLoading.set(false);
-        this.errorMsg.set(err?.error?.error || 'Could not send OTP to Gmail. Check API connection.');
+        this.handleAuthApiError('Could not send OTP to Gmail. Check API connection.', err);
       },
     });
   }
 
   submitPasswordLogin(): void {
-    const ident = this.identifier.trim();
-    if (!ident) {
-      this.errorMsg.set('Enter your registered mobile number or Gmail address.');
-      return;
-    }
-    if (!this.loginPassword) {
-      this.errorMsg.set('Enter your password.');
+    const validation = validatePasswordLoginFields(this.identifier, this.loginPassword);
+    if (validation.firstKey) {
+      this.errorMsg.set(null);
+      this.fieldErrors.set(validation.errors);
+      focusAndScrollToField(validation.firstKey);
       return;
     }
 
+    const ident = this.identifier.trim();
     this.errorMsg.set(null);
+    this.fieldErrors.set({});
     this.isLoading.set(true);
 
     this.authService.loginWithPassword(ident, this.loginPassword).subscribe({
@@ -260,23 +337,34 @@ export class LoginComponent implements OnInit, OnDestroy {
   submitAuth(): void {
     const cleaned = cleanIndianPhone(this.phone);
     const otp = this.otpValue();
+    const errors: FieldErrorMap = {};
+    let firstKey: string | null = null;
     if (otp.length !== 6) {
-      this.errorMsg.set('Enter the 6-digit verification code.');
+      errors['auth-otp'] = 'Enter the 6-digit verification code.';
+      firstKey = 'auth-otp';
+    }
+
+    if (this.forgotMode() && this.resetNewPassword.trim().length < 8) {
+      errors['auth-resetPassword'] = 'Enter a new password of at least 8 characters.';
+      if (!firstKey) firstKey = 'auth-resetPassword';
+    }
+
+    if (firstKey) {
+      this.errorMsg.set(null);
+      this.fieldErrors.set(errors);
+      focusAndScrollToField(firstKey);
       return;
     }
 
     if (this.forgotMode()) {
-      if (this.resetNewPassword.trim().length < 8) {
-        this.errorMsg.set('Enter a new password of at least 8 characters.');
-        return;
-      }
       this.isLoading.set(true);
       this.errorMsg.set(null);
+      this.fieldErrors.set({});
       this.authService.resetPassword(cleaned, otp, this.resetNewPassword).subscribe({
         next: () => this.onAuthSuccess(),
         error: (err) => {
           this.isLoading.set(false);
-          this.errorMsg.set(err?.error?.error || 'Could not reset password.');
+          this.handleAuthApiError('Could not reset password.', err);
         },
       });
       return;
@@ -284,6 +372,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 
     this.isLoading.set(true);
     this.errorMsg.set(null);
+    this.fieldErrors.set({});
 
     if (this.mode() === 'signup') {
       this.authService
@@ -292,7 +381,7 @@ export class LoginComponent implements OnInit, OnDestroy {
           next: () => this.onAuthSuccess(),
           error: (err) => {
             this.isLoading.set(false);
-            this.errorMsg.set(err?.error?.error || 'Could not create account.');
+            this.handleAuthApiError('Could not create account.', err);
           },
         });
       return;
@@ -302,7 +391,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       next: () => this.onAuthSuccess(),
       error: (err) => {
         this.isLoading.set(false);
-        this.errorMsg.set(err?.error?.error || 'Invalid mobile number or OTP.');
+        this.handleAuthApiError('Invalid mobile number or OTP.', err);
       },
     });
   }
@@ -323,6 +412,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.maskedEmail.set(null);
     this.otpValue.set('');
     this.errorMsg.set(null);
+    this.fieldErrors.set({});
     this.clearResendTimer();
   }
 

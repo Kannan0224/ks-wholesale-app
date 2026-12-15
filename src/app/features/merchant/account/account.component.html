@@ -140,9 +140,23 @@
             <label for="addrLabel">Label</label>
             <input pInputText id="addrLabel" type="text" [(ngModel)]="addressForm.label" placeholder="Home / Shop" />
           </div>
-          <div class="field-col">
+          <div class="field-col" [class.has-error]="!!addressFieldErrors()['acc-addr-phone']">
             <label for="addrPhone">Contact Mobile</label>
-            <input pInputText id="addrPhone" type="tel" maxlength="10" inputmode="numeric" [(ngModel)]="addressForm.phone" placeholder="10-digit mobile" />
+            <input
+              pInputText
+              id="addrPhone"
+              data-field-key="acc-addr-phone"
+              type="tel"
+              maxlength="10"
+              inputmode="numeric"
+              [(ngModel)]="addressForm.phone"
+              (ngModelChange)="clearAddressFieldError('acc-addr-phone')"
+              [attr.aria-invalid]="addressFieldErrors()['acc-addr-phone'] ? 'true' : null"
+              placeholder="10-digit mobile" />
+            <p class="ks-field-error" role="alert" *ngIf="addressFieldErrors()['acc-addr-phone'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
         </div>
 
@@ -151,25 +165,58 @@
           <input pInputText id="addrRecipient" type="text" [(ngModel)]="addressForm.recipientName" placeholder="Recipient or Shop Name" />
         </div>
 
-        <div class="field-col">
+        <div class="field-col" [class.has-error]="!!addressFieldErrors()['acc-addr-line']">
           <label for="addrLine">Street / Door No. &amp; Landmark *</label>
           <textarea
             pTextarea
             id="addrLine"
+            data-field-key="acc-addr-line"
             rows="2"
             [autoResize]="true"
             [(ngModel)]="addressForm.addressLine"
+            (ngModelChange)="clearAddressFieldError('acc-addr-line')"
+            [attr.aria-invalid]="addressFieldErrors()['acc-addr-line'] ? 'true' : null"
             placeholder="Door no, street name, landmark"></textarea>
+          <p class="ks-field-error" role="alert" *ngIf="addressFieldErrors()['acc-addr-line'] as err">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>{{ err }}</span>
+          </p>
         </div>
 
         <div class="form-row-2">
-          <div class="field-col">
+          <div class="field-col" [class.has-error]="!!addressFieldErrors()['acc-addr-city']">
             <label for="addrCity">City *</label>
-            <input pInputText id="addrCity" type="text" [(ngModel)]="addressForm.city" placeholder="City" />
+            <input
+              pInputText
+              id="addrCity"
+              data-field-key="acc-addr-city"
+              type="text"
+              [(ngModel)]="addressForm.city"
+              (ngModelChange)="clearAddressFieldError('acc-addr-city')"
+              [attr.aria-invalid]="addressFieldErrors()['acc-addr-city'] ? 'true' : null"
+              placeholder="City" />
+            <p class="ks-field-error" role="alert" *ngIf="addressFieldErrors()['acc-addr-city'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
-          <div class="field-col">
+          <div class="field-col" [class.has-error]="!!addressFieldErrors()['acc-addr-pincode']">
             <label for="addrPincode">Pincode *</label>
-            <input pInputText id="addrPincode" type="text" maxlength="6" inputmode="numeric" [(ngModel)]="addressForm.pincode" placeholder="6-digit pincode" />
+            <input
+              pInputText
+              id="addrPincode"
+              data-field-key="acc-addr-pincode"
+              type="text"
+              maxlength="10"
+              inputmode="numeric"
+              [(ngModel)]="addressForm.pincode"
+              (ngModelChange)="clearAddressFieldError('acc-addr-pincode')"
+              [attr.aria-invalid]="addressFieldErrors()['acc-addr-pincode'] ? 'true' : null"
+              placeholder="6-digit pincode" />
+            <p class="ks-field-error" role="alert" *ngIf="addressFieldErrors()['acc-addr-pincode'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
         </div>
 
@@ -260,12 +307,14 @@
       <form (ngSubmit)="savePassword()" class="password-form" [attr.aria-busy]="passwordSaving()">
         <fieldset class="pwd-fieldset" [disabled]="passwordSaving()">
         <div class="password-grid">
-          <div class="field-col" *ngIf="u.hasPassword">
+          <div class="field-col" *ngIf="u.hasPassword" [class.has-error]="!!passwordFieldErrors()['acc-pw-current']">
             <label for="accCurrentPass">Current Password</label>
             <p-password
+              data-field-key="acc-pw-current"
               inputId="accCurrentPass"
               name="currentPassword"
               [(ngModel)]="currentPasswordInput"
+              (ngModelChange)="clearPasswordFieldError('acc-pw-current')"
               [feedback]="false"
               [toggleMask]="true"
               [disabled]="passwordSaving()"
@@ -273,13 +322,19 @@
               placeholder="Enter current password"
               autocomplete="current-password">
             </p-password>
+            <p class="ks-field-error" role="alert" *ngIf="passwordFieldErrors()['acc-pw-current'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
-          <div class="field-col">
+          <div class="field-col" [class.has-error]="!!passwordFieldErrors()['acc-pw-new']">
             <label for="accNewPass">{{ u.hasPassword ? 'New Password' : 'Create Password' }}</label>
             <p-password
+              data-field-key="acc-pw-new"
               inputId="accNewPass"
               name="newPassword"
               [(ngModel)]="newPasswordInput"
+              (ngModelChange)="clearPasswordFieldError('acc-pw-new'); clearPasswordFieldError('acc-pw-confirm')"
               [feedback]="true"
               [toggleMask]="true"
               [disabled]="passwordSaving()"
@@ -287,13 +342,19 @@
               placeholder="Min 8 characters"
               autocomplete="new-password">
             </p-password>
+            <p class="ks-field-error" role="alert" *ngIf="passwordFieldErrors()['acc-pw-new'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
-          <div class="field-col">
+          <div class="field-col" [class.has-error]="!!passwordFieldErrors()['acc-pw-confirm']">
             <label for="accConfirmPass">Confirm Password</label>
             <p-password
+              data-field-key="acc-pw-confirm"
               inputId="accConfirmPass"
               name="confirmPassword"
               [(ngModel)]="confirmPasswordInput"
+              (ngModelChange)="clearPasswordFieldError('acc-pw-confirm')"
               [feedback]="false"
               [toggleMask]="true"
               [disabled]="passwordSaving()"
@@ -301,6 +362,10 @@
               placeholder="Re-enter password"
               autocomplete="new-password">
             </p-password>
+            <p class="ks-field-error" role="alert" *ngIf="passwordFieldErrors()['acc-pw-confirm'] as err">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+              <span>{{ err }}</span>
+            </p>
           </div>
         </div>
 

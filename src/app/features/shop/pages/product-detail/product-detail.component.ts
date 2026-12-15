@@ -7,7 +7,7 @@ import { TagModule } from 'primeng/tag';
 import { ShopService } from '../../services/shop.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { AuthModalService } from '../../../../core/auth/auth-modal.service';
-import { Product } from '../../../../core/models/product.model';
+import { Product, ProductVariant } from '../../../../core/models/product.model';
 import { IndianCurrencyPipe } from '../../../../shared/pipes/indian-currency.pipe';
 import { KsQuantityStepperComponent } from '../../../../shared/components/ks-quantity-stepper/ks-quantity-stepper.component';
 
@@ -20,6 +20,7 @@ import { KsQuantityStepperComponent } from '../../../../shared/components/ks-qua
 })
 export class ProductDetailComponent implements OnInit {
   product = signal<Product | null>(null);
+  selectedVariant = signal<ProductVariant | null>(null);
   selectedQty = signal<number>(1);
   activeImage = signal<string>('');
   imageFailed = signal<boolean>(false);
@@ -61,6 +62,14 @@ export class ProductDetailComponent implements OnInit {
     this.shopService.getProductDetail(id).subscribe({
       next: (p) => {
         this.product.set(p);
+        const variants = p.variants || [];
+        const prevId = this.selectedVariant()?.id;
+        const chosen =
+          (prevId ? variants.find((v) => v.id === prevId) : undefined) ??
+          variants.find((v) => v.isDefault) ??
+          variants[0] ??
+          null;
+        this.selectedVariant.set(chosen);
         this.imageFailed.set(false);
         this.activeImage.set(p.imageUrl);
         this.selectedQty.set(1);
@@ -72,14 +81,41 @@ export class ProductDetailComponent implements OnInit {
     });
   }
 
+  selectVariant(variant: ProductVariant): void {
+    this.selectedVariant.set(variant);
+    this.selectedQty.set(1);
+  }
+
+  get activePackUnit(): string {
+    return this.selectedVariant()?.packUnit || this.product()?.packUnit || '';
+  }
+
+  get activeMrp(): number {
+    return this.selectedVariant()?.mrp ?? this.product()?.mrp ?? 0;
+  }
+
+  get activeDiscountPercent(): number {
+    return this.selectedVariant()?.discountPercent ?? this.product()?.discountPercent ?? 0;
+  }
+
+  get activeStockQty(): number {
+    return this.selectedVariant()?.stockQty ?? this.product()?.stockQty ?? 0;
+  }
+
+  get activeInStock(): boolean {
+    const v = this.selectedVariant();
+    return v ? v.inStock : !!this.product()?.inStock;
+  }
+
   get offerPrice(): number {
-    return this.product()?.sellingPrice || 0;
+    return this.selectedVariant()?.sellingPrice ?? this.product()?.sellingPrice ?? 0;
   }
 
   get savingsPerUnit(): number {
-    const p = this.product();
-    if (!p || p.mrp <= p.sellingPrice) return 0;
-    return Math.round(p.mrp - p.sellingPrice);
+    const mrp = this.activeMrp;
+    const offer = this.offerPrice;
+    if (mrp <= offer) return 0;
+    return Math.round(mrp - offer);
   }
 
   get subtotal(): number {
@@ -93,7 +129,7 @@ export class ProductDetailComponent implements OnInit {
   addToCart(): void {
     const p = this.product();
     if (!p) return;
-    this.shopService.addToCart(p, this.selectedQty()).subscribe(() => {
+    this.shopService.addToCart(p, this.selectedQty(), this.selectedVariant() ?? undefined).subscribe(() => {
       this.addedToCartNotification.set(true);
       setTimeout(() => this.addedToCartNotification.set(false), 2500);
     });
@@ -102,7 +138,7 @@ export class ProductDetailComponent implements OnInit {
   buyNow(): void {
     const p = this.product();
     if (!p) return;
-    this.shopService.addToCart(p, this.selectedQty()).subscribe(() => {
+    this.shopService.addToCart(p, this.selectedQty(), this.selectedVariant() ?? undefined).subscribe(() => {
       if (this.authService.isAuthenticated()) {
         this.router.navigate(['/cart']);
       } else {

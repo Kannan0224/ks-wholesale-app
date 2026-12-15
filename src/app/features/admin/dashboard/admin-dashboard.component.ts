@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -6,14 +6,19 @@ import { ChartData, ChartOptions } from 'chart.js';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
+import { PasswordModule } from 'primeng/password';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TagModule } from 'primeng/tag';
+import { TextareaModule } from 'primeng/textarea';
 import { AuthService } from '../../../core/auth/auth.service';
+import { cleanIndianPhone, isValidEmail, isValidIndianPhone } from '../../../core/utils/auth-form.util';
+import { clearFieldError, FieldErrorMap, focusAndScrollToField } from '../../../core/utils/form-error.util';
 import { DataService } from '../../../core/services/data.service';
 import {
   AdminOverview,
   AdminProductInput,
+  AdminProductVariantInput,
   CreateMerchantInput,
   CreateOfferInput,
   MerchantAccount,
@@ -43,9 +48,11 @@ export interface AdminSelectOption<T = string> {
     IconFieldModule,
     InputIconModule,
     InputTextModule,
+    PasswordModule,
     SelectModule,
     SelectButtonModule,
     TagModule,
+    TextareaModule,
     IndianCurrencyPipe,
     KsAdminChartComponent,
     JivenaMarkComponent,
@@ -53,7 +60,7 @@ export interface AdminSelectOption<T = string> {
   templateUrl: './admin-dashboard.component.html',
   styleUrl: './admin-dashboard.component.scss',
 })
-export class AdminDashboardComponent implements OnInit {
+export class AdminDashboardComponent implements OnInit, OnDestroy {
   activeTab = signal<'overview' | 'orders' | 'products' | 'offers' | 'merchants'>('overview');
   mobileSidebarOpen = signal<boolean>(false);
   productViewMode = signal<'grid' | 'table'>('grid');
@@ -103,6 +110,20 @@ export class AdminDashboardComponent implements OnInit {
   showProductModal = signal<boolean>(false);
   editingProductId = signal<string | null>(null);
   isUploadingImage = signal<boolean>(false);
+  productToDelete = signal<Product | null>(null);
+  deletingProduct = signal<boolean>(false);
+
+  productVariants = signal<AdminProductVariantInput[]>([
+    { packUnit: '', mrp: 0, discountType: 'percent', discountValue: 0, stockQty: 0, isDefault: true },
+  ]);
+
+  readonly packSizePresets = ['100g', '200g', '500g', '1kg', '5kg', '10kg', '25kg Bag', '50kg Bag', '1 Ton'];
+
+  readonly variantDiscountOptions: AdminSelectOption<DiscountType>[] = [
+    { label: 'None', value: 'none' },
+    { label: '% OFF', value: 'percent' },
+    { label: '₹ OFF', value: 'flat' },
+  ];
 
   productForm = signal<AdminProductInput>({
     nameEn: '',
@@ -275,23 +296,35 @@ export class AdminDashboardComponent implements OnInit {
     () => this.offers().filter((o) => o.scope === 'global_merchant' || o.scope === 'specific_merchant').length
   );
 
-  // Live computed preview price in Add/Edit Product Modal
-  previewOfferPrice = computed(() => {
-    const f = this.productForm();
-    const mrp = Math.max(0, Number(f.mrp) || 0);
-    const val = Math.max(0, Number(f.discountValue) || 0);
-    if (f.discountType === 'percent') {
+  // Live computed preview price in Add/Edit Product Modal (tracks default package variant)
+  defaultPreviewVariant = computed(() => {
+    const vars = this.productVariants();
+    return vars.find((v) => v.isDefault) || vars[0];
+  });
+
+  computeVariantPrice(v: AdminProductVariantInput): number {
+    const mrp = Math.max(0, Number(v.mrp) || 0);
+    const val = Math.max(0, Number(v.discountValue) || 0);
+    if (v.discountType === 'percent') {
       const pct = Math.min(95, val);
       return Math.round(mrp * (1 - pct / 100) * 100) / 100;
     }
-    if (f.discountType === 'flat') {
+    if (v.discountType === 'flat') {
       return Math.max(0, Math.round((mrp - val) * 100) / 100);
     }
     return mrp;
+  }
+
+  previewOfferPrice = computed(() => {
+    const def = this.defaultPreviewVariant();
+    if (def) return this.computeVariantPrice(def);
+    const f = this.productForm();
+    return Math.max(0, Number(f.mrp) || 0);
   });
 
   previewDiscountPct = computed(() => {
-    const mrp = Math.max(0, Number(this.productForm().mrp) || 0);
+    const def = this.defaultPreviewVariant();
+    const mrp = Math.max(0, Number(def?.mrp ?? this.productForm().mrp) || 0);
     const offer = this.previewOfferPrice();
     if (mrp <= 0 || offer >= mrp) return 0;
     return Math.round(((mrp - offer) / mrp) * 100);
@@ -318,11 +351,22 @@ export class AdminDashboardComponent implements OnInit {
   merchantSearch = signal<string>('');
   merchantStatusFilter = signal<'all' | 'active' | 'suspended'>('all');
   showAddMerchantModal = signal<boolean>(false);
+  merchantModalStep = signal<1 | 2>(1);
+  merchantModalError = signal<string | null>(null);
+  merchantFieldErrors = signal<FieldErrorMap>({});
+  savingMerchant = signal<boolean>(false);
+  merchantConfirmPassword = signal<string>('');
   merchantForm = signal<CreateMerchantInput>({
     businessName: '',
     ownerName: '',
     phone: '',
+    email: '',
+    password: '',
+    address: '',
     city: '',
+    state: '',
+    country: 'India',
+    pincode: '',
     creditLimit: 0,
     openingDebt: 0,
     notes: '',
@@ -330,11 +374,16 @@ export class AdminDashboardComponent implements OnInit {
 
   selectedMerchantForLedger = signal<MerchantAccount | null>(null);
   merchantLedger = signal<MerchantLedgerEntry[]>([]);
+  ledgerFieldErrors = signal<FieldErrorMap>({});
   ledgerForm = signal<RecordLedgerInput>({
     type: 'debt',
     amount: 0,
     note: '',
   });
+
+  productFieldErrors = signal<FieldErrorMap>({});
+  orderModalFieldErrors = signal<FieldErrorMap>({});
+  offerFieldErrors = signal<FieldErrorMap>({});
 
   totalMerchantsDebt = computed(() =>
     this.merchants().reduce((sum, m) => sum + (m.outstandingDebt || 0), 0)
@@ -411,6 +460,7 @@ export class AdminDashboardComponent implements OnInit {
   });
 
   private toastTimer?: ReturnType<typeof setTimeout>;
+  private errorTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     public authService: AuthService,
@@ -491,6 +541,7 @@ export class AdminDashboardComponent implements OnInit {
   openRecordOrderModal(): void {
     const firstProd = this.products()[0]?.id || '';
     const firstMerch = this.merchants()[0]?.id || '';
+    this.orderModalFieldErrors.set({});
     this.orderForm.set({
       buyerType: 'merchant',
       merchantId: firstMerch,
@@ -505,6 +556,9 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   onRecordOrderBuyerTypeChange(nextType: 'user' | 'merchant'): void {
+    clearFieldError(this.orderModalFieldErrors, 'order-merchantId');
+    clearFieldError(this.orderModalFieldErrors, 'order-buyerName');
+    clearFieldError(this.orderModalFieldErrors, 'order-buyerPhone');
     this.orderForm.update((f) => ({
       ...f,
       buyerType: nextType,
@@ -514,10 +568,31 @@ export class AdminDashboardComponent implements OnInit {
 
   submitAdminOrder(): void {
     const f = this.orderForm();
-    if (!f.productId || f.qty <= 0) {
-      this.showError('Select a product and quantity >= 1.');
+    const errors: FieldErrorMap = {};
+    let firstKey: string | null = null;
+    const addErr = (key: string, msg: string) => {
+      errors[key] = msg;
+      if (!firstKey) firstKey = key;
+    };
+
+    if (f.buyerType === 'merchant') {
+      if (!f.merchantId) addErr('order-merchantId', 'Please select a merchant.');
+    } else {
+      if (!f.buyerName.trim()) addErr('order-buyerName', 'Enter the customer name.');
+      if (f.buyerPhone.trim() && !isValidIndianPhone(f.buyerPhone)) {
+        addErr('order-buyerPhone', 'Enter a valid 10-digit Indian mobile number.');
+      }
+    }
+    if (!f.productId) addErr('order-productId', 'Select a product.');
+    if (Number(f.qty) <= 0) addErr('order-qty', 'Quantity must be at least 1.');
+
+    if (firstKey) {
+      this.orderModalFieldErrors.set(errors);
+      focusAndScrollToField(firstKey);
       return;
     }
+    this.orderModalFieldErrors.set({});
+
     this.dataService
       .createAdminOrder({
         buyerType: f.buyerType,
@@ -551,6 +626,10 @@ export class AdminDashboardComponent implements OnInit {
 
   openAddProductModal(): void {
     this.editingProductId.set(null);
+    this.productFieldErrors.set({});
+    this.productVariants.set([
+      { packUnit: '', mrp: 0, discountType: 'percent', discountValue: 0, stockQty: 0, isDefault: true },
+    ]);
     this.productForm.set({
       nameEn: '',
       nameTa: '',
@@ -574,6 +653,35 @@ export class AdminDashboardComponent implements OnInit {
 
   openEditProductModal(p: Product): void {
     this.editingProductId.set(p.id);
+    this.productFieldErrors.set({});
+    if (p.variants && p.variants.length > 0) {
+      this.productVariants.set(
+        p.variants.map((v) => ({
+          id: v.id,
+          packUnit: v.packUnit,
+          unitSize: v.unitSize || v.packUnit,
+          sku: v.sku,
+          mrp: v.mrp,
+          discountType: v.discountType || 'none',
+          discountValue: v.discountValue || 0,
+          stockQty: v.stockQty,
+          isDefault: v.isDefault,
+        }))
+      );
+    } else {
+      this.productVariants.set([
+        {
+          packUnit: p.packUnit,
+          unitSize: p.unitSize || p.packUnit,
+          sku: p.sku,
+          mrp: p.mrp,
+          discountType: p.discountType || 'none',
+          discountValue: p.discountValue || 0,
+          stockQty: p.stockQty,
+          isDefault: true,
+        },
+      ]);
+    }
     this.productForm.set({
       nameEn: p.nameEn,
       nameTa: p.nameTa || '',
@@ -596,6 +704,88 @@ export class AdminDashboardComponent implements OnInit {
     this.showProductModal.set(true);
   }
 
+  addPackVariant(presetSize = ''): void {
+    const vars = this.productVariants();
+    if (presetSize) {
+      const emptyIdx = vars.findIndex((v) => !v.packUnit.trim());
+      if (emptyIdx > -1) {
+        this.productVariants.update((list) =>
+          list.map((v, idx) => (idx === emptyIdx ? { ...v, packUnit: presetSize, unitSize: presetSize } : v))
+        );
+        return;
+      }
+      const alreadyExists = vars.some((v) => v.packUnit.trim().toLowerCase() === presetSize.toLowerCase());
+      if (alreadyExists) {
+        this.showError(`Package size "${presetSize}" is already added.`);
+        return;
+      }
+    }
+    this.productVariants.update((list) => [
+      ...list,
+      {
+        packUnit: presetSize,
+        unitSize: presetSize,
+        mrp: 0,
+        discountType: 'percent',
+        discountValue: 0,
+        stockQty: 0,
+        isDefault: list.length === 0,
+      },
+    ]);
+  }
+
+  removePackVariant(index: number): void {
+    const list = this.productVariants();
+    if (list.length <= 1) return;
+    const next = list.filter((_, idx) => idx !== index);
+    if (!next.some((v) => v.isDefault)) {
+      next[0] = { ...next[0], isDefault: true };
+    }
+    this.productFieldErrors.set({});
+    this.productVariants.set(next);
+  }
+
+  setDefaultPackVariant(index: number): void {
+    this.productVariants.update((list) =>
+      list.map((v, idx) => ({ ...v, isDefault: idx === index }))
+    );
+  }
+
+  setVariantDiscountType(index: number, discountType: DiscountType): void {
+    this.productVariants.update((list) =>
+      list.map((v, idx) =>
+        idx === index
+          ? { ...v, discountType, discountValue: discountType === 'none' ? 0 : v.discountValue }
+          : v
+      )
+    );
+  }
+
+  confirmDeleteProduct(p: Product): void {
+    this.deletingProduct.set(false);
+    this.productToDelete.set(p);
+  }
+
+  deleteConfirmedProduct(): void {
+    const target = this.productToDelete();
+    if (!target || this.deletingProduct()) return;
+    this.deletingProduct.set(true);
+    this.dataService.deleteAdminProduct(target.id).subscribe({
+      next: () => {
+        this.deletingProduct.set(false);
+        this.productToDelete.set(null);
+        this.showToast(`Deleted ${target.nameEn}`);
+        this.loadProducts();
+        this.loadOverview();
+        this.loadOffers();
+      },
+      error: (err) => {
+        this.deletingProduct.set(false);
+        this.showError(err?.error?.error || 'Failed to delete product');
+      },
+    });
+  }
+
   onProductImageFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -605,6 +795,7 @@ export class AdminDashboardComponent implements OnInit {
       next: (res) => {
         this.isUploadingImage.set(false);
         this.productForm.update((f) => ({ ...f, imageUrl: res.imageUrl }));
+        clearFieldError(this.productFieldErrors, 'prod-imageUrl');
         this.showToast('Image uploaded');
       },
       error: (err) => {
@@ -616,15 +807,98 @@ export class AdminDashboardComponent implements OnInit {
 
   saveProduct(): void {
     const f = this.productForm();
-    if (!f.nameEn.trim() || !f.packUnit.trim() || Number(f.mrp) <= 0 || !f.imageUrl.trim()) {
-      this.showError('Product name, pack unit, MRP (> 0), and image are required.');
+    const rawVariants = this.productVariants();
+    const errors: FieldErrorMap = {};
+    let firstKey: string | null = null;
+    const addErr = (key: string, msg: string) => {
+      errors[key] = msg;
+      if (!firstKey) firstKey = key;
+    };
+
+    if (!f.nameEn.trim()) {
+      addErr('prod-nameEn', 'Product name is required.');
+    }
+    if (!f.category.trim()) {
+      addErr('prod-category', 'Select a product category.');
+    }
+
+    if (rawVariants.length === 0) {
+      this.showError('Add at least one package size option.');
       return;
     }
 
+    const seenSizes = new Set<string>();
+    const cleanedVariants: AdminProductVariantInput[] = [];
+    for (let i = 0; i < rawVariants.length; i++) {
+      const v = rawVariants[i];
+      const packUnit = (v.packUnit || '').trim();
+      const mrp = Number(v.mrp) || 0;
+      const discountValue = Math.max(0, Number(v.discountValue) || 0);
+      const stockQty = Math.max(0, Math.floor(Number(v.stockQty) || 0));
+
+      if (!packUnit) {
+        addErr(`prod-variant-${i}-packUnit`, `Package size #${i + 1} is required (e.g. 100g, 1 Ton).`);
+      } else {
+        const key = packUnit.toLowerCase();
+        if (seenSizes.has(key)) {
+          addErr(`prod-variant-${i}-packUnit`, `Duplicate size "${packUnit}". Each option must be unique.`);
+        }
+        seenSizes.add(key);
+      }
+
+      if (mrp <= 0) {
+        addErr(`prod-variant-${i}-mrp`, 'Enter an MRP greater than ₹0.');
+      }
+
+      if (!firstKey && packUnit) {
+        cleanedVariants.push({
+          ...(v.id ? { id: v.id } : {}),
+          ...(v.sku ? { sku: v.sku } : {}),
+          packUnit,
+          unitSize: packUnit,
+          mrp,
+          discountType: v.discountType || 'none',
+          discountValue: (v.discountType || 'none') === 'none' ? 0 : discountValue,
+          stockQty,
+          isDefault: !!v.isDefault,
+        });
+      }
+    }
+
+    if (!f.imageUrl.trim()) {
+      addErr('prod-imageUrl', 'Upload a product image or paste an image URL.');
+    }
+
+    if (firstKey) {
+      this.productFieldErrors.set(errors);
+      focusAndScrollToField(firstKey);
+      return;
+    }
+    this.productFieldErrors.set({});
+
+    if (!cleanedVariants.some((v) => v.isDefault)) {
+      cleanedVariants[0].isDefault = true;
+    }
+    const def = cleanedVariants.find((v) => v.isDefault) || cleanedVariants[0];
+    const totalStock = cleanedVariants.reduce((sum, v) => sum + v.stockQty, 0);
+
+    const payload: AdminProductInput = {
+      ...f,
+      nameEn: f.nameEn.trim(),
+      brand: (f.brand || '').trim(),
+      packUnit: def.packUnit,
+      unitSize: def.packUnit,
+      mrp: def.mrp,
+      discountType: def.discountType,
+      discountValue: def.discountValue,
+      stockQty: totalStock,
+      variants: cleanedVariants,
+    };
+
     const editId = this.editingProductId();
     const obs = editId
-      ? this.dataService.updateAdminProduct(editId, f)
-      : this.dataService.createAdminProduct(f);
+      ? this.dataService.updateAdminProduct(editId, payload)
+      : this.dataService.createAdminProduct(payload);
 
     obs.subscribe({
       next: (saved) => {
@@ -651,11 +925,22 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   openAddMerchantModal(): void {
+    this.merchantModalStep.set(1);
+    this.merchantModalError.set(null);
+    this.merchantFieldErrors.set({});
+    this.savingMerchant.set(false);
+    this.merchantConfirmPassword.set('');
     this.merchantForm.set({
       businessName: '',
       ownerName: '',
       phone: '',
+      email: '',
+      password: '',
+      address: '',
       city: '',
+      state: '',
+      country: 'India',
+      pincode: '',
       creditLimit: 0,
       openingDebt: 0,
       notes: '',
@@ -663,20 +948,205 @@ export class AdminDashboardComponent implements OnInit {
     this.showAddMerchantModal.set(true);
   }
 
-  saveMerchant(): void {
+  closeAddMerchantModal(): void {
+    if (this.savingMerchant()) return;
+    this.showAddMerchantModal.set(false);
+    this.merchantModalError.set(null);
+    this.merchantFieldErrors.set({});
+  }
+
+  clearModalFieldError(
+    group: 'merchant' | 'product' | 'order' | 'offer' | 'ledger',
+    key: string
+  ): void {
+    const map = {
+      merchant: this.merchantFieldErrors,
+      product: this.productFieldErrors,
+      order: this.orderModalFieldErrors,
+      offer: this.offerFieldErrors,
+      ledger: this.ledgerFieldErrors,
+    }[group];
+    clearFieldError(map, key);
+    if (group === 'merchant' && this.merchantModalError()) {
+      this.merchantModalError.set(null);
+    }
+  }
+
+  private validateMerchantStep1Fields(): { errors: FieldErrorMap; firstKey: string | null } {
     const f = this.merchantForm();
-    if (!f.businessName.trim() || !f.ownerName.trim() || !f.phone.trim()) {
-      this.showError('Business name, owner name, and 10-digit phone are required.');
+    const errors: FieldErrorMap = {};
+    let firstKey: string | null = null;
+    const addErr = (key: string, msg: string) => {
+      errors[key] = msg;
+      if (!firstKey) firstKey = key;
+    };
+
+    if (f.businessName.trim().length < 2) {
+      addErr('merch-businessName', 'Business / store name is required (at least 2 characters).');
+    }
+    if (f.ownerName.trim().length < 2) {
+      addErr('merch-ownerName', 'Owner name is required (at least 2 characters).');
+    }
+    if (!isValidIndianPhone(f.phone)) {
+      addErr('merch-phone', 'Enter a valid 10-digit Indian mobile number.');
+    }
+    if (Number(f.creditLimit) < 0) {
+      addErr('merch-creditLimit', 'Credit limit cannot be negative.');
+    }
+    if (Number(f.openingDebt) < 0) {
+      addErr('merch-openingDebt', 'Opening debt cannot be negative.');
+    }
+    return { errors, firstKey };
+  }
+
+  private validateMerchantStep2Fields(): { errors: FieldErrorMap; firstKey: string | null } {
+    const f = this.merchantForm();
+    const errors: FieldErrorMap = {};
+    let firstKey: string | null = null;
+    const addErr = (key: string, msg: string) => {
+      errors[key] = msg;
+      if (!firstKey) firstKey = key;
+    };
+
+    if (!isValidEmail(f.email || '')) {
+      addErr('merch-email', 'Enter a valid Gmail / email address for merchant login & OTP.');
+    }
+    const pw = f.password || '';
+    if (pw.trim().length === 0) {
+      addErr('merch-password', 'Create an initial password (minimum 8 characters).');
+    } else if (pw.length < 8) {
+      addErr('merch-password', 'Password must be at least 8 characters.');
+    } else if (pw.length > 72) {
+      addErr('merch-password', 'Password must be 72 characters or fewer.');
+    }
+    if (this.merchantConfirmPassword() !== pw) {
+      addErr('merch-confirmPassword', 'Passwords do not match.');
+    }
+    if ((f.address || '').trim().length < 5) {
+      addErr('merch-address', 'Enter the store delivery street / door no. and landmark.');
+    }
+    const country = (f.country || 'India').trim();
+    const pin = (f.pincode || '').trim();
+    const isIndia = country.toLowerCase() === 'india';
+    if (isIndia ? !/^\d{6}$/.test(pin) : !/^[A-Za-z0-9 -]{4,10}$/.test(pin)) {
+      addErr('merch-pincode', isIndia ? 'Enter a valid 6-digit pincode.' : 'Enter a valid postal code.');
+    }
+    if ((f.city || '').trim().length < 2) {
+      addErr('merch-city', 'Enter the merchant city or town.');
+    }
+    if ((f.state || '').trim().length < 2) {
+      addErr('merch-state', 'Enter the merchant state.');
+    }
+    if (country.length < 2) {
+      addErr('merch-country', 'Enter the merchant country.');
+    }
+    return { errors, firstKey };
+  }
+
+  goToMerchantStep(step: 1 | 2): void {
+    if (this.savingMerchant()) return;
+    if (step === 1) {
+      this.merchantModalError.set(null);
+      this.merchantModalStep.set(1);
       return;
     }
-    this.dataService.createMerchant(f).subscribe({
+    const step1 = this.validateMerchantStep1Fields();
+    if (step1.firstKey) {
+      this.merchantFieldErrors.update((prev) => ({ ...prev, ...step1.errors }));
+      focusAndScrollToField(step1.firstKey);
+      return;
+    }
+    this.merchantForm.update((prev) => ({
+      ...prev,
+      phone: cleanIndianPhone(prev.phone),
+    }));
+    this.merchantModalError.set(null);
+    this.merchantFieldErrors.set({});
+    this.merchantModalStep.set(2);
+  }
+
+  saveMerchant(): void {
+    if (this.savingMerchant()) return;
+
+    const step1 = this.validateMerchantStep1Fields();
+    if (step1.firstKey) {
+      this.merchantModalStep.set(1);
+      this.merchantFieldErrors.update((prev) => ({ ...prev, ...step1.errors }));
+      focusAndScrollToField(step1.firstKey);
+      return;
+    }
+    const step2 = this.validateMerchantStep2Fields();
+    if (step2.firstKey) {
+      this.merchantModalStep.set(2);
+      this.merchantFieldErrors.update((prev) => ({ ...prev, ...step2.errors }));
+      focusAndScrollToField(step2.firstKey);
+      return;
+    }
+
+    const f = this.merchantForm();
+    const payload: CreateMerchantInput = {
+      businessName: f.businessName.trim(),
+      ownerName: f.ownerName.trim(),
+      phone: cleanIndianPhone(f.phone),
+      email: (f.email || '').trim().toLowerCase(),
+      password: f.password || '',
+      address: (f.address || '').trim(),
+      city: f.city.trim(),
+      state: (f.state || '').trim(),
+      country: (f.country || 'India').trim() || 'India',
+      pincode: (f.pincode || '').trim(),
+      creditLimit: Number(f.creditLimit) || 0,
+      openingDebt: Number(f.openingDebt) || 0,
+      notes: (f.notes || '').trim(),
+    };
+
+    this.merchantModalError.set(null);
+    this.merchantFieldErrors.set({});
+    this.savingMerchant.set(true);
+    this.dataService.createMerchant(payload).subscribe({
       next: (m) => {
+        this.savingMerchant.set(false);
         this.showAddMerchantModal.set(false);
-        this.showToast(`Added merchant ${m.businessName}`);
+        this.showToast(`Added merchant ${m.businessName} with login account`);
         this.loadMerchants();
         this.loadOverview();
       },
-      error: (err) => this.showError(err?.error?.error || 'Failed to add merchant'),
+      error: (err) => {
+        this.savingMerchant.set(false);
+        const msg = err?.error?.error || 'Failed to add merchant';
+        const lower = msg.toLowerCase();
+        if (lower.includes('mobile') || lower.includes('phone')) {
+          this.merchantModalStep.set(1);
+          this.merchantFieldErrors.update((prev) => ({ ...prev, 'merch-phone': msg }));
+          focusAndScrollToField('merch-phone');
+          return;
+        }
+        if (lower.includes('email')) {
+          this.merchantModalStep.set(2);
+          this.merchantFieldErrors.update((prev) => ({ ...prev, 'merch-email': msg }));
+          focusAndScrollToField('merch-email');
+          return;
+        }
+        if (lower.includes('password')) {
+          this.merchantModalStep.set(2);
+          this.merchantFieldErrors.update((prev) => ({ ...prev, 'merch-password': msg }));
+          focusAndScrollToField('merch-password');
+          return;
+        }
+        if (lower.includes('pincode') || lower.includes('postal')) {
+          this.merchantModalStep.set(2);
+          this.merchantFieldErrors.update((prev) => ({ ...prev, 'merch-pincode': msg }));
+          focusAndScrollToField('merch-pincode');
+          return;
+        }
+        if (lower.includes('city')) {
+          this.merchantModalStep.set(2);
+          this.merchantFieldErrors.update((prev) => ({ ...prev, 'merch-city': msg }));
+          focusAndScrollToField('merch-city');
+          return;
+        }
+        this.merchantModalError.set(msg);
+      },
     });
   }
 
@@ -692,6 +1162,7 @@ export class AdminDashboardComponent implements OnInit {
 
   openLedgerModal(m: MerchantAccount): void {
     this.selectedMerchantForLedger.set(m);
+    this.ledgerFieldErrors.set({});
     this.ledgerForm.set({ type: 'payment', amount: 0, note: '' });
     this.dataService.getMerchantLedger(m.id).subscribe({
       next: (entries) => this.merchantLedger.set(entries),
@@ -702,9 +1173,11 @@ export class AdminDashboardComponent implements OnInit {
     const m = this.selectedMerchantForLedger();
     const f = this.ledgerForm();
     if (!m || Number(f.amount) <= 0) {
-      this.showError('Enter a valid amount greater than ₹0.');
+      this.ledgerFieldErrors.set({ 'ledger-amount': 'Enter an amount greater than ₹0.' });
+      focusAndScrollToField('ledger-amount');
       return;
     }
+    this.ledgerFieldErrors.set({});
     this.dataService.recordMerchantLedger(m.id, f).subscribe({
       next: (res) => {
         this.selectedMerchantForLedger.set(res.merchant);
@@ -722,16 +1195,32 @@ export class AdminDashboardComponent implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    if (this.errorTimer) clearTimeout(this.errorTimer);
+  }
+
   // Helpers
   showToast(msg: string): void {
     this.toastMessage.set(msg);
     if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toastMessage.set(null), 3000);
+    this.toastTimer = setTimeout(() => this.toastMessage.set(null), 3500);
+  }
+
+  dismissToast(): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastMessage.set(null);
   }
 
   showError(msg: string): void {
     this.errorBanner.set(msg);
-    setTimeout(() => this.errorBanner.set(null), 4000);
+    if (this.errorTimer) clearTimeout(this.errorTimer);
+    this.errorTimer = setTimeout(() => this.errorBanner.set(null), 5000);
+  }
+
+  dismissError(): void {
+    if (this.errorTimer) clearTimeout(this.errorTimer);
+    this.errorBanner.set(null);
   }
 
   setDiscountType(dt: DiscountType): void {
@@ -758,6 +1247,7 @@ export class AdminDashboardComponent implements OnInit {
 
   openCreateOfferModal(presetProductId?: string, presetScope?: OfferScope, presetTargetId?: string): void {
     this.editingOfferId.set(null);
+    this.offerFieldErrors.set({});
     const defaultPid = presetProductId || this.products()[0]?.id || '';
     const scope = presetScope || 'global_merchant';
     if (this.adminUsers().length === 0) {
@@ -779,6 +1269,7 @@ export class AdminDashboardComponent implements OnInit {
 
   openEditOfferModal(offer: SpecialOffer): void {
     this.editingOfferId.set(offer.id);
+    this.offerFieldErrors.set({});
     if (this.adminUsers().length === 0) {
       this.loadAdminUsers();
     }
@@ -803,6 +1294,7 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   onOfferScopeChange(scope: OfferScope): void {
+    clearFieldError(this.offerFieldErrors, 'offer-targetId');
     let nextTarget = '';
     if (scope === 'specific_merchant') {
       nextTarget = this.merchants()[0]?.id || '';
@@ -825,14 +1317,38 @@ export class AdminDashboardComponent implements OnInit {
 
   saveOffer(): void {
     const f = this.offerForm();
-    if (!f.productId || Number(f.value) <= 0) {
-      this.showError('Select a product and enter a positive price or discount value.');
-      return;
-    }
+    const errors: FieldErrorMap = {};
+    let firstKey: string | null = null;
+    const addErr = (key: string, msg: string) => {
+      errors[key] = msg;
+      if (!firstKey) firstKey = key;
+    };
+
     if ((f.scope === 'specific_merchant' || f.scope === 'specific_user') && !f.targetId) {
-      this.showError('Select a target merchant or user for this specific offer.');
+      addErr(
+        'offer-targetId',
+        f.scope === 'specific_merchant' ? 'Select a target merchant.' : 'Select a target customer user.'
+      );
+    }
+    if (!f.productId) {
+      addErr('offer-productId', 'Select a product for this offer.');
+    }
+    const val = Number(f.value);
+    if (!f.value || val <= 0) {
+      addErr('offer-value', 'Enter a positive price or discount value.');
+    } else if (f.pricingMode === 'percent' && val > 95) {
+      addErr('offer-value', 'Discount percentage must be 95% or less.');
+    }
+    if (Number(f.minQty) < 1) {
+      addErr('offer-minQty', 'Minimum qty must be at least 1.');
+    }
+
+    if (firstKey) {
+      this.offerFieldErrors.set(errors);
+      focusAndScrollToField(firstKey);
       return;
     }
+    this.offerFieldErrors.set({});
 
     const editId = this.editingOfferId();
     const req$ = editId

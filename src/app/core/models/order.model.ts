@@ -10,6 +10,7 @@ export type OrderStatus =
 
 export interface OrderItem {
   productId: string;
+  variantId?: string;
   sku: string;
   nameEn: string;
   imageUrl: string;

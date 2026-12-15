@@ -1,4 +1,4 @@
-<div class="ks-card product-card" [class.out-of-stock]="!product.inStock">
+<div class="ks-card product-card" [class.out-of-stock]="!activeInStock">
   <div class="card-media">
     <a [routerLink]="['/shop/product', product.id]" class="image-link">
       <img
@@ -40,14 +40,14 @@
 
     <div class="badge-overlay">
       <p-tag
-        *ngIf="product.inStock"
+        *ngIf="activeInStock"
         severity="success"
         [rounded]="true"
         icon="pi pi-check-circle"
         value="In Stock">
       </p-tag>
       <p-tag
-        *ngIf="!product.inStock"
+        *ngIf="!activeInStock"
         severity="danger"
         [rounded]="true"
         icon="pi pi-times-circle"
@@ -59,7 +59,7 @@
   <div class="card-body">
     <div class="sku-row">
       <span class="sku-tag">{{ product.brand || product.category }}</span>
-      <p-tag severity="secondary" [rounded]="true" [value]="product.packUnit" styleClass="case-ptag"></p-tag>
+      <p-tag severity="secondary" [rounded]="true" [value]="activePackUnit" styleClass="case-ptag"></p-tag>
     </div>
 
     <a [routerLink]="['/shop/product', product.id]" class="product-title-link">
@@ -67,19 +67,31 @@
       <p *ngIf="product.nameTa" class="product-name-ta lang-ta">{{ product.nameTa }}</p>
     </a>
 
+    <div class="pack-selector-strip" *ngIf="product.variants && product.variants.length > 1">
+      <button
+        type="button"
+        class="pack-pill"
+        *ngFor="let v of product.variants"
+        [class.active]="selectedVariant?.id === v.id"
+        [class.oos]="!v.inStock"
+        (click)="selectVariant($event, v)">
+        {{ v.packUnit }}
+      </button>
+    </div>
+
     <div class="price-action-row">
       <app-ks-price-display
-        [offerPrice]="product.sellingPrice"
-        [mrp]="product.mrp"
-        [discountPercent]="product.discountPercent"
-        [unit]="product.packUnit"
+        [offerPrice]="activePrice"
+        [mrp]="activeMrp"
+        [discountPercent]="activeDiscountPercent"
+        [unit]="activePackUnit"
         size="sm">
       </app-ks-price-display>
 
       <div class="action-wrap">
-        <div *ngIf="cartQty > 0; else addBtn">
+        <div *ngIf="resolvedCartQty > 0; else addBtn">
           <app-ks-quantity-stepper
-            [value]="cartQty"
+            [value]="resolvedCartQty"
             [min]="0"
             [step]="1"
             [compact]="true"
@@ -93,7 +105,7 @@
             <button
               type="button"
               class="add-btn"
-              [disabled]="!product.inStock"
+              [disabled]="!activeInStock"
               (click)="onAddClick($event)">
               <i class="pi pi-shopping-bag"></i> Add
             </button>
@@ -105,7 +117,7 @@
     <button
       type="button"
       class="buy-now-btn"
-      [disabled]="!product.inStock"
+      [disabled]="!activeInStock"
       (click)="onBuyNowClick($event)">
       Buy Now <i class="pi pi-arrow-right"></i>
     </button>

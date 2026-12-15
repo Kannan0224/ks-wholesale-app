@@ -12,6 +12,8 @@ import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DataService } from '../../../core/services/data.service';
+import { isValidIndianPhone } from '../../../core/utils/auth-form.util';
+import { clearFieldError, FieldErrorMap, focusAndScrollToField } from '../../../core/utils/form-error.util';
 import { MerchantLedgerEntry } from '../../../core/models/admin.model';
 import { MerchantSummary, User, UserAddress, UserAddressInput } from '../../../core/models/user.model';
 import { IndianCurrencyPipe } from '../../../shared/pipes/indian-currency.pipe';
@@ -46,6 +48,8 @@ export class AccountComponent implements OnInit {
   editingAddressId = signal<string | null>(null);
   savingAddress = signal<boolean>(false);
   addressError = signal<string | null>(null);
+  addressFieldErrors = signal<FieldErrorMap>({});
+  passwordFieldErrors = signal<FieldErrorMap>({});
 
   addressForm: UserAddressInput = {
     label: 'Home',
@@ -126,6 +130,7 @@ export class AccountComponent implements OnInit {
     const u = this.user();
     this.editingAddressId.set(null);
     this.addressError.set(null);
+    this.addressFieldErrors.set({});
     this.addressForm = {
       label: u?.accountType === 'merchant' ? 'Shop' : 'Home',
       recipientName: u?.name || '',
@@ -143,6 +148,7 @@ export class AccountComponent implements OnInit {
   openEditAddress(addr: UserAddress): void {
     this.editingAddressId.set(addr.id);
     this.addressError.set(null);
+    this.addressFieldErrors.set({});
     this.addressForm = {
       label: addr.label,
       recipientName: addr.recipientName,
@@ -157,26 +163,61 @@ export class AccountComponent implements OnInit {
     this.addressDialogOpen.set(true);
   }
 
+  clearAddressFieldError(key: string): void {
+    clearFieldError(this.addressFieldErrors, key);
+    if (this.addressError()) this.addressError.set(null);
+  }
+
+  clearPasswordFieldError(key: string): void {
+    clearFieldError(this.passwordFieldErrors, key);
+    if (this.passwordError()) this.passwordError.set(null);
+  }
+
   saveAddress(): void {
+    const errors: FieldErrorMap = {};
+    let firstKey: string | null = null;
+    const addErr = (key: string, msg: string) => {
+      errors[key] = msg;
+      if (!firstKey) firstKey = key;
+    };
+
+    const rawPhone = (this.addressForm.phone || '').trim();
+    if (rawPhone && !isValidIndianPhone(rawPhone)) {
+      addErr('acc-addr-phone', 'Enter a valid 10-digit Indian mobile number.');
+    }
     const line = (this.addressForm.addressLine || '').trim();
+    if (line.length < 5) {
+      addErr('acc-addr-line', 'Enter street / door no. and landmark.');
+    }
     const city = (this.addressForm.city || '').trim();
+    if (city.length < 2) {
+      addErr('acc-addr-city', 'Enter city or town.');
+    }
+    const country = (this.addressForm.country || 'India').trim();
+    const isIndia = country.toLowerCase() === 'india';
     const pin = (this.addressForm.pincode || '').trim();
-    if (!line || !city || pin.length < 4) {
-      this.addressError.set('Please enter street address, city, and valid pincode (min 4 characters).');
+    if (isIndia ? !/^\d{6}$/.test(pin) : !/^[A-Za-z0-9 -]{4,10}$/.test(pin)) {
+      addErr('acc-addr-pincode', isIndia ? 'Enter a valid 6-digit pincode.' : 'Enter a valid postal code.');
+    }
+
+    if (firstKey) {
+      this.addressFieldErrors.set(errors);
+      focusAndScrollToField(firstKey);
       return;
     }
 
+    this.addressFieldErrors.set({});
     this.addressError.set(null);
     this.savingAddress.set(true);
 
     const payload: UserAddressInput = {
       label: (this.addressForm.label || 'Home').trim(),
       recipientName: (this.addressForm.recipientName || '').trim(),
-      phone: (this.addressForm.phone || '').trim(),
+      phone: rawPhone,
       addressLine: line,
       city,
       state: (this.addressForm.state || '').trim(),
-      country: (this.addressForm.country || 'India').trim(),
+      country: country || 'India',
       pincode: pin,
       isDefault: !!this.addressForm.isDefault,
     };
@@ -195,7 +236,24 @@ export class AccountComponent implements OnInit {
       },
       error: (err) => {
         this.savingAddress.set(false);
-        this.addressError.set(err?.error?.error || 'Failed to save address.');
+        const msg = err?.error?.error || 'Failed to save address.';
+        const lower = msg.toLowerCase();
+        if (lower.includes('pincode') || lower.includes('postal')) {
+          this.addressFieldErrors.set({ 'acc-addr-pincode': msg });
+          focusAndScrollToField('acc-addr-pincode');
+          return;
+        }
+        if (lower.includes('phone') || lower.includes('mobile')) {
+          this.addressFieldErrors.set({ 'acc-addr-phone': msg });
+          focusAndScrollToField('acc-addr-phone');
+          return;
+        }
+        if (lower.includes('city')) {
+          this.addressFieldErrors.set({ 'acc-addr-city': msg });
+          focusAndScrollToField('acc-addr-city');
+          return;
+        }
+        this.addressError.set(msg);
       },
     });
   }
@@ -259,19 +317,32 @@ export class AccountComponent implements OnInit {
     this.passwordError.set(null);
     this.passwordSuccess.set(null);
 
+    const errors: FieldErrorMap = {};
+    let firstKey: string | null = null;
+    const addErr = (key: string, msg: string) => {
+      errors[key] = msg;
+      if (!firstKey) firstKey = key;
+    };
+
     if (u.hasPassword && !this.currentPasswordInput) {
-      this.passwordError.set('Please enter your current password.');
-      return;
+      addErr('acc-pw-current', 'Please enter your current password.');
     }
     if (this.newPasswordInput.length < 8) {
-      this.passwordError.set('New password must be at least 8 characters.');
-      return;
+      addErr('acc-pw-new', 'Password must be at least 8 characters.');
+    } else if (this.newPasswordInput.length > 72) {
+      addErr('acc-pw-new', 'Password must be 72 characters or fewer.');
     }
     if (this.newPasswordInput !== this.confirmPasswordInput) {
-      this.passwordError.set('New password and confirmation do not match.');
+      addErr('acc-pw-confirm', 'Passwords do not match.');
+    }
+
+    if (firstKey) {
+      this.passwordFieldErrors.set(errors);
+      focusAndScrollToField(firstKey);
       return;
     }
 
+    this.passwordFieldErrors.set({});
     this.passwordSaving.set(true);
     this.dataService.changePassword(this.currentPasswordInput, this.newPasswordInput).subscribe({
       next: () => {
@@ -286,7 +357,19 @@ export class AccountComponent implements OnInit {
       },
       error: (err) => {
         this.passwordSaving.set(false);
-        this.passwordError.set(err?.error?.error || 'Failed to update password.');
+        const msg = err?.error?.error || 'Failed to update password.';
+        const lower = msg.toLowerCase();
+        if (lower.includes('current') || lower.includes('incorrect')) {
+          this.passwordFieldErrors.set({ 'acc-pw-current': msg });
+          focusAndScrollToField('acc-pw-current');
+          return;
+        }
+        if (lower.includes('password')) {
+          this.passwordFieldErrors.set({ 'acc-pw-new': msg });
+          focusAndScrollToField('acc-pw-new');
+          return;
+        }
+        this.passwordError.set(msg);
       },
     });
   }

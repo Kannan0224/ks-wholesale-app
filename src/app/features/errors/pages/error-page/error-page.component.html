@@ -1,0 +1,68 @@
+<main class="error-stage">
+  <section class="error-card" [attr.aria-labelledby]="'error-heading-' + code()">
+    <div class="card-body">
+      <div class="brand-row">
+        <app-jivena-mark [size]="34"></app-jivena-mark>
+        <span class="brand-name">Jivena</span>
+      </div>
+
+      <app-error-illustration [variant]="viewConfig().variant"></app-error-illustration>
+
+      <span class="status-pill" [ngClass]="viewConfig().pillTone">
+        {{ viewConfig().pillText }}
+      </span>
+
+      <h1 [id]="'error-heading-' + code()" class="error-title">
+        {{ viewConfig().heading }}
+      </h1>
+
+      <p class="error-desc">
+        {{ viewConfig().description }}
+      </p>
+
+      <div class="countdown-pill" *ngIf="code() === '429'" aria-live="polite">
+        <i class="pi pi-clock" aria-hidden="true"></i>
+        <span *ngIf="remainingSeconds() > 0">
+          Retry available in <strong>{{ formattedCountdown() }}</strong>
+        </span>
+        <span *ngIf="remainingSeconds() === 0" class="ready-text">
+          Cooldown complete &bull; Ready to retry
+        </span>
+      </div>
+
+      <div class="actions-stack">
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="code() === '429' && remainingSeconds() > 0"
+          (click)="onPrimaryAction()">
+          <i
+            *ngIf="code() === 'offline' || code() === '429' || viewConfig().variant === '5xx'"
+            class="pi pi-refresh"
+            aria-hidden="true"></i>
+          <span>
+            {{ code() === '429' && remainingSeconds() > 0
+              ? 'Retry in ' + remainingSeconds() + 's'
+              : viewConfig().primaryLabel }}
+          </span>
+          <i
+            *ngIf="code() === '403' || code() === '404'"
+            class="pi pi-arrow-right"
+            aria-hidden="true"></i>
+        </button>
+
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="onSecondaryAction()">
+          <i *ngIf="code() === '404'" class="pi pi-arrow-left" aria-hidden="true"></i>
+          <span>{{ viewConfig().secondaryLabel }}</span>
+        </button>
+      </div>
+    </div>
+
+    <footer class="card-footer">
+      <span>{{ viewConfig().footerText }}</span>
+    </footer>
+  </section>
+</main>

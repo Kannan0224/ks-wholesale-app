@@ -33,17 +33,25 @@ export interface SignupValidationResult {
   errors: SignupFieldErrors;
 }
 
-const SIGNUP_FIELD_ORDER: SignupFieldKey[] = [
+export const SIGNUP_ACCOUNT_ORDER: SignupFieldKey[] = [
   'name',
   'email',
   'phone',
   'password',
   'confirmPassword',
+];
+
+export const SIGNUP_ADDRESS_ORDER: SignupFieldKey[] = [
   'address',
   'pincode',
   'city',
   'state',
   'country',
+];
+
+const SIGNUP_FIELD_ORDER: SignupFieldKey[] = [
+  ...SIGNUP_ACCOUNT_ORDER,
+  ...SIGNUP_ADDRESS_ORDER,
 ];
 
 export function isValidEmail(email: string): boolean {
@@ -116,14 +124,17 @@ export function validateSignupField(key: SignupFieldKey, fields: SignupFormField
 }
 
 /**
- * Validates all Create Account fields and returns per-field errors plus the first failing field.
+ * Validates a subset of signup fields and returns per-field errors plus the first failing field.
  */
-export function validateAllSignupFields(fields: SignupFormFields): SignupValidationResult {
+function validateSignupFieldsSubset(
+  fields: SignupFormFields,
+  keys: readonly SignupFieldKey[]
+): SignupValidationResult {
   const errors: SignupFieldErrors = {};
   let firstError: string | null = null;
   let firstInvalidKey: SignupFieldKey | null = null;
 
-  for (const key of SIGNUP_FIELD_ORDER) {
+  for (const key of keys) {
     const err = validateSignupField(key, fields);
     if (err) {
       errors[key] = err;
@@ -135,6 +146,27 @@ export function validateAllSignupFields(fields: SignupFormFields): SignupValidat
   }
 
   return { firstError, firstInvalidKey, errors };
+}
+
+/**
+ * Validates Step 1 (Account & Security) Create Account fields.
+ */
+export function validateAccountSignupFields(fields: SignupFormFields): SignupValidationResult {
+  return validateSignupFieldsSubset(fields, SIGNUP_ACCOUNT_ORDER);
+}
+
+/**
+ * Validates Step 2 (Delivery Address) Create Account fields.
+ */
+export function validateAddressSignupFields(fields: SignupFormFields): SignupValidationResult {
+  return validateSignupFieldsSubset(fields, SIGNUP_ADDRESS_ORDER);
+}
+
+/**
+ * Validates all Create Account fields and returns per-field errors plus the first failing field.
+ */
+export function validateAllSignupFields(fields: SignupFormFields): SignupValidationResult {
+  return validateSignupFieldsSubset(fields, SIGNUP_FIELD_ORDER);
 }
 
 /**
@@ -160,4 +192,65 @@ export function buildSignupRequest(fields: SignupFormFields, otp: string): Signu
     pincode: fields.pincode.trim(),
     otp,
   };
+}
+
+export interface AuthFieldValidation {
+  errors: Record<string, string>;
+  firstKey: string | null;
+}
+
+/**
+ * Validates Password sign-in inputs and returns per-field errors + first invalid field key.
+ */
+export function validatePasswordLoginFields(identifier: string, password: string): AuthFieldValidation {
+  const errors: Record<string, string> = {};
+  let firstKey: string | null = null;
+  const trimmed = identifier.trim();
+
+  if (!trimmed) {
+    errors['auth-identifier'] = 'Enter your registered mobile number or Gmail address.';
+    firstKey = 'auth-identifier';
+  }
+  if (!password) {
+    errors['auth-password'] = 'Enter your password.';
+    if (!firstKey) firstKey = 'auth-password';
+  }
+  return { errors, firstKey };
+}
+
+/**
+ * Maps an API auth error message to a specific signup or login field when applicable.
+ */
+export function mapAuthServerErrorToField(
+  context: { mode: 'login' | 'signup'; otpSent: boolean; forgotMode: boolean },
+  message: string
+): { signupKey?: SignupFieldKey; authKey?: string } {
+  const lower = (message || '').toLowerCase();
+  if (context.otpSent) {
+    if (lower.includes('otp') || lower.includes('code') || lower.includes('expired')) {
+      return { authKey: 'auth-otp' };
+    }
+    if (context.forgotMode && lower.includes('password')) {
+      return { authKey: 'auth-resetPassword' };
+    }
+    return {};
+  }
+
+  if (context.mode === 'signup') {
+    if (lower.includes('mobile') || lower.includes('phone') || lower.includes('registered')) {
+      return { signupKey: 'phone' };
+    }
+    if (lower.includes('email') || lower.includes('gmail')) {
+      return { signupKey: 'email' };
+    }
+    if (lower.includes('password')) {
+      return { signupKey: 'password' };
+    }
+    return {};
+  }
+
+  if (lower.includes('mobile') || lower.includes('phone')) {
+    return context.forgotMode ? { authKey: 'auth-phone' } : {};
+  }
+  return {};
 }

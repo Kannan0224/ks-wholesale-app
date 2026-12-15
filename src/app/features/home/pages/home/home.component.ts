@@ -12,7 +12,7 @@ import { HomeService } from '../../services/home.service';
 import { DataService } from '../../../../core/services/data.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { AuthModalService } from '../../../../core/auth/auth-modal.service';
-import { Product } from '../../../../core/models/product.model';
+import { Product, ProductVariant } from '../../../../core/models/product.model';
 
 import { CategoryTabsComponent } from '../../components/category-tabs/category-tabs.component';
 import { KsProductCardComponent } from '../../../../shared/components/ks-product-card/ks-product-card.component';
@@ -61,7 +61,11 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.cartSub = this.dataService.cart$.subscribe((cart) => {
       const map: { [id: string]: number } = {};
       for (const item of cart.items) {
-        map[item.productId] = item.qty;
+        if (item.variantId) {
+          map[`${item.productId}::${item.variantId}`] = item.qty;
+        } else {
+          map[item.productId] = item.qty;
+        }
       }
       this.cartQuantities.set(map);
     });
@@ -90,17 +94,19 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
   }
 
-  onAddToCart(event: { product: Product; qty: number }): void {
-    this.homeService.addToCart(event.product, event.qty).subscribe();
+  onAddToCart(event: { product: Product; variant?: ProductVariant; qty: number }): void {
+    this.homeService.addToCart(event.product, event.qty, event.variant).subscribe();
   }
 
-  onUpdateQty(event: { product: Product; qty: number }): void {
-    this.homeService.updateCartQty(event.product.id, event.qty).subscribe();
+  onUpdateQty(event: { product: Product; variant?: ProductVariant; qty: number }): void {
+    this.homeService.updateCartQty(event.product.id, event.qty, event.variant?.id).subscribe();
   }
 
-  onBuyNow(product: Product): void {
-    const qty = this.cartQuantities()[product.id] || 0;
-    const ensureInCart$ = qty === 0 ? this.homeService.addToCart(product, 1) : null;
+  onBuyNow(event: { product: Product; variant?: ProductVariant }): void {
+    const { product, variant } = event;
+    const key = variant?.id ? `${product.id}::${variant.id}` : product.id;
+    const qty = this.cartQuantities()[key] || 0;
+    const ensureInCart$ = qty === 0 ? this.homeService.addToCart(product, 1, variant) : null;
     const goCheckout = () => {
       if (this.authService.isAuthenticated()) {
         this.router.navigate(['/cart']);

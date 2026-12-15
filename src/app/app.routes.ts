@@ -101,7 +101,23 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'offline',
+    loadComponent: () =>
+      import('./features/errors/pages/error-page/error-page.component').then((m) => m.ErrorPageComponent),
+    data: { code: 'offline' },
+    title: 'Offline | Jivena',
+  },
+  {
+    path: 'error/:code',
+    loadComponent: () =>
+      import('./features/errors/pages/error-page/error-page.component').then((m) => m.ErrorPageComponent),
+    title: 'Status | Jivena',
+  },
+  {
     path: '**',
-    redirectTo: 'shop',
+    loadComponent: () =>
+      import('./features/errors/pages/error-page/error-page.component').then((m) => m.ErrorPageComponent),
+    data: { code: '404' },
+    title: 'Page Not Found | Jivena',
   },
 ];

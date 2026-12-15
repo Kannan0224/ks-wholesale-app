@@ -51,7 +51,13 @@ export interface LoginRequest {
 
 export interface LoginResponse {
   user: User;
-  token: string;
+  token?: string;
+  merchant?: MerchantSummary;
+}
+
+export interface SessionResponse {
+  authenticated: boolean;
+  user: User | null;
   merchant?: MerchantSummary;
 }
 
