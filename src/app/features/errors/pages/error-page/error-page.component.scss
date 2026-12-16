@@ -24,17 +24,24 @@
   animation: errorCardIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.mobile-appbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(14px, env(safe-area-inset-top, 14px)) 20px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
 .card-body {
-  padding: 28px 30px 26px;
+  padding: 28px 30px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 12px;
-
-  @media (max-width: 480px) {
-    padding: 24px 20px 22px;
-  }
 }
 
 .brand-row {
@@ -42,6 +49,10 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 4px;
+
+  .mobile-appbar & {
+    margin-bottom: 0;
+  }
 }
 
 .brand-name {
@@ -134,12 +145,18 @@
   }
 }
 
+.actions-dock {
+  display: flex;
+  flex-direction: column;
+}
+
 .actions-stack {
   width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 9px;
-  margin-top: 8px;
+  padding: 6px 30px 26px;
 }
 
 .btn-primary,
@@ -209,6 +226,79 @@
   font-size: 12.5px;
   font-weight: 600;
   color: #64748b;
+}
+
+/* Mobile Option A: Full-bleed native layout + bottom-docked thumb actions */
+@media (max-width: 640px) {
+  .error-stage {
+    padding: 0;
+    background: #ffffff;
+    align-items: stretch;
+  }
+
+  .error-card {
+    max-width: none;
+    min-height: 100vh;
+    min-height: 100dvh;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .mobile-appbar {
+    display: flex;
+  }
+
+  .desktop-only {
+    display: none !important;
+  }
+
+  .card-body {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 28px 24px;
+    gap: 14px;
+  }
+
+  .error-title {
+    font-size: 24px;
+  }
+
+  .error-desc {
+    font-size: 14.5px;
+    max-width: 320px;
+  }
+
+  .actions-dock {
+    background: #f8fafc;
+    border-top: 1px solid #f1f5f9;
+    padding: 16px 20px max(22px, env(safe-area-inset-bottom, 22px));
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .actions-stack {
+    padding: 0;
+    gap: 10px;
+  }
+
+  .btn-primary {
+    min-height: 50px;
+    border-radius: 12px;
+  }
+
+  .btn-secondary {
+    min-height: 46px;
+    border-radius: 12px;
+  }
+
+  .card-footer {
+    background: transparent;
+    border-top: none;
+    padding: 2px 0 0;
+    font-size: 12px;
+  }
 }
 
 @keyframes errorCardIn {

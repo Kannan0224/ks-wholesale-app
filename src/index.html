@@ -14,8 +14,600 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #f6f8fc;
+      font-family: 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .boot-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #f6f8fc;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .boot-topbar {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .boot-topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .boot-brand-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .boot-brand-name {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+
+    .boot-brand-tag {
+      display: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .boot-skel {
+      background: linear-gradient(90deg, #e2e8f0 25%, #edf2f7 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: bootShimmer 1.4s ease-in-out infinite;
+    }
+
+    .boot-search-desktop {
+      display: none;
+      flex: 1;
+      max-width: 440px;
+      height: 38px;
+      border-radius: 999px;
+    }
+
+    .boot-search-mobile {
+      width: 100%;
+      height: 38px;
+      border-radius: 10px;
+    }
+
+    .boot-actions-skel {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .boot-pill-sm {
+      width: 58px;
+      height: 32px;
+      border-radius: 999px;
+    }
+
+    .boot-pill-md {
+      width: 78px;
+      height: 32px;
+      border-radius: 999px;
+    }
+
+    .boot-main {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 14px 76px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .boot-chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .boot-chip {
+      height: 28px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      width: 74px;
+    }
+
+    .boot-chip:nth-child(1) {
+      width: 68px;
+      background: #dbeafe;
+    }
+
+    .boot-chip:nth-child(2) { width: 82px; }
+    .boot-chip:nth-child(3) { width: 66px; }
+    .boot-chip:nth-child(4) { width: 90px; }
+    .boot-chip:nth-child(n+5) { display: none; }
+
+    .boot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .boot-skel-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .boot-skel-img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 10px;
+    }
+
+    .boot-skel-line-lg {
+      width: 78%;
+      height: 11px;
+      border-radius: 6px;
+    }
+
+    .boot-skel-line-sm {
+      width: 48%;
+      height: 10px;
+      border-radius: 6px;
+    }
+
+    .boot-skel-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .boot-skel-price {
+      width: 44%;
+      height: 14px;
+      border-radius: 6px;
+    }
+
+    .boot-skel-btn {
+      width: 48px;
+      height: 26px;
+      border-radius: 999px;
+    }
+
+    /* Centered Option 2 Card Floating Over Skeleton */
+    .boot-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
+      background: rgba(246, 248, 252, 0.44);
+      backdrop-filter: blur(2.5px);
+      -webkit-backdrop-filter: blur(2.5px);
+    }
+
+    .boot-bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1;
+      height: calc(58px + env(safe-area-inset-bottom, 0px));
+      padding: 8px 16px max(8px, env(safe-area-inset-bottom, 8px));
+      box-sizing: border-box;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      align-items: center;
+    }
+
+    .boot-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .boot-nav-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+    }
+
+    .boot-nav-item:first-child .boot-nav-dot {
+      background: #dbeafe;
+    }
+
+    .boot-nav-lbl {
+      width: 38px;
+      height: 8px;
+      border-radius: 4px;
+    }
+
+    .boot-card {
+      width: min(352px, 100%);
+      box-sizing: border-box;
+      background: #ffffff;
+      border: 1px solid #dbeafe;
+      border-radius: 20px;
+      padding: 20px 20px 22px;
+      text-align: center;
+      box-shadow: 0 22px 48px -12px rgba(15, 23, 42, 0.18), 0 4px 14px rgba(26, 109, 244, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .boot-anim-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+
+    .boot-anim-img {
+      width: 98px;
+      height: 86px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .boot-card-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .boot-card-title {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      line-height: 1.15;
+    }
+
+    .boot-card-sub {
+      margin: 0 0 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      line-height: 1.4;
+    }
+
+    .boot-progress-track {
+      width: min(190px, 84%);
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .boot-progress-bar {
+      width: 48%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1a6df4, #10b981);
+      animation: bootSlide 1.35s ease-in-out infinite;
+    }
+
+    @media (min-width: 640px) {
+      .boot-topbar {
+        padding: 12px 24px;
+      }
+
+      .boot-brand-tag {
+        display: inline-flex;
+      }
+
+      .boot-main {
+        padding: 18px 24px 28px;
+        gap: 18px;
+      }
+
+      .boot-chip:nth-child(n+5) {
+        display: block;
+      }
+
+      .boot-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .boot-card {
+        width: min(376px, 100%);
+        padding: 24px 26px 26px;
+      }
+
+      .boot-anim-img {
+        width: 110px;
+        height: 96px;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .boot-search-mobile,
+      .boot-bottom-nav {
+        display: none;
+      }
+
+      .boot-search-desktop {
+        display: block;
+      }
+
+      .boot-main {
+        padding-bottom: 28px;
+      }
+    }
+
+    @media (min-width: 960px) {
+      .boot-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .boot-skel-card {
+        padding: 12px;
+      }
+    }
+
+    @keyframes bootShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    @keyframes bootSlide {
+      0% { transform: translateX(-25%); }
+      50% { transform: translateX(135%); }
+      100% { transform: translateX(-25%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .boot-skel,
+      .boot-progress-bar {
+        animation: none;
+      }
+
+      .boot-progress-bar {
+        width: 68%;
+        transform: none;
+      }
+    }
+  </style>
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <div class="boot-shell" role="status" aria-live="polite" aria-label="Loading Jivena storefront">
+      <header class="boot-topbar" aria-hidden="true">
+        <div class="boot-topbar-row">
+          <div class="boot-brand-mini">
+            <svg width="26" height="26" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="120" height="120" rx="28" fill="#1A6DF4"/>
+              <path d="M72 28V70C72 83.2548 61.2548 94 48 94C38.5 94 31 88.5 28 80" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round"/>
+              <path d="M72 28C82 28 92 22 94 14C84 14 75 19 72 28Z" fill="#34D399"/>
+            </svg>
+            <span class="boot-brand-name">Jivena</span>
+            <span class="boot-brand-tag">Direct Wholesale</span>
+          </div>
+          <div class="boot-skel boot-search-desktop"></div>
+          <div class="boot-actions-skel">
+            <div class="boot-skel boot-pill-sm"></div>
+            <div class="boot-skel boot-pill-md"></div>
+          </div>
+        </div>
+        <div class="boot-skel boot-search-mobile"></div>
+      </header>
+
+      <main class="boot-main" aria-hidden="true">
+        <div class="boot-chips">
+          <div class="boot-chip"></div>
+          <div class="boot-skel boot-chip"></div>
+          <div class="boot-skel boot-chip"></div>
+          <div class="boot-skel boot-chip"></div>
+          <div class="boot-skel boot-chip"></div>
+          <div class="boot-skel boot-chip"></div>
+          <div class="boot-skel boot-chip"></div>
+        </div>
+
+        <div class="boot-grid">
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+          <div class="boot-skel-card">
+            <div class="boot-skel boot-skel-img"></div>
+            <div class="boot-skel boot-skel-line-lg"></div>
+            <div class="boot-skel boot-skel-line-sm"></div>
+            <div class="boot-skel-card-foot">
+              <div class="boot-skel boot-skel-price"></div>
+              <div class="boot-skel boot-skel-btn"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <nav class="boot-bottom-nav" aria-hidden="true">
+        <div class="boot-nav-item">
+          <div class="boot-nav-dot"></div>
+          <div class="boot-skel boot-nav-lbl"></div>
+        </div>
+        <div class="boot-nav-item">
+          <div class="boot-skel boot-nav-dot"></div>
+          <div class="boot-skel boot-nav-lbl"></div>
+        </div>
+        <div class="boot-nav-item">
+          <div class="boot-skel boot-nav-dot"></div>
+          <div class="boot-skel boot-nav-lbl"></div>
+        </div>
+        <div class="boot-nav-item">
+          <div class="boot-skel boot-nav-dot"></div>
+          <div class="boot-skel boot-nav-lbl"></div>
+        </div>
+      </nav>
+
+      <div class="boot-overlay">
+        <div class="boot-card">
+          <picture class="boot-anim-wrap">
+            <source srcset="jivena-loader.avif" type="image/avif">
+            <img
+              src="jivena-loader.webp"
+              alt="Fresh groceries loading"
+              width="110"
+              height="96"
+              decoding="sync"
+              fetchpriority="high"
+              class="boot-anim-img">
+          </picture>
+          <div class="boot-card-brand">
+            <svg width="26" height="26" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="120" height="120" rx="28" fill="#1A6DF4"/>
+              <path d="M72 28V70C72 83.2548 61.2548 94 48 94C38.5 94 31 88.5 28 80" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round"/>
+              <path d="M72 28C82 28 92 22 94 14C84 14 75 19 72 28Z" fill="#34D399"/>
+            </svg>
+            <span class="boot-card-title">Jivena</span>
+          </div>
+          <p class="boot-card-sub">Fetching fresh deals &amp; offers...</p>
+          <div class="boot-progress-track" aria-hidden="true">
+            <div class="boot-progress-bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </app-root>
 </body>
 </html>

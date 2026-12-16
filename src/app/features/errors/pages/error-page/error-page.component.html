@@ -1,14 +1,25 @@
 <main class="error-stage">
   <section class="error-card" [attr.aria-labelledby]="'error-heading-' + code()">
-    <div class="card-body">
+    <!-- Mobile-only top app header (Option A) -->
+    <header class="mobile-appbar">
       <div class="brand-row">
+        <app-jivena-mark [size]="30"></app-jivena-mark>
+        <span class="brand-name">Jivena</span>
+      </div>
+      <span class="status-pill" [ngClass]="viewConfig().pillTone">
+        {{ viewConfig().pillText }}
+      </span>
+    </header>
+
+    <div class="card-body">
+      <div class="brand-row desktop-only">
         <app-jivena-mark [size]="34"></app-jivena-mark>
         <span class="brand-name">Jivena</span>
       </div>
 
       <app-error-illustration [variant]="viewConfig().variant"></app-error-illustration>
 
-      <span class="status-pill" [ngClass]="viewConfig().pillTone">
+      <span class="status-pill desktop-only" [ngClass]="viewConfig().pillTone">
         {{ viewConfig().pillText }}
       </span>
 
@@ -29,7 +40,9 @@
           Cooldown complete &bull; Ready to retry
         </span>
       </div>
+    </div>
 
+    <div class="actions-dock">
       <div class="actions-stack">
         <button
           type="button"
@@ -59,10 +72,10 @@
           <span>{{ viewConfig().secondaryLabel }}</span>
         </button>
       </div>
-    </div>
 
-    <footer class="card-footer">
-      <span>{{ viewConfig().footerText }}</span>
-    </footer>
+      <footer class="card-footer">
+        <span>{{ viewConfig().footerText }}</span>
+      </footer>
+    </div>
   </section>
 </main>
